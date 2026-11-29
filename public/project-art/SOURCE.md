@@ -22,6 +22,6 @@ Drawn to match that style (simple geometric SVG, gold 6px stroke, rounded caps, 
 Each catalog image has two transparent PNGs, switched by `html[data-theme]` with no layout shift:
 
 - `{name}.png` — gold ink (`#B8904F`) for dark mode, on the dark plate
-- `{name}-light.png` — deep olive ink (`#323C2C`) for light mode (the primary theme), on a sage-to-cream plate
+- `{name}-light.png` — warm brown ink (`#8A5A24`, near the light-mode `--workspace-accent` / gold-dim text) for light mode (the primary theme), on a cream plate that matches the cards (`#fcfaf5` to `#f4efe4`). No green.
 
-Light-mode ink is a recolor of the same line art, in the charcoal/olive sketch style of Cleome's interpolations (CMSA sheet-viewer concepts). Guitar+amp and the fader rack use the website line-art versions (no black fills) so they read on a light plate. Plates are CSS, not baked into the PNGs.
+All 13 light images are normalized to a 640×640 canvas, the same padding, and a consistent clean stroke weight so they read the same at phone card size.
