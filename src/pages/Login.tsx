@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { Button, Input } from '../components/ui'
+import InstallApp from '../components/app/InstallApp'
 import { ArrowLeft, CheckCircle, Eye, EyeOff, KeyRound, LogIn, Mail, Music } from 'lucide-react'
 
 /**
@@ -424,6 +425,7 @@ export default function Login() {
                     <KeyRound size={12} aria-hidden="true" />
                     Forgot password? Get a reset link
                   </button>
+                  <InstallApp variant="link" />
                 </form>
               </div>
             </>

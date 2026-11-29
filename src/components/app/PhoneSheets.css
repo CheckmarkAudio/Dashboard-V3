@@ -1,0 +1,77 @@
+/*
+ * Phone-first overlay layer (<= 759px, same breakpoint as the bottom nav).
+ * Desktop is untouched: everything below sits inside the media query, except the scrim which is hidden by default.
+ *
+ *  - Anchored popovers (Messages, Notifications, booking status) become full-width bottom sheets.
+ *  - The Messages chat window fills the visible screen instead of a 320px box that overflows.
+ *  - Dialogs get safe-area padding and a max-height tied to the *visible* viewport (--app-vh, set from
+ *    visualViewport in src/lib/viewportHeight.ts) so the iOS keyboard never hides the footer buttons.
+ *  - Hover-only actions are shown on touch, inputs are 16px (no iOS focus-zoom) and controls are >= 44px.
+ */
+.app-phone-scrim { display: none; }
+
+@keyframes app-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (max-width: 759px) {
+  /* ── Bottom sheets ── */
+  .app-phone-scrim { display: block; position: fixed; inset: 0; z-index: 59; background: rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  .app-phone-sheet {
+    position: fixed !important; left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important;
+    width: 100% !important; min-width: 0 !important; max-width: none !important;
+    max-height: calc(var(--app-vh, 100dvh) - env(safe-area-inset-top) - 56px) !important;
+    border-radius: 20px 20px 0 0 !important;
+    padding-bottom: env(safe-area-inset-bottom);
+    transform: none !important; animation: app-sheet-up 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: contain;
+  }
+  .app-phone-sheet::before { content: ''; display: block; flex: none; width: 40px; height: 4px; margin: 8px auto 0; border-radius: 2px; background: var(--color-border-strong, rgba(128, 128, 128, 0.5)); }
+  .app-phone-sheet-body { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .app-phone-sheet :is(button, a, [role=menuitem]) { min-height: 44px; min-width: 44px; }
+  .app-phone-sheet [role=menuitem], .app-phone-sheet > button { width: 100%; }
+
+  /* ── Messages chat window: fills the visible screen, pinned to the visual viewport (keyboard-safe) ── */
+  .app-dm-dock { z-index: 45 !important; left: 0 !important; right: 0 !important; padding: 0 12px; justify-content: flex-end; }
+  .app-dm-dock:has(.app-dm-window) { top: var(--app-vv-top, 0px); bottom: auto !important; height: var(--app-vh, 100dvh); padding: 0; align-items: flex-end; pointer-events: none; }
+  .app-dm-dock:has(.app-dm-window) > button { display: none; }
+  .app-dm-window:not(:last-of-type) { display: none; }
+  .app-dm-window {
+    width: 100% !important; max-width: none !important; max-height: none !important;
+    height: calc(var(--app-vh, 100dvh) - env(safe-area-inset-top) - 8px) !important;
+    border-radius: 20px 20px 0 0 !important; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+  }
+  .app-dm-window :is(button, [role=button]) { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .app-dm-window .app-dm-actions { opacity: 1 !important; }
+  .app-dm-window .app-dm-actions button { min-height: 36px; min-width: 36px; }
+  .app-dm-window :is(input[type=text], textarea) { font-size: 16px; min-height: 44px; }
+
+  /* ── Dialogs: visible-viewport sizing, safe areas, internal scrolling ── */
+  .fixed.inset-0:is(.z-50, .z-\[60\], .app-dialog-overlay) { top: var(--app-vv-top, 0px) !important; bottom: auto !important; height: var(--app-vh, 100dvh); padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .fixed.inset-0:is(.z-50, .z-\[60\], .app-dialog-overlay) > .relative,
+  .fixed.inset-0:is(.z-50, .z-\[60\], .app-dialog-overlay) > .absolute.overflow-y-auto > .relative {
+    max-width: 100%; max-height: calc(var(--app-vh, 100dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  }
+  .fixed.inset-0:is(.z-50, .z-\[60\], .app-dialog-overlay) > .absolute.overflow-y-auto { padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .fixed.inset-0:is(.z-50, .z-\[60\], .app-dialog-overlay) :is(button, [role=button], a.inline-flex, summary):not([role=tab]) { min-height: 44px; }
+  .fixed.inset-0:is(.z-50, .z-\[60\], .app-dialog-overlay) :is([aria-label^=Close], [aria-label*=" close" i]) { min-width: 44px; }
+  .workspace-mobile-drawer aside :is(a, button) { min-height: 44px; }
+
+  [role=toolbar][aria-label="Attach media"] button { min-height: 44px; }
+
+  /* ── Toasts: full width above the bottom nav, never off-screen ── */
+  .app-toasts { left: 12px !important; right: 12px !important; bottom: calc(76px + env(safe-area-inset-bottom)) !important; align-items: stretch; }
+  .app-toasts > * { min-width: 0 !important; width: 100%; }
+  .app-toasts button { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+
+  /* ── Forms: 16px stops iOS zooming on focus; 44px targets ── */
+  :root:root :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select, textarea) { font-size: 16px; }
+  :root:root :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=hidden]), select) { min-height: 44px !important; }
+}
+
+/* Hover-only affordances (Tailwind's group-hover never fires on touch): always show them on touch screens. */
+@media (hover: none) {
+  :is([class*="group-hover/msg:opacity-100"], [class*="group-hover/chip:opacity-100"], [class*="group-hover:opacity-100"]) { opacity: 1 !important; }
+  [class*="group-hover:flex"].hidden { display: flex !important; }
+  [class*="group-hover:inline-flex"].hidden { display: inline-flex !important; }
+}

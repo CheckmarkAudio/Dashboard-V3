@@ -204,7 +204,7 @@ function DmChatWindow({
   // ── Expanded: full chat window ──
   return (
     <div
-      className="pointer-events-auto relative mb-0 w-[320px] max-w-[calc(100vw-2rem)] h-[440px] max-h-[calc(100vh-5rem)] flex flex-col bg-surface border border-border rounded-t-2xl shadow-2xl overflow-hidden animate-slide-up"
+      className="app-dm-window pointer-events-auto relative mb-0 w-[320px] max-w-[calc(100vw-2rem)] h-[440px] max-h-[calc(100vh-5rem)] flex flex-col bg-surface border border-border rounded-t-2xl shadow-2xl overflow-hidden animate-slide-up"
       onDragEnter={onDragEnter}
       onDragLeave={onDragLeave}
       onDragOver={onDragOver}
@@ -265,7 +265,7 @@ function DmChatWindow({
               >
                 {/* Edit/Delete actions — only on own messages, shown on hover */}
                 {isMe && !isEditing && (
-                  <div className="flex items-center gap-0.5 mb-1 opacity-0 group-hover/msg:opacity-100 transition-opacity">
+                  <div className="app-dm-actions flex items-center gap-0.5 mb-1 opacity-0 group-hover/msg:opacity-100 transition-opacity">
                     <button
                       type="button"
                       onClick={() => startEdit(m)}

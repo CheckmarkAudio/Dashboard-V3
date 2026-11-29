@@ -132,7 +132,7 @@ export default function FloatingDetailModal({
   // SelfReportModal + NotificationsBell for the same reason.
   const overlay = (
     <div
-      className={`fixed inset-0 flex items-center justify-center p-4 ${backdropOpacity} backdrop-blur-sm animate-fade-in`}
+      className={`app-dialog-overlay fixed inset-0 flex items-center justify-center p-4 ${backdropOpacity} backdrop-blur-sm animate-fade-in`}
       style={{ zIndex }}
       onMouseDown={(e) => {
         mouseDownOnBackdropRef.current = e.target === e.currentTarget

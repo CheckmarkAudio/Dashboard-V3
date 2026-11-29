@@ -120,6 +120,8 @@ export default function MessagesBell() {
       </button>
 
       {open && createPortal(
+        <>
+        <div className="app-phone-scrim" role="presentation" onClick={() => setOpen(false)} />
         <div
           ref={panelRef}
           role="dialog"
@@ -136,7 +138,7 @@ export default function MessagesBell() {
             transition: `opacity 180ms ${EASE}, transform 180ms ${EASE}`,
             willChange: 'opacity, transform',
           }}
-          className="w-[360px] max-w-[calc(100vw-32px)] bg-surface/95 backdrop-blur-xl border border-white/[0.06] rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.18),0_8px_24px_rgba(0,0,0,0.32),0_16px_48px_rgba(0,0,0,0.4)] flex flex-col overflow-hidden focus:outline-none"
+          className="app-phone-sheet w-[360px] max-w-[calc(100vw-32px)] bg-surface/95 backdrop-blur-xl border border-white/[0.06] rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.18),0_8px_24px_rgba(0,0,0,0.32),0_16px_48px_rgba(0,0,0,0.4)] flex flex-col overflow-hidden focus:outline-none"
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.05]">
             <div>
@@ -146,7 +148,7 @@ export default function MessagesBell() {
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => setShowNew(true)}
+                onClick={() => { setShowNew(true); setOpen(false) }}
                 aria-label="New message"
                 title="New message"
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-gold hover:bg-gold/10 transition-colors focus-ring"
@@ -165,14 +167,14 @@ export default function MessagesBell() {
             </div>
           </div>
 
-          <div className="p-2 max-h-[min(480px,70vh)] overflow-y-auto scroll-smooth">
+          <div className="app-phone-sheet-body p-2 max-h-[min(480px,70vh)] overflow-y-auto scroll-smooth">
             {threads.length === 0 ? (
               <div className="flex flex-col items-center justify-center text-center px-4 py-8 text-text-light">
                 <MessageSquare size={20} className="mb-2" aria-hidden="true" />
                 <p className="text-[12px]">No conversations yet.</p>
                 <button
                   type="button"
-                  onClick={() => setShowNew(true)}
+                  onClick={() => { setShowNew(true); setOpen(false) }}
                   className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold text-black text-[12px] font-bold hover:bg-gold-muted transition-colors focus-ring"
                 >
                   <Plus size={12} strokeWidth={2.5} aria-hidden="true" />
@@ -187,7 +189,8 @@ export default function MessagesBell() {
               </div>
             )}
           </div>
-        </div>,
+        </div>
+        </>,
         document.body,
       )}
 

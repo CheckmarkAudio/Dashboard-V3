@@ -129,6 +129,8 @@ export default function NotificationsBell() {
 
       {open &&
         createPortal(
+          <>
+          <div className="app-phone-scrim" role="presentation" onClick={() => setOpen(false)} />
           <div
             ref={panelRef}
             role="dialog"
@@ -147,7 +149,7 @@ export default function NotificationsBell() {
               transition: `opacity 180ms ${EASE}, transform 180ms ${EASE}`,
               willChange: 'opacity, transform',
             }}
-            className="w-[360px] max-w-[calc(100vw-32px)] bg-surface/95 backdrop-blur-xl border border-white/[0.06] rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.18),0_8px_24px_rgba(0,0,0,0.32),0_16px_48px_rgba(0,0,0,0.4)] flex flex-col overflow-hidden focus:outline-none"
+            className="app-phone-sheet w-[360px] max-w-[calc(100vw-32px)] bg-surface/95 backdrop-blur-xl border border-white/[0.06] rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.18),0_8px_24px_rgba(0,0,0,0.32),0_16px_48px_rgba(0,0,0,0.4)] flex flex-col overflow-hidden focus:outline-none"
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.05]">
               <p className="text-[13px] font-bold text-text">Notifications</p>
@@ -163,10 +165,11 @@ export default function NotificationsBell() {
             {/* `scroll-smooth` smooths jumps when the user marks-all-read
                 and the list re-orders. `max-h-[min(540px,70vh)]` keeps
                 the panel from running off the viewport. */}
-            <div className="p-3 max-h-[min(420px,calc(100vh-5rem))] overflow-y-auto scroll-smooth">
+            <div className="app-phone-sheet-body p-3 max-h-[min(420px,calc(100vh-5rem))] overflow-y-auto scroll-smooth">
               <NotificationsPanel compact />
             </div>
-          </div>,
+          </div>
+          </>,
           document.body,
         )}
     </>
