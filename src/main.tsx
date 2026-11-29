@@ -16,6 +16,7 @@ import { AppearanceProvider } from './contexts/AppearanceContext'
 import { startInstallPromptCapture } from './lib/installPrompt'
 import { startViewportTracking } from './lib/viewportHeight'
 import './components/app/PhoneSheets.css'
+import './components/app/PhoneDeclutter.css'
 
 // Earliest possible timestamp — fires before React mounts so the flush
 // report can show every downstream checkpoint as an offset from here.

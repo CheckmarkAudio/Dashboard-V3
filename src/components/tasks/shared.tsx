@@ -320,6 +320,7 @@ export function PriorityToggle({
       type="button"
       onClick={onToggle}
       aria-pressed={active}
+      data-count={count}
       title={active ? 'Show all tasks' : 'Show priority tasks only'}
       className={`shrink-0 inline-flex items-center gap-1.5 h-6 px-2 rounded-full text-[10px] font-bold uppercase tracking-wider transition-colors ${
         active
@@ -485,6 +486,7 @@ export function SourcePill({
       type="button"
       onClick={onClick}
       aria-pressed={active}
+      data-count={count}
       className={`inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-colors ${
         active
           ? 'bg-gold/15 text-gold ring-1 ring-gold/40'

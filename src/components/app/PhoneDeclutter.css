@@ -1,0 +1,70 @@
+/*
+ * Phone declutter for Overview and Tasks (<= 759px, same breakpoint as the bottom nav and PhoneSheets.css).
+ * Rules: hide empty filler and duplicate labels, fold meta into the row, keep every tap target >= 44px.
+ * Desktop is untouched (everything is inside the media query).
+ */
+@media (max-width: 759px) {
+  /* ── Overview ── */
+  :root:root:root .overview-page { gap: 14px; }
+  :root:root:root .overview-page > .overview-date { margin-bottom: 0; }
+  :root:root:root .overview-page .overview-greeting { padding-bottom: 10px; }
+  :root:root:root .overview-page .overview-greeting h1 { font-size: 30px; line-height: 1.1; }
+  :root:root:root .overview-page .overview-header-actions { flex-direction: row; align-items: center; gap: 8px; }
+  :root:root:root .overview-page .overview-header-actions button { min-height: 44px; }
+  /* follower counts are decoration on a phone */
+  :root:root:root .overview-page .overview-people-row [aria-label^='Checkmark Audio social media'] { display: none; }
+  :root:root:root .overview-page .overview-people-row [aria-label^='Previous team'],
+  :root:root:root .overview-page .overview-people-row [aria-label^='Next team'] { min-width: 44px; min-height: 44px; }
+  :root:root:root .overview-page .overview-people-row a[aria-label^='View '] { min-height: 44px; }
+  /* the four counts stay, their notes fold into one quiet line */
+  :root:root:root .overview-page .overview-score { min-height: 0; padding: 10px 12px; }
+  :root:root:root .overview-page .overview-score-note { font-size: 11px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :root:root:root .overview-page .overview-score-note .float-right { display: none; }
+  /* panels: no eyebrow above the title, tighter header, 44px links */
+  :root:root:root .overview-page .overview-stage > header,
+  :root:root:root .overview-page .overview-stage > header:first-child { min-height: 0; padding-top: 14px; padding-bottom: 10px; }
+  :root:root:root .overview-page .overview-stage header .overview-date { display: none; }
+  :root:root:root .overview-page .overview-stage header h2 { font-size: 22px; line-height: 1.15; }
+  :root:root:root .overview-page .overview-panel-link { min-height: 44px; display: inline-flex; align-items: center; }
+  :root:root:root .overview-page .overview-work-tabs button { min-height: 44px; }
+  /* projects: the column captions repeat what each row already shows */
+  :root:root:root .overview-page div.overview-project-columns { display: none; }
+  :root:root:root .overview-page a.overview-project-columns { min-height: 56px; padding-block: 10px; }
+  /* messages helper line */
+  :root:root:root .overview-page .overview-stage div > p:has(+ button) { display: none; }
+  :root:root:root .overview-page .overview-stage div:has(> p + button) { justify-content: flex-end; }
+  :root:root:root .overview-page .overview-stage div > button { min-height: 44px; }
+  /* work schedule: days with nothing in them are filler; if the whole week is empty the card goes away */
+  :root:root:root .overview-page .personal-schedule-day:has(.personal-schedule-empty) { display: none; }
+  :root:root:root .overview-page .personal-schedule:not(:has(.personal-schedule-day:not(:has(.personal-schedule-empty)))) { display: none; }
+  /* ── Tasks (also the Overview task tab) ── */
+  :root:root:root .portal-task-page .task-pane-layout > section > header { display: none; }
+  :root:root:root .portal-task-page header.portal-page-header button,
+  :root:root:root .overview-page .overview-task-body button { min-height: 44px; }
+  /* nothing to submit -> no disabled button */
+  :root:root:root .portal-task-page [aria-label='Submit completed (none pending)'],
+  :root:root:root .overview-page [aria-label='Submit completed (none pending)'] { display: none; }
+  /* filters with nothing in them */
+  :root:root:root .portal-task-page button[data-count='0']:not([aria-pressed='true']),
+  :root:root:root .overview-page button[data-count='0']:not([aria-pressed='true']) { display: none; }
+  :root:root:root .portal-task-page [data-count],
+  :root:root:root .overview-page .overview-task-body [data-count] { min-height: 44px; padding-inline: 14px; }
+  :root:root:root .portal-task-page [aria-label='Show completed tasks'],
+  :root:root:root .portal-task-page [aria-label='Hide completed tasks'],
+  :root:root:root .overview-page [aria-label='Show completed tasks'],
+  :root:root:root .overview-page [aria-label='Hide completed tasks'] { min-width: 44px; min-height: 44px; }
+  /* 18px checkbox, 44px hit area */
+  :root:root:root .portal-task-page :is([aria-label='Mark complete'], [aria-label='Mark incomplete']),
+  :root:root:root .overview-page :is([aria-label='Mark complete'], [aria-label='Mark incomplete']) { position: relative; }
+  :root:root:root .portal-task-page :is([aria-label='Mark complete'], [aria-label='Mark incomplete'])::after,
+  :root:root:root .overview-page :is([aria-label='Mark complete'], [aria-label='Mark incomplete'])::after { content: ''; position: absolute; inset: -13px; }
+  /* tap a row for details, edit and delete (the row icons are 24px and fight the title for space) */
+  :root:root:root .portal-task-page :is([aria-label='Edit task'], [aria-label='Delete task'], [aria-label^='Drag to reorder']),
+  :root:root:root .overview-page .overview-task-body :is([aria-label='Edit task'], [aria-label='Delete task'], [aria-label^='Drag to reorder']) { display: none; }
+  :root:root:root .portal-task-page [aria-label='Add another task'],
+  :root:root:root .overview-page [aria-label='Add another task'] { min-height: 48px; }
+  :root:root:root .portal-task-page [aria-label='Add another task'] > span:last-child,
+  :root:root:root .overview-page [aria-label='Add another task'] > span:last-child { display: none; }
+  :root:root:root .overview-page :is([aria-label='Previous day'], [aria-label='Next day']) { min-width: 44px; min-height: 44px; }
+  :root:root:root :is(.portal-task-page, .overview-page) [aria-label='Add one or more tasks'] { min-height: 44px; }
+}
