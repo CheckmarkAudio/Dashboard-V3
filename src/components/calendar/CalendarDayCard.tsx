@@ -156,12 +156,15 @@ interface CalendarDayCardProps {
   onSelectDate?: (nextDateKey: string) => void
   /** Tweak chrome — e.g. `bg-surface-alt/30` to match a column wrapper */
   className?: string
+  /** Called after a booking is edited or its status changes, so a parent view (e.g. the phone month grid) can reload. */
+  onBookingsChanged?: () => void
 }
 
 export default function CalendarDayCard({
   selectedDate: controlledDate,
   onSelectDate,
   className = '',
+  onBookingsChanged,
 }: CalendarDayCardProps = {}) {
   // PR #152 — author attribution on notes. Pull current user so each
   // saved note carries the display name + computed initials inline.
@@ -464,6 +467,7 @@ export default function CalendarDayCard({
           onStatusChanged={() => {
             setDetailBooking(null)
             setFetchedWeekKey(null) // force refetch so the new status shows
+            onBookingsChanged?.()
           }}
         />
       )}
@@ -473,6 +477,7 @@ export default function CalendarDayCard({
           onClose={() => {
             setEditSessionId(null)
             setFetchedWeekKey(null) // force refetch so edits show up
+            onBookingsChanged?.()
           }}
         />
       )}

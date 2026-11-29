@@ -352,6 +352,8 @@ export default function Calendar() {
     return () => { cancelled = true }
   }, [isPhone, phoneView, monthStart, monthTick])
 
+  const [activeTab, setActiveTab] = useState<'bookings' | 'schedule'>('bookings')
+  const showMonthGrid = isPhone && activeTab === 'bookings' && phoneView === 'month'
   const [selectedStudio, setSelectedStudio] = useState<string | null>(null)
   const studioFilterActive = selectedStudio !== null
   const KNOWN_STUDIO_SPACES: readonly StudioSpace[] = ['Studio A', 'Studio B', 'External Location', 'Virtual Session']
@@ -367,12 +369,13 @@ export default function Calendar() {
   // clicking into it.
   const studioCounts = useMemo(() => {
     const counts: Record<string, number> = {}
-    for (const b of bookings) {
+    // On the phone month view the filter pills describe the displayed month, not the (unrelated) loaded week.
+    for (const b of showMonthGrid ? monthBookings : bookings) {
       if (b.status === 'Cancelled') continue
       counts[b.studio] = (counts[b.studio] ?? 0) + 1
     }
     return counts
-  }, [bookings])
+  }, [bookings, monthBookings, showMonthGrid])
 
   // Known rooms first (matches CreateBookingModal's STUDIOS order), then
   // any other value actually seen on a booking this week (e.g. a legacy
@@ -532,11 +535,10 @@ export default function Calendar() {
   // work-shift schedule (still the pre-existing look — a visual revamp
   // is deferred) lives on its own tab so the two don't compete for the
   // same grid.
-  const [activeTab, setActiveTab] = useState<'bookings' | 'schedule'>('bookings')
-  const showMonthGrid = isPhone && activeTab === 'bookings' && phoneView === 'month'
   const monthChips = useMemo(
-    () => monthBookings.filter((b) => b.status !== 'Cancelled' && (!studioFilterActive || b.studio === selectedStudio)),
-    [monthBookings, selectedStudio, studioFilterActive],
+    // Ignore a stale studio pick the displayed month has no pill for (otherwise the grid would go blank with no way to clear it).
+    () => monthBookings.filter((b) => b.status !== 'Cancelled' && (!studioFilterActive || !studioFilterOptions.includes(selectedStudio) || b.studio === selectedStudio)),
+    [monthBookings, selectedStudio, studioFilterActive, studioFilterOptions],
   )
   function weekOffsetForDate(key: string): number {
     const today = new Date()
@@ -904,7 +906,7 @@ export default function Calendar() {
             onMonthChange={changeMonth}
             onToday={() => { setMonthStart(new Date(new Date().getFullYear(), new Date().getMonth(), 1, 12)); setSelectedDate(TODAY_KEY) }}
           />
-          <CalendarDayCard selectedDate={selectedDate} onSelectDate={setSelectedDate} className="pmc-day" />
+          <CalendarDayCard selectedDate={selectedDate} onSelectDate={setSelectedDate} className="pmc-day" onBookingsChanged={() => setMonthTick((tick) => tick + 1)} />
         </div>
       )}
       {!showMonthGrid && (
