@@ -59,6 +59,10 @@
 
   [role=toolbar][aria-label="Attach media"] button { min-height: 44px; }
 
+  /* ── Feedback pill: small icon-only circle sitting just above the nav (was a wide pill over content) ── */
+  .app-help-button { left: 10px !important; right: auto !important; bottom: calc(70px + env(safe-area-inset-bottom)) !important; width: 40px; height: 40px; min-height: 40px !important; padding: 0 !important; justify-content: center; gap: 0; opacity: .92; }
+  .app-help-button span { display: none; }
+
   /* ── Toasts: full width above the bottom nav, never off-screen ── */
   .app-toasts { left: 12px !important; right: 12px !important; bottom: calc(76px + env(safe-area-inset-bottom)) !important; align-items: stretch; }
   .app-toasts > * { min-width: 0 !important; width: 100%; }

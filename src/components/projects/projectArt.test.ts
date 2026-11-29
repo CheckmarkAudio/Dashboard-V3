@@ -53,3 +53,20 @@ test('projectInitials still uses significant title words', () => {
   assert.equal(projectInitials('Echoes in Gold'), 'EG')
   assert.equal(projectInitials('Solo'), 'SO')
 })
+
+test('real project titles pick art that fits and every catalog file is a PNG on disk', async () => {
+  const { existsSync } = await import('node:fs')
+  const picks: Record<string, string> = {
+    'Checkmarkaudio.com RELAUNCH': 'website',
+    'EDITS TO WORKSPACE APP': 'app',
+    'Brainstorming': 'brainstorm',
+    'Spring calendar plan': 'calendar',
+  }
+  for (const [title, expected] of Object.entries(picks)) {
+    assert.equal(resolveProjectArt({ id: `id-${title}`, title, objective: '' }).id, expected, title)
+  }
+  for (const item of PROJECT_ART_CATALOG) {
+    assert.match(item.src, /^\/project-art\/[a-z-]+\.png$/)
+    assert.ok(existsSync(new URL(`../../../public${item.src}`, import.meta.url)), `${item.src} missing`)
+  }
+})

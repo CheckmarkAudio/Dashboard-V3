@@ -1,4 +1,4 @@
-import { CalendarDays, Plus } from 'lucide-react'
+import { CalendarDays, CheckCircle2, Plus } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import type { Project, ProjectMember } from '../../lib/queries/projects'
@@ -6,6 +6,7 @@ import { artTransitionName, resolveProjectArt } from './projectArt'
 import { useCardTilt } from './useCardTilt'
 import { navigateWithTransition } from './navigateWithTransition'
 import './ProjectGrid.css'
+import './ProjectDeclutter.css'
 
 export interface ProjectCardModel extends Project {
   cover_url?: string | null
@@ -24,27 +25,24 @@ function ProjectCover({
 }) {
   const art = resolveProjectArt(project)
   const name = artTransitionName(project.id)
-  if (art.custom) {
-    return <img className={className} src={art.src} alt="" style={{ viewTransitionName: name }} />
-  }
   return (
-    <span
-      className={`project-card-art-ink${className ? ` ${className}` : ''}`}
-      style={{
-        viewTransitionName: name,
-        WebkitMaskImage: `url("${art.src}")`,
-        maskImage: `url("${art.src}")`,
-      }}
+    <img
+      className={`${art.custom ? '' : 'project-art-img '}${className ?? ''}`.trim() || undefined}
+      src={art.src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      style={{ viewTransitionName: name }}
     />
   )
 }
 
-function dateLabel(value: string | null): string {
-  if (!value) return 'No target date'
+function dateLabel(value: string | null, withYear = true): string {
+  if (!value) return ''
   return new Date(`${value}T12:00:00`).toLocaleDateString([], {
     month: 'short',
     day: 'numeric',
-    year: 'numeric',
+    ...(withYear ? { year: 'numeric' } : {}),
   })
 }
 
@@ -72,13 +70,13 @@ export function ProjectCard({ project, href, previewHover = false, layout = 'til
   const navigate = useNavigate()
   const tilt = useCardTilt()
   const progress = project.objectiveCount ? Math.round((project.completedCount / project.objectiveCount) * 100) : 0
-  const description = project.objective?.trim() || 'No description yet'
+  const description = project.objective?.trim() ?? ''
   const label = [
     `Open ${project.title}`,
     project.objectiveCount ? `${project.completedCount} of ${project.objectiveCount} objectives complete` : 'No objectives yet',
-    dateLabel(project.target_date),
+    project.target_date ? `due ${dateLabel(project.target_date)}` : '',
     project.status,
-  ].join(', ')
+  ].filter(Boolean).join(', ')
 
   return (
     <Link
@@ -101,17 +99,21 @@ export function ProjectCard({ project, href, previewHover = false, layout = 'til
       <span className="project-card-gem" data-status={project.status}>{project.status}</span>
       <span className="project-card-plate">
         <h2 className="project-card-title">{project.title}</h2>
-        <p className="project-card-copy">{description}</p>
+        {description && <p className="project-card-copy">{description}</p>}
         <span className="project-card-meta">
           <span className="project-card-meta-start">
-            <span>
-              <strong>{project.completedCount}/{project.objectiveCount}</strong>
-              {' '}objectives
-            </span>
-            <span>
-              <CalendarDays size={12} aria-hidden="true" />
-              {dateLabel(project.target_date)}
-            </span>
+            {project.objectiveCount > 0 && (
+              <span title={`${project.completedCount} of ${project.objectiveCount} objectives complete`}>
+                <CheckCircle2 size={13} aria-hidden="true" />
+                <strong>{project.completedCount}/{project.objectiveCount}</strong>
+              </span>
+            )}
+            {project.target_date && (
+              <span title={`Target ${dateLabel(project.target_date)}`}>
+                <CalendarDays size={13} aria-hidden="true" />
+                {dateLabel(project.target_date, false)}
+              </span>
+            )}
           </span>
           <MemberAvatars members={project.members} />
         </span>
@@ -157,36 +159,39 @@ export function ProjectHero({
   project,
   actions,
   progress = 0,
-  eyebrow,
+  onAddDetails,
 }: {
   project: Pick<Project, 'id' | 'title' | 'objective' | 'status' | 'target_date'> & { cover_url?: string | null }
   actions?: ReactNode
   progress?: number
   eyebrow?: ReactNode
+  onAddDetails?: () => void
 }) {
+  const description = project.objective?.trim() ?? ''
+  const hasDetails = Boolean(description || project.target_date)
   return (
-    <header className="project-hero">
+    <header className="project-hero is-compact">
       <div className="project-hero-art">
         <ProjectCover project={project} />
-        <span className="project-card-corners" aria-hidden="true" />
-        <div className="project-hero-plate">
-          <span className="project-card-gem" data-status={project.status}>{project.status}</span>
-          {eyebrow && <p className="project-hero-eyebrow">{eyebrow}</p>}
+      </div>
+      <div className="project-hero-main">
+        <div className="project-hero-titlerow">
           <h1 className="project-hero-title">{project.title}</h1>
-          <p className="project-hero-copy">{project.objective?.trim() || 'No project description yet.'}</p>
-          <p className="project-card-meta">
-            <span className="project-card-meta-start">
-              <span>
-                <CalendarDays size={13} aria-hidden="true" />
-                {dateLabel(project.target_date)}
-              </span>
-            </span>
-          </p>
+          <span className="project-card-gem" data-status={project.status}>{project.status}</span>
         </div>
-        <span className="project-card-progress" aria-hidden="true"><span style={{ width: `${progress}%` }} /></span>
+        {project.target_date && (
+          <p className="project-hero-meta">
+            <CalendarDays size={13} aria-hidden="true" />
+            {dateLabel(project.target_date)}
+          </p>
+        )}
+        {description && <p className="project-hero-copy">{description}</p>}
+        {!hasDetails && onAddDetails && (
+          <button type="button" className="project-hero-add focus-ring" onClick={onAddDetails}>+ Add details</button>
+        )}
       </div>
       {actions && <div className="project-hero-actions">{actions}</div>}
+      <span className="project-card-progress" aria-hidden="true"><span style={{ width: `${progress}%` }} /></span>
     </header>
   )
 }
-

@@ -6,15 +6,19 @@ export interface ProjectArtOption {
 }
 
 export const PROJECT_ART_CATALOG: ProjectArtOption[] = [
-  { id: 'gold-mic', src: '/project-art/gold-mic.svg', phrases: ['echoes in gold', 'echoes'], keywords: ['gold', 'echo'] },
-  { id: 'after-hours', src: '/project-art/after-hours.svg', phrases: ['after hours'], keywords: ['night', 'club', 'late night', 'dj'] },
-  { id: 'vinyl', src: '/project-art/vinyl.svg', phrases: ['long way home', 'long way'], keywords: ['vinyl', 'album', 'turntable', 'lp', 'artwork'] },
-  { id: 'live-stage', src: '/project-art/live-stage.svg', phrases: ['northline'], keywords: ['live', 'sessions', 'session', 'stage', 'concert', 'performance'] },
-  { id: 'piano', src: '/project-art/piano.svg', phrases: ['holiday special', 'holiday'], keywords: ['festive', 'christmas', 'piano'] },
-  { id: 'studio-room', src: '/project-art/studio-room.svg', phrases: ['studio b', 'refresh'], keywords: ['renovat', 'closet', 'floor plan', 'storage'] },
-  { id: 'mix-desk', src: '/project-art/mix-desk.svg', phrases: ['mix and master', 'mix & master'], keywords: ['mix', 'master', 'console', 'mixing'] },
-  { id: 'headphones', src: '/project-art/headphones.svg', phrases: ['headphones'], keywords: ['listen', 'review', 'monitor'] },
-  { id: 'guitar', src: '/project-art/guitar.svg', phrases: [], keywords: ['guitar', 'amp', 'electric'] },
+  { id: 'gold-mic', src: '/project-art/mic.png', phrases: ['echoes in gold', 'echoes'], keywords: ['gold', 'echo', 'vocal', 'podcast', 'mic'] },
+  { id: 'after-hours', src: '/project-art/headphones.png', phrases: ['after hours'], keywords: ['night', 'club', 'late night', 'dj', 'listen', 'review', 'monitor', 'headphones'] },
+  { id: 'vinyl', src: '/project-art/cd.png', phrases: ['long way home', 'long way'], keywords: ['vinyl', 'album', 'turntable', 'lp', 'artwork', 'cd', 'release'] },
+  { id: 'live-stage', src: '/project-art/guitar-amp.png', phrases: ['northline'], keywords: ['live', 'sessions', 'session', 'stage', 'concert', 'performance', 'guitar', 'amp', 'band'] },
+  { id: 'piano', src: '/project-art/piano.png', phrases: ['holiday special', 'holiday'], keywords: ['festive', 'christmas', 'piano', 'keys'] },
+  { id: 'studio-room', src: '/project-art/patchbay.png', phrases: ['studio b', 'refresh'], keywords: ['renovat', 'closet', 'floor plan', 'storage', 'gear', 'cable', 'wiring', 'studio'] },
+  { id: 'mix-desk', src: '/project-art/fader-rack.png', phrases: ['mix and master', 'mix & master'], keywords: ['mix', 'console', 'mixing'] },
+  { id: 'vu-rack', src: '/project-art/vu-rack.png', phrases: [], keywords: ['master', 'mastering', 'meter', 'analog', 'rack', 'audio'] },
+  { id: 'brainstorm', src: '/project-art/brainstorm.png', phrases: ['brain storm'], keywords: ['brainstorm', 'idea', 'concept', 'strategy', 'roadmap', 'learn', 'research'] },
+  { id: 'website', src: '/project-art/website.png', phrases: ['relaunch', 'checkmarkaudio.com'], keywords: ['website', 'web', 'site', 'seo', 'landing', 'page', 'domain'] },
+  { id: 'app', src: '/project-art/app.png', phrases: ['workspace app'], keywords: ['app', 'workspace', 'dashboard', 'software', 'portal', 'feature', 'bug', 'ios', 'phone'] },
+  { id: 'checklist', src: '/project-art/checklist.png', phrases: [], keywords: ['task', 'checklist', 'todo', 'edits', 'admin', 'onboarding', 'process', 'audit'] },
+  { id: 'calendar', src: '/project-art/calendar.png', phrases: [], keywords: ['calendar', 'schedule', 'booking', 'launch', 'event', 'deadline', 'tour', 'date'] },
 ]
 
 export interface ProjectArtInput {

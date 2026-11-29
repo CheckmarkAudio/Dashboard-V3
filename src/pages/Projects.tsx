@@ -685,10 +685,12 @@ function ProjectCoverButton({
   project,
   teamId,
   userId,
+  menuItem = false,
 }: {
   project: Project
   teamId: string
   userId: string
+  menuItem?: boolean
 }) {
   const queryClient = useQueryClient()
   const { toast } = useToast()
@@ -727,9 +729,15 @@ function ProjectCoverButton({
           if (file) mutation.mutate(file)
         }}
       />
-      <Button variant="secondary" size="sm" iconLeft={<ImagePlus size={14} />} loading={mutation.isPending} onClick={() => inputRef.current?.click()}>
-        Change cover
-      </Button>
+      {menuItem ? (
+        <button type="button" role="menuitem" disabled={mutation.isPending} onClick={() => inputRef.current?.click()}>
+          <ImagePlus size={16} aria-hidden="true" />Change cover
+        </button>
+      ) : (
+        <Button variant="secondary" size="sm" iconLeft={<ImagePlus size={14} />} loading={mutation.isPending} onClick={() => inputRef.current?.click()}>
+          Change cover
+        </Button>
+      )}
     </>
   )
 }
@@ -933,6 +941,15 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
     return 'cards'
   })
   const [moreOpen, setMoreOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!moreOpen) return
+    const onDown = (event: MouseEvent) => { if (!menuRef.current?.contains(event.target as Node)) setMoreOpen(false) }
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setMoreOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [moreOpen])
   const [draggedObjectiveId, setDraggedObjectiveId] = useState<string | null>(null)
   const objectiveComposerRef = useRef<HTMLDivElement>(null)
   const queryClient = useQueryClient()
@@ -1053,57 +1070,56 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
       <ProjectHero
         project={project}
         progress={progress}
-        eyebrow={(() => {
-          const owner = teamMembers.find((member) => member.id === project.owner_id)?.display_name
-            ?? members.find((member) => member.member_id === project.owner_id)?.display_name
-            ?? 'Project owner'
-          const updated = project.updated_at
-            ? new Date(project.updated_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
-            : null
-          return `${owner}${updated ? ` · Updated ${updated}` : ''}`
-        })()}
+        onAddDetails={() => setEditingProject(true)}
         actions={
-          <div className="project-detail-actions flex flex-wrap items-center gap-2">
-            <Button variant="secondary" size="sm" iconLeft={<Pencil size={14} />} onClick={() => setEditingProject(true)}>
-              Edit
-            </Button>
-            {canManageMembers && currentMemberId && (
-              <ProjectCoverButton
-                project={project}
-                teamId={project.team_id}
-                userId={currentMemberId}
-              />
-            )}
-            <Button
-              variant="secondary"
-              size="sm"
-              iconLeft={<Share2 size={14} />}
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(window.location.href)
-                  toast('Project link copied.', 'success')
-                } catch {
-                  toast('Could not copy the link.', 'error')
-                }
-              }}
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              className="project-actions-trigger focus-ring"
+              aria-label="Project actions"
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((open) => !open)}
             >
-              Share
-            </Button>
-            <div className="relative">
-              <Button variant="secondary" size="sm" iconLeft={<Ellipsis size={14} />} aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
-                More
-              </Button>
-              {moreOpen && (
-                <div className="absolute right-0 z-10 mt-2 min-w-44 rounded-xl border border-border bg-surface p-1 shadow-lg">
-                  {project.status === 'completed' ? (
-                    <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => { setMoreOpen(false); projectCompletionMutation.mutate(false) }}>Reopen project</Button>
-                  ) : (
-                    <Button variant="ghost" size="sm" className="w-full justify-start" disabled={!canCompleteWork || !canCompleteProject} onClick={() => { setMoreOpen(false); projectCompletionMutation.mutate(true) }}>Complete project</Button>
+              <Ellipsis size={20} aria-hidden="true" />
+            </button>
+            {moreOpen && (
+              <>
+                <div className="app-phone-scrim" role="presentation" onClick={() => setMoreOpen(false)} />
+                <div className="project-actions-menu app-phone-sheet" role="menu" aria-label="Project actions">
+                  <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); setEditingProject(true) }}>
+                    <Pencil size={16} aria-hidden="true" />Edit details
+                  </button>
+                  {canManageMembers && currentMemberId && (
+                    <ProjectCoverButton project={project} teamId={project.team_id} userId={currentMemberId} menuItem />
                   )}
-                  <Button variant="ghost" size="sm" className="w-full justify-start" iconLeft={<Pencil size={14} />} onClick={() => { setMoreOpen(false); setEditingProject(true) }}>Edit details</Button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={async () => {
+                      setMoreOpen(false)
+                      try {
+                        await navigator.clipboard.writeText(window.location.href)
+                        toast('Project link copied.', 'success')
+                      } catch {
+                        toast('Could not copy the link.', 'error')
+                      }
+                    }}
+                  >
+                    <Share2 size={16} aria-hidden="true" />Copy link
+                  </button>
+                  {project.status === 'completed' ? (
+                    <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); projectCompletionMutation.mutate(false) }}>
+                      <CheckCircle2 size={16} aria-hidden="true" />Reopen project
+                    </button>
+                  ) : (
+                    <button type="button" role="menuitem" disabled={!canCompleteWork || !canCompleteProject} onClick={() => { setMoreOpen(false); projectCompletionMutation.mutate(true) }}>
+                      <CheckCircle2 size={16} aria-hidden="true" />Complete project
+                    </button>
+                  )}
                 </div>
-              )}
-            </div>
+              </>
+            )}
           </div>
         }
       />
@@ -1286,14 +1302,10 @@ function ProjectWorkspace({ projectId }: { projectId: string }) {
   return (
     <div className="project-grid-page mx-auto animate-fade-in space-y-5">
       <nav className="project-workspace-nav" aria-label="Project">
-        <Link to={listPath} className="project-back focus-ring">
+        <Link to={listPath} className="project-back is-compact focus-ring" aria-label="Back to all projects">
           <ArrowLeft size={16} aria-hidden="true" />
-          All projects
+          Projects
         </Link>
-        <ol className="project-breadcrumb">
-          <li><Link to={listPath} className="focus-ring">Projects</Link></li>
-          <li aria-current="page">{title ?? 'Project'}</li>
-        </ol>
       </nav>
       <ProjectDetail projectId={projectId} onBack={goBack} />
     </div>
