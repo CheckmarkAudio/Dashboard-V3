@@ -639,7 +639,8 @@ function ProjectCoverEditor({
     queryKey: projectMediaKeys.inspo(project.id),
     queryFn: () => fetchProjectInspo(project.id),
   })
-  const available = inspoQuery.data?.available === true
+  // Uploads are only offered when the media tables exist AND the projects.cover_url column came back from select('*').
+  const available = inspoQuery.data?.available === true && 'cover_url' in project
   const mutation = useMutation({
     mutationFn: (file: File | null) => setProjectCover({
       projectId: project.id,
@@ -704,7 +705,8 @@ function ProjectCoverButton({
     queryKey: projectMediaKeys.inspo(project.id),
     queryFn: () => fetchProjectInspo(project.id),
   })
-  const available = inspoQuery.data?.available === true
+  // Uploads are only offered when the media tables exist AND the projects.cover_url column came back from select('*').
+  const available = inspoQuery.data?.available === true && 'cover_url' in project
   const mutation = useMutation({
     mutationFn: (file: File) => setProjectCover({
       projectId: project.id,
