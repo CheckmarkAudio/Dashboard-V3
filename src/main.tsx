@@ -13,12 +13,19 @@ import './index.css'
 import './appearance.css'
 import './components/app/AppShell.css'
 import { AppearanceProvider } from './contexts/AppearanceContext'
+import { startInstallPromptCapture } from './lib/installPrompt'
+import { startViewportTracking } from './lib/viewportHeight'
+import './components/app/PhoneSheets.css'
 
 // Earliest possible timestamp — fires before React mounts so the flush
 // report can show every downstream checkpoint as an offset from here.
 // No-op in production unless `localStorage.debugPerf = '1'`. See
 // `src/lib/perfTrace.ts` for the full contract.
 perfMark('app:bootstrap')
+
+// Chrome fires beforeinstallprompt once, usually before sign-in; keep it for the Install app button.
+startInstallPromptCapture()
+startViewportTracking()
 
 // Detect a Supabase password-recovery link BEFORE React mounts and
 // before supabase-js strips the hash from the URL. We persist the

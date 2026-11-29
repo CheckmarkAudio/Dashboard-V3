@@ -19,6 +19,9 @@ const projectSeed = [
   { title:'Northline Sessions', objective:'Record and arrange the Northline live sessions in Studio A.', status:'active', target_date:dayOffset(30), completed_at:null },
   { title:'Holiday Special', objective:'Deliver the holiday special mix, artwork, and rollout plan.', status:'completed', target_date:dayOffset(-12), completed_at:stamp },
   { title:'Studio B Refresh', objective:'Plan the Studio B refresh: storage, lighting, and a clearer floor plan.', status:'paused', target_date:null, completed_at:null },
+  { title:'Checkmarkaudio.com RELAUNCH', objective:'Ship the refreshed marketing site.', status:'active', target_date:dayOffset(45), completed_at:null },
+  { title:'Brainstorming', objective:'', status:'planned', target_date:null, completed_at:null },
+  { title:'EDITS TO WORKSPACE APP', objective:'', status:'active', target_date:null, completed_at:null },
 ] as const
 export const sampleProjects = projectSeed.map((project, index) => ({ id:`sample-project-${index}`, team_id:'sample-team', owner_id:'dev-user', title:project.title, name:project.title, objective:project.objective, status:project.status, target_date:project.target_date, created_at:stamp, updated_at:stamp, completed_at:project.completed_at }))
 export const sampleTasks = ['Review the latest mix','Prepare session files','Confirm the vocal session'].map((title,index) => ({ id:`sample-task-${index}`, title, description:null, category:'Production', sort_order:index, is_required:false, is_completed:false, completed_at:null, due_date:today, visible_on_overview:true, source_type:'custom', source_template_id:null, source_template_item_id:null, created_at:stamp, updated_at:stamp, scope:'member', assigned_to:'dev-user', assigned_to_name:'Dev Admin', can_complete:true, batch:null, project_id:sampleProjects[index]!.id, project_objective_id:null }))
@@ -71,6 +74,6 @@ sampleTables.project_toolboards = [{project_id:'sample-project-0',revision:1,upd
 ]}}]
 
 sampleTables.project_inspo_images = [
-  {id:'inspo-gold',project_id:'sample-project-0',team_id:'sample-team',created_by:'dev-user',title:'Gold tone reference',public_url:'/project-art/gold-mic.svg',storage_path:'sample-team/sample-project-0/inspo/dev-user/gold-mic.svg',created_at:stamp},
-  {id:'inspo-vinyl',project_id:'sample-project-0',team_id:'sample-team',created_by:'dev-user',title:'Artwork mood',public_url:'/project-art/vinyl.svg',storage_path:'sample-team/sample-project-0/inspo/dev-user/vinyl.svg',created_at:stamp},
+  {id:'inspo-gold',project_id:'sample-project-0',team_id:'sample-team',created_by:'dev-user',title:'Gold tone reference',public_url:'/project-art/mic.png',storage_path:'sample-team/sample-project-0/inspo/dev-user/mic.png',created_at:stamp},
+  {id:'inspo-vinyl',project_id:'sample-project-0',team_id:'sample-team',created_by:'dev-user',title:'Artwork mood',public_url:'/project-art/cd.png',storage_path:'sample-team/sample-project-0/inspo/dev-user/cd.png',created_at:stamp},
 ]

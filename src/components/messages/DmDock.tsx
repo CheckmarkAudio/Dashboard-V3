@@ -17,12 +17,13 @@ import type { ChatAttachment } from '../../lib/forum/attachments'
 import { inferForumKind, uploadForumFile } from '../../lib/forum/upload'
 import { dmKeys, dmThreadLabel, markDmRead, type DmThread } from '../../lib/queries/dms'
 import { useDmDock } from './DmDockContext'
+import { isDockWindowVisible, shouldMarkDmRead } from './dmDockState'
 import { useDmThreads } from './useDmThreads'
 import { useChannelChat } from './useChannelChat'
 
 export default function DmDock() {
   const { profile } = useAuth()
-  const { open, minimized, closeThread, toggleMinimize } = useDmDock()
+  const { open, minimized, closeThread, toggleMinimize, singleExpanded } = useDmDock()
   const { data: threads = [] } = useDmThreads()
 
   if (!profile || open.length === 0) return null
@@ -37,6 +38,7 @@ export default function DmDock() {
           channelId={channelId}
           thread={byId.get(channelId)}
           minimized={Boolean(minimized[channelId])}
+          visible={isDockWindowVisible(channelId, { open, minimized }, singleExpanded)}
           onToggleMinimize={() => toggleMinimize(channelId)}
           onClose={() => closeThread(channelId)}
         />
@@ -49,12 +51,14 @@ function DmChatWindow({
   channelId,
   thread,
   minimized,
+  visible,
   onToggleMinimize,
   onClose,
 }: {
   channelId: string
   thread: DmThread | undefined
   minimized: boolean
+  visible: boolean
   onToggleMinimize: () => void
   onClose: () => void
 }) {
@@ -150,13 +154,15 @@ function DmChatWindow({
     if (!minimized) endRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, minimized])
 
-  // Mark read while the window is open + expanded (clears the bell badge).
+  // Mark read only while this window is actually on screen. On phones a
+  // second open conversation used to stay mounted (hidden with CSS) and
+  // would still clear its unread badge.
   useEffect(() => {
-    if (minimized || loading) return
+    if (!shouldMarkDmRead({ minimized, loading, visible })) return
     void markDmRead(channelId)
       .then(() => queryClient.invalidateQueries({ queryKey: dmKeys.list() }))
       .catch(() => {})
-  }, [channelId, minimized, loading, messages.length, queryClient])
+  }, [channelId, minimized, loading, visible, messages.length, queryClient])
 
   const canSend = input.trim().length > 0 || pending.length > 0
   const submit = () => {
@@ -204,7 +210,7 @@ function DmChatWindow({
   // ── Expanded: full chat window ──
   return (
     <div
-      className="pointer-events-auto relative mb-0 w-[320px] max-w-[calc(100vw-2rem)] h-[440px] max-h-[calc(100vh-5rem)] flex flex-col bg-surface border border-border rounded-t-2xl shadow-2xl overflow-hidden animate-slide-up"
+      className="app-dm-window pointer-events-auto relative mb-0 w-[320px] max-w-[calc(100vw-2rem)] h-[440px] max-h-[calc(100vh-5rem)] flex flex-col bg-surface border border-border rounded-t-2xl shadow-2xl overflow-hidden animate-slide-up"
       onDragEnter={onDragEnter}
       onDragLeave={onDragLeave}
       onDragOver={onDragOver}
@@ -265,7 +271,7 @@ function DmChatWindow({
               >
                 {/* Edit/Delete actions — only on own messages, shown on hover */}
                 {isMe && !isEditing && (
-                  <div className="flex items-center gap-0.5 mb-1 opacity-0 group-hover/msg:opacity-100 transition-opacity">
+                  <div className="app-dm-actions flex items-center gap-0.5 mb-1 opacity-0 group-hover/msg:opacity-100 transition-opacity">
                     <button
                       type="button"
                       onClick={() => startEdit(m)}

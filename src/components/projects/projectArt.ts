@@ -1,20 +1,37 @@
 export interface ProjectArtOption {
   id: string
   src: string
+  srcLight: string
+  label: string
   phrases: string[]
   keywords: string[]
 }
 
+function art(id: string, file: string, label: string, phrases: string[], keywords: string[]): ProjectArtOption {
+  return {
+    id,
+    src: `/project-art/${file}.png`,
+    srcLight: `/project-art/${file}-light.png`,
+    label,
+    phrases,
+    keywords,
+  }
+}
+
 export const PROJECT_ART_CATALOG: ProjectArtOption[] = [
-  { id: 'gold-mic', src: '/project-art/gold-mic.svg', phrases: ['echoes in gold', 'echoes'], keywords: ['gold', 'echo'] },
-  { id: 'after-hours', src: '/project-art/after-hours.svg', phrases: ['after hours'], keywords: ['night', 'club', 'late night', 'dj'] },
-  { id: 'vinyl', src: '/project-art/vinyl.svg', phrases: ['long way home', 'long way'], keywords: ['vinyl', 'album', 'turntable', 'lp', 'artwork'] },
-  { id: 'live-stage', src: '/project-art/live-stage.svg', phrases: ['northline'], keywords: ['live', 'sessions', 'session', 'stage', 'concert', 'performance'] },
-  { id: 'piano', src: '/project-art/piano.svg', phrases: ['holiday special', 'holiday'], keywords: ['festive', 'christmas', 'piano'] },
-  { id: 'studio-room', src: '/project-art/studio-room.svg', phrases: ['studio b', 'refresh'], keywords: ['renovat', 'closet', 'floor plan', 'storage'] },
-  { id: 'mix-desk', src: '/project-art/mix-desk.svg', phrases: ['mix and master', 'mix & master'], keywords: ['mix', 'master', 'console', 'mixing'] },
-  { id: 'headphones', src: '/project-art/headphones.svg', phrases: ['headphones'], keywords: ['listen', 'review', 'monitor'] },
-  { id: 'guitar', src: '/project-art/guitar.svg', phrases: [], keywords: ['guitar', 'amp', 'electric'] },
+  art('gold-mic', 'mic', 'Microphone', ['echoes in gold', 'echoes'], ['gold', 'echo', 'vocal', 'podcast', 'mic']),
+  art('after-hours', 'headphones', 'Headphones', ['after hours'], ['night', 'club', 'late night', 'dj', 'listen', 'review', 'monitor', 'headphones']),
+  art('vinyl', 'cd', 'Disc', ['long way home', 'long way'], ['vinyl', 'album', 'turntable', 'lp', 'artwork', 'cd', 'release']),
+  art('live-stage', 'guitar-amp', 'Guitar and amp', ['northline'], ['live', 'sessions', 'session', 'stage', 'concert', 'performance', 'guitar', 'amp', 'band']),
+  art('piano', 'piano', 'Piano', ['holiday special', 'holiday'], ['festive', 'christmas', 'piano', 'keys']),
+  art('studio-room', 'patchbay', 'Patchbay', ['studio b', 'refresh'], ['renovat', 'closet', 'floor plan', 'storage', 'gear', 'cable', 'wiring', 'studio']),
+  art('mix-desk', 'fader-rack', 'Fader rack', ['mix and master', 'mix & master'], ['mix', 'console', 'mixing']),
+  art('vu-rack', 'vu-rack', 'VU meters', [], ['master', 'mastering', 'meter', 'analog', 'rack', 'audio']),
+  art('brainstorm', 'brainstorm', 'Brainstorm', ['brain storm'], ['brainstorm', 'idea', 'concept', 'strategy', 'roadmap', 'learn', 'research']),
+  art('website', 'website', 'Website', ['relaunch', 'checkmarkaudio.com'], ['website', 'web', 'site', 'seo', 'landing', 'page', 'domain']),
+  art('app', 'app', 'App', ['workspace app'], ['app', 'workspace', 'dashboard', 'software', 'portal', 'feature', 'bug', 'ios', 'phone']),
+  art('checklist', 'checklist', 'Checklist', [], ['task', 'checklist', 'todo', 'edits', 'admin', 'onboarding', 'process', 'audit']),
+  art('calendar', 'calendar', 'Calendar', [], ['calendar', 'schedule', 'booking', 'launch', 'event', 'deadline', 'tour', 'date']),
 ]
 
 export interface ProjectArtInput {
@@ -27,6 +44,7 @@ export interface ProjectArtInput {
 export interface ResolvedProjectArt {
   id: string
   src: string
+  srcLight: string
   custom: boolean
 }
 
@@ -53,25 +71,32 @@ export function scoreProjectArt(art: ProjectArtOption, title: string, descriptio
   return score
 }
 
+function fromCatalog(item: ProjectArtOption): ResolvedProjectArt {
+  return { id: item.id, src: item.src, srcLight: item.srcLight, custom: false }
+}
+
 export function resolveProjectArt(project: ProjectArtInput): ResolvedProjectArt {
   const custom = project.cover_url?.trim()
-  if (custom) return { id: 'custom', src: custom, custom: true }
+  if (custom && !custom.startsWith('/project-art/')) {
+    return { id: 'custom', src: custom, srcLight: custom, custom: true }
+  }
+  // A leftover cover_url from a catalog path is treated as catalog art below.
 
   const title = project.title.toLowerCase()
   const description = (project.objective ?? '').toLowerCase()
   let best = PROJECT_ART_CATALOG[0]!
   let bestScore = -1
-  for (const art of PROJECT_ART_CATALOG) {
-    const score = scoreProjectArt(art, title, description)
+  for (const item of PROJECT_ART_CATALOG) {
+    const score = scoreProjectArt(item, title, description)
     if (score > bestScore) {
-      best = art
+      best = item
       bestScore = score
     }
   }
   if (bestScore <= 0) {
     best = PROJECT_ART_CATALOG[hashKey(project.id || title) % PROJECT_ART_CATALOG.length]!
   }
-  return { id: best.id, src: best.src, custom: false }
+  return fromCatalog(best)
 }
 
 const SMALL_WORDS = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'in', 'on', 'for', 'to'])

@@ -6,9 +6,14 @@
 // keeps your open chats — same as Facebook Messenger's docked windows.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  PHONE_DOCK_MQ,
+  closeThreadInDock,
+  collapseInactiveDockWindows,
+  openThreadInDock,
+  toggleMinimizeInDock,
+} from './dmDockState'
 
-/** Max simultaneously-open dock windows before the oldest is evicted. */
-const MAX_OPEN = 3
 const STORAGE_KEY = 'dm-dock-v1'
 
 interface DmDockState {
@@ -19,6 +24,8 @@ interface DmDockState {
 }
 
 interface DmDockContextValue extends DmDockState {
+  /** True on the phone breakpoint: only one dock window may be expanded. */
+  singleExpanded: boolean
   /** Open (or focus) a conversation in the dock; un-minimizes it. */
   openThread: (channelId: string) => void
   /** Remove a conversation from the dock entirely. */
@@ -37,7 +44,7 @@ function loadInitial(): DmDockState {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<DmDockState>
       return {
-        open: Array.isArray(parsed.open) ? parsed.open.slice(-MAX_OPEN) : [],
+        open: Array.isArray(parsed.open) ? parsed.open.slice(-3) : [],
         minimized: parsed.minimized && typeof parsed.minimized === 'object' ? parsed.minimized : {},
       }
     }
@@ -49,6 +56,24 @@ function loadInitial(): DmDockState {
 
 export function DmDockProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<DmDockState>(loadInitial)
+  const [singleExpanded, setSingleExpanded] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia(PHONE_DOCK_MQ).matches
+  ))
+
+  useEffect(() => {
+    const mq = window.matchMedia(PHONE_DOCK_MQ)
+    const onChange = () => setSingleExpanded(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  // Crossing into the phone breakpoint (or a reload already on a phone)
+  // must collapse extras that were expanded on desktop. Otherwise they
+  // stay mounted-and-hidden and keep marking messages read.
+  useEffect(() => {
+    if (!singleExpanded) return
+    setState((prev) => collapseInactiveDockWindows(prev))
+  }, [singleExpanded])
 
   // Mirror to sessionStorage so a reload restores the open windows.
   useEffect(() => {
@@ -60,41 +85,22 @@ export function DmDockProvider({ children }: { children: ReactNode }) {
   }, [state])
 
   const openThread = useCallback((channelId: string) => {
-    setState((prev) => {
-      // Move to the end (most-recent) and ensure expanded. Evict the
-      // oldest if we'd exceed the cap.
-      const without = prev.open.filter((id) => id !== channelId)
-      let next = [...without, channelId]
-      let minimized = { ...prev.minimized, [channelId]: false }
-      if (next.length > MAX_OPEN) {
-        const evicted = next.slice(0, next.length - MAX_OPEN)
-        next = next.slice(next.length - MAX_OPEN)
-        for (const id of evicted) delete minimized[id]
-      }
-      return { open: next, minimized }
-    })
-  }, [])
+    setState((prev) => openThreadInDock(prev, channelId, singleExpanded))
+  }, [singleExpanded])
 
   const closeThread = useCallback((channelId: string) => {
-    setState((prev) => {
-      const minimized = { ...prev.minimized }
-      delete minimized[channelId]
-      return { open: prev.open.filter((id) => id !== channelId), minimized }
-    })
+    setState((prev) => closeThreadInDock(prev, channelId))
   }, [])
 
   const toggleMinimize = useCallback((channelId: string) => {
-    setState((prev) => ({
-      ...prev,
-      minimized: { ...prev.minimized, [channelId]: !prev.minimized[channelId] },
-    }))
-  }, [])
+    setState((prev) => toggleMinimizeInDock(prev, channelId, singleExpanded))
+  }, [singleExpanded])
 
   const isOpen = useCallback((channelId: string) => state.open.includes(channelId), [state.open])
 
   const value = useMemo<DmDockContextValue>(
-    () => ({ ...state, openThread, closeThread, toggleMinimize, isOpen }),
-    [state, openThread, closeThread, toggleMinimize, isOpen],
+    () => ({ ...state, singleExpanded, openThread, closeThread, toggleMinimize, isOpen }),
+    [state, singleExpanded, openThread, closeThread, toggleMinimize, isOpen],
   )
 
   return <DmDockContext.Provider value={value}>{children}</DmDockContext.Provider>
