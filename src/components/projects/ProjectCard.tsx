@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import type { Project, ProjectMember } from '../../lib/queries/projects'
 import { artTransitionName, resolveProjectArt } from './projectArt'
+import { useStoredProjectArt } from './useStoredProjectArt'
 import { useCardTilt } from './useCardTilt'
 import { navigateWithTransition } from './navigateWithTransition'
 import './ProjectGrid.css'
@@ -23,7 +24,8 @@ function ProjectCover({
   project: Pick<Project, 'id' | 'title' | 'objective'> & { cover_url?: string | null }
   className?: string
 }) {
-  const art = resolveProjectArt(project)
+  const { storedId } = useStoredProjectArt(project.id)
+  const art = resolveProjectArt(project, storedId)
   const name = artTransitionName(project.id)
   if (art.custom) {
     return (
