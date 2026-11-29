@@ -56,6 +56,9 @@ import './ProjectsChecklist.css'
 import ProjectToolsBoard from '../components/projects/ProjectToolsBoard'
 import ProjectExplorer from '../components/projects/ProjectExplorer'
 import { fetchProjectInspo, projectMediaKeys, setProjectCover } from '../lib/queries/projectMedia'
+import { ProjectArtPicker, type ArtPick } from '../components/projects/ProjectArtPicker'
+import { setStoredProjectArt } from '../lib/projectArtStore'
+import { useStoredProjectArt } from '../components/projects/useStoredProjectArt'
 import { NewProjectTile, ProjectCard, ProjectGridSkeleton, ProjectHero, type ProjectCardModel } from '../components/projects/ProjectCard'
 import { PROJECT_LIST_FILTERS, matchesProjectFilter, type ProjectListFilter } from '../components/projects/projectListFilter'
 import { legacyProjectSearchRedirect, projectDetailPath, projectsListPath } from '../app/projectPaths'
@@ -88,10 +91,12 @@ function CreateProjectForm({ onClose }: { onClose: () => void }) {
   const [description, setDescription] = useState('')
   const [objectives, setObjectives] = useState([''])
   const [targetDate, setTargetDate] = useState('')
+  const [artPick, setArtPick] = useState<ArtPick>('auto')
 
   const mutation = useMutation({
     mutationFn: createProject,
     onSuccess: (project) => {
+      if (artPick !== 'auto') setStoredProjectArt(project.id, artPick)
       void queryClient.invalidateQueries({ queryKey: projectKeys.all })
       navigate(projectDetailPath(project.id, searchParams))
       toast('Project created — add the first next task.', 'success')
@@ -138,6 +143,7 @@ function CreateProjectForm({ onClose }: { onClose: () => void }) {
         value={description}
         onChange={(event) => setDescription(event.target.value)}
       />
+      <ProjectArtPicker value={artPick} title={title} description={description} onChange={setArtPick} />
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium text-text-muted">Objective checklist</legend>
         <p className="text-xs text-text-light">Each objective becomes a checkable umbrella for its own subtasks.</p>
@@ -633,7 +639,8 @@ function ProjectCoverEditor({
     queryKey: projectMediaKeys.inspo(project.id),
     queryFn: () => fetchProjectInspo(project.id),
   })
-  const available = inspoQuery.data?.available === true
+  // Uploads are only offered when the media tables exist AND the projects.cover_url column came back from select('*').
+  const available = inspoQuery.data?.available === true && 'cover_url' in project
   const mutation = useMutation({
     mutationFn: (file: File | null) => setProjectCover({
       projectId: project.id,
@@ -698,7 +705,8 @@ function ProjectCoverButton({
     queryKey: projectMediaKeys.inspo(project.id),
     queryFn: () => fetchProjectInspo(project.id),
   })
-  const available = inspoQuery.data?.available === true
+  // Uploads are only offered when the media tables exist AND the projects.cover_url column came back from select('*').
+  const available = inspoQuery.data?.available === true && 'cover_url' in project
   const mutation = useMutation({
     mutationFn: (file: File) => setProjectCover({
       projectId: project.id,
@@ -758,6 +766,8 @@ function EditProjectForm({
   const [title, setTitle] = useState(project.title)
   const [description, setDescription] = useState(project.objective ?? '')
   const [targetDate, setTargetDate] = useState(project.target_date ?? '')
+  const { storedId, setArtId } = useStoredProjectArt(project.id)
+  const [artPick, setArtPick] = useState<ArtPick>(storedId ?? 'auto')
   const editMutation = useMutation({
     mutationFn: updateProjectDetails,
     onSuccess: () => {
@@ -783,6 +793,7 @@ function EditProjectForm({
       onSubmit={(event) => {
         event.preventDefault()
         if (title.trim()) {
+          setArtId(artPick)
           editMutation.mutate({
             projectId: project.id,
             title: title.trim(),
@@ -810,6 +821,7 @@ function EditProjectForm({
         onChange={(event) => setDescription(event.target.value)}
       />
       <Input label="Target date (optional)" type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} />
+      <ProjectArtPicker value={artPick} title={title} description={description} onChange={setArtPick} />
       {userId && (
         <ProjectCoverEditor project={project} teamId={project.team_id} userId={userId} />
       )}

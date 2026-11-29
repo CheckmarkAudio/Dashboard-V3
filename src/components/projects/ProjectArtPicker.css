@@ -1,0 +1,77 @@
+.project-art-picker { display: flex; flex-direction: column; gap: 6px; }
+.project-art-picker-label { margin: 0; font-size: 13px; font-weight: 600; color: var(--color-text-muted); }
+.project-art-picker-trigger {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px;
+  padding: 8px 12px 8px 8px; border-radius: 14px;
+  border: 1px solid var(--color-border-strong); background: var(--color-surface);
+  color: var(--color-text); text-align: left; cursor: pointer;
+}
+.project-art-picker-trigger .project-art-pair,
+.project-art-picker-trigger .project-art-thumb { width: 48px; height: 48px; flex: none; border-radius: 10px; overflow: hidden; }
+.project-art-picker-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.project-art-picker-copy strong { font-size: 14px; font-weight: 700; }
+.project-art-picker-copy span { font-size: 12px; color: var(--color-text-muted); }
+
+/* Desktop: centered panel. Phones: .app-phone-sheet turns this into a bottom sheet. */
+.project-art-sheet {
+  position: fixed; z-index: 60; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column;
+  width: min(560px, calc(100vw - 32px)); max-height: min(72vh, 680px);
+  border-radius: 18px; border: 1px solid var(--color-border-strong);
+  background: var(--color-surface); box-shadow: 0 24px 60px rgba(0,0,0,.28); overflow: hidden;
+}
+.project-art-sheet-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex: none; padding: 14px 16px 10px; border-bottom: 1px solid var(--color-border);
+}
+.project-art-sheet-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--color-text); }
+.project-art-sheet-close {
+  min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: none; color: var(--color-gold-dim); font-size: 14px; font-weight: 700;
+}
+.project-art-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px; padding: 12px; overflow-y: auto; overscroll-behavior: contain;
+  align-content: start; grid-auto-rows: max-content;
+}
+.project-art-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  min-height: 0; padding: 6px 4px 4px; border: 0; border-radius: 12px;
+  background: none; color: var(--color-text); cursor: pointer;
+}
+.project-art-tile[aria-pressed='true'] .project-art-thumb,
+.project-art-tile:focus-visible .project-art-thumb {
+  box-shadow: 0 0 0 2px var(--color-gold);
+}
+.project-art-thumb {
+  position: relative; display: grid; place-items: center;
+  width: 72px; height: 72px; border-radius: 12px; overflow: hidden;
+  background: linear-gradient(165deg, #fcfaf5 0%, #f4efe4 100%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-border-strong, #b5a58c) 55%, transparent);
+}
+:root[data-theme='dark'] .project-art-thumb {
+  background: radial-gradient(ellipse at 50% 38%, #1c1810 0%, #100e0a 62%, #0b0907 100%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-gold) 26%, transparent);
+}
+.project-art-thumb .project-art-pair,
+.project-art-thumb .project-art-img { width: 100%; height: 100%; }
+.project-art-thumb .project-art-img { padding: 8px; box-sizing: border-box; object-fit: contain; }
+.project-art-tile-label {
+  max-width: 84px; min-height: 2.4em; font-size: 11px; font-weight: 600; line-height: 1.2;
+  text-align: center; color: var(--color-text-muted);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.project-art-tile[aria-pressed='true'] .project-art-tile-label { color: var(--color-text); }
+.project-art-auto-badge {
+  position: absolute; left: 4px; right: 4px; bottom: 4px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  height: 16px; border-radius: 999px; background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  color: var(--color-text); font-size: 9px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase;
+}
+@media (max-width: 759px) {
+  .project-art-sheet { width: 100%; }
+  .project-art-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+}
+
+.project-art-thumb-auto { color: var(--color-gold-dim); }
+:root[data-theme='dark'] .project-art-thumb-auto { color: var(--color-gold); }

@@ -20,19 +20,37 @@ function art(id: string, file: string, label: string, phrases: string[], keyword
 
 export const PROJECT_ART_CATALOG: ProjectArtOption[] = [
   art('gold-mic', 'mic', 'Microphone', ['echoes in gold', 'echoes'], ['gold', 'echo', 'vocal', 'podcast', 'mic']),
-  art('after-hours', 'headphones', 'Headphones', ['after hours'], ['night', 'club', 'late night', 'dj', 'listen', 'review', 'monitor', 'headphones']),
-  art('vinyl', 'cd', 'Disc', ['long way home', 'long way'], ['vinyl', 'album', 'turntable', 'lp', 'artwork', 'cd', 'release']),
+  art('after-hours', 'headphones', 'Headphones', ['after hours'], ['night', 'club', 'late night', 'dj', 'listen', 'review', 'headphones']),
+  art('vinyl', 'cd', 'Disc', ['long way home', 'long way'], ['album', 'artwork', 'cd', 'release', 'single']),
   art('live-stage', 'guitar-amp', 'Guitar and amp', ['northline'], ['live', 'sessions', 'session', 'stage', 'concert', 'performance', 'guitar', 'amp', 'band']),
   art('piano', 'piano', 'Piano', ['holiday special', 'holiday'], ['festive', 'christmas', 'piano', 'keys']),
   art('studio-room', 'patchbay', 'Patchbay', ['studio b', 'refresh'], ['renovat', 'closet', 'floor plan', 'storage', 'gear', 'cable', 'wiring', 'studio']),
-  art('mix-desk', 'fader-rack', 'Fader rack', ['mix and master', 'mix & master'], ['mix', 'console', 'mixing']),
+  art('mix-desk', 'fader-rack', 'Fader rack', ['mix and master', 'mix & master'], ['mix', 'mixing', 'faders']),
   art('vu-rack', 'vu-rack', 'VU meters', [], ['master', 'mastering', 'meter', 'analog', 'rack', 'audio']),
-  art('brainstorm', 'brainstorm', 'Brainstorm', ['brain storm'], ['brainstorm', 'idea', 'concept', 'strategy', 'roadmap', 'learn', 'research']),
+  art('brainstorm', 'brainstorm', 'Brainstorm', ['brain storm'], ['brainstorm', 'idea', 'concept', 'strategy', 'roadmap', 'research']),
   art('website', 'website', 'Website', ['relaunch', 'checkmarkaudio.com'], ['website', 'web', 'site', 'seo', 'landing', 'page', 'domain']),
   art('app', 'app', 'App', ['workspace app'], ['app', 'workspace', 'dashboard', 'software', 'portal', 'feature', 'bug', 'ios', 'phone']),
   art('checklist', 'checklist', 'Checklist', [], ['task', 'checklist', 'todo', 'edits', 'admin', 'onboarding', 'process', 'audit']),
-  art('calendar', 'calendar', 'Calendar', [], ['calendar', 'schedule', 'booking', 'launch', 'event', 'deadline', 'tour', 'date']),
+  art('calendar', 'calendar', 'Calendar', [], ['calendar', 'schedule', 'booking', 'event', 'deadline', 'date']),
+  art('console', 'console', 'Mixing console', ['mixing console'], ['console', 'soundboard', 'board', 'analog desk']),
+  art('monitors', 'monitors', 'Studio monitors', ['studio monitors'], ['monitor', 'speaker', 'playback', 'acoustic', 'room treatment']),
+  art('turntable', 'turntable', 'Turntable', [], ['turntable', 'vinyl', 'lp', 'record player', 'dj set']),
+  art('synth', 'synth', 'Synth', [], ['synth', 'keyboard', 'sound design', 'beat', 'sample', 'loop']),
+  art('drums', 'drums', 'Drum kit', ['drum kit'], ['drum', 'percussion', 'rhythm', 'tracking']),
+  art('bass', 'bass', 'Bass guitar', [], ['bass', 'low end', 'groove']),
+  art('notes', 'notes', 'Music notes', [], ['song', 'songwriting', 'lyrics', 'compose', 'melody', 'score', 'arrangement']),
+  art('megaphone', 'megaphone', 'Megaphone', [], ['promo', 'marketing', 'announce', 'campaign', 'press', 'social', 'outreach', 'rollout']),
+  art('camera', 'camera', 'Camera', ['music video'], ['video', 'photo', 'shoot', 'film', 'content', 'camera', 'reels']),
+  art('lesson', 'book', 'Lesson book', [], ['lesson', 'course', 'curriculum', 'teach', 'class', 'study', 'guide', 'workshop', 'tutorial', 'learn']),
+  art('invoice', 'invoice', 'Invoice', [], ['invoice', 'billing', 'payment', 'budget', 'finance', 'accounting', 'tax', 'contract', 'quote', 'pricing']),
+  art('van', 'van', 'Van', [], ['van', 'tour', 'travel', 'logistics', 'transport', 'gig', 'load in']),
+  art('rocket', 'rocket', 'Rocket', [], ['launch', 'rocket', 'growth', 'kickoff', 'beta', 'go live']),
+  art('palette', 'palette', 'Palette', [], ['design', 'brand', 'logo', 'color', 'poster', 'merch', 'creative', 'graphic']),
 ]
+
+export function findProjectArt(id: string | null | undefined): ProjectArtOption | undefined {
+  return id ? PROJECT_ART_CATALOG.find((item) => item.id === id) : undefined
+}
 
 export interface ProjectArtInput {
   id: string
@@ -58,6 +76,18 @@ function hashKey(value: string): number {
   return Math.abs(hash)
 }
 
+const termCache = new Map<string, RegExp>()
+
+/** Word-start match: "app" matches "apps" but not "happy"; "board" does not match "dashboard". */
+function hasTerm(text: string, term: string): boolean {
+  let pattern = termCache.get(term)
+  if (!pattern) {
+    pattern = new RegExp(`(^|[^a-z0-9])${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
+    termCache.set(term, pattern)
+  }
+  return pattern.test(text)
+}
+
 export function scoreProjectArt(art: ProjectArtOption, title: string, description: string): number {
   let score = 0
   for (const phrase of art.phrases) {
@@ -65,8 +95,8 @@ export function scoreProjectArt(art: ProjectArtOption, title: string, descriptio
     else if (description.includes(phrase)) score += 4
   }
   for (const keyword of art.keywords) {
-    if (title.includes(keyword)) score += 3
-    else if (description.includes(keyword)) score += 1
+    if (hasTerm(title, keyword)) score += 3
+    else if (hasTerm(description, keyword)) score += 1
   }
   return score
 }
@@ -75,13 +105,8 @@ function fromCatalog(item: ProjectArtOption): ResolvedProjectArt {
   return { id: item.id, src: item.src, srcLight: item.srcLight, custom: false }
 }
 
-export function resolveProjectArt(project: ProjectArtInput): ResolvedProjectArt {
-  const custom = project.cover_url?.trim()
-  if (custom && !custom.startsWith('/project-art/')) {
-    return { id: 'custom', src: custom, srcLight: custom, custom: true }
-  }
-  // A leftover cover_url from a catalog path is treated as catalog art below.
-
+/** Keyword auto-pick used when nobody chose art: title phrases, then keywords, then a stable hash. */
+export function pickCatalogArt(project: Pick<ProjectArtInput, 'id' | 'title' | 'objective'>): ProjectArtOption {
   const title = project.title.toLowerCase()
   const description = (project.objective ?? '').toLowerCase()
   let best = PROJECT_ART_CATALOG[0]!
@@ -96,7 +121,21 @@ export function resolveProjectArt(project: ProjectArtInput): ResolvedProjectArt 
   if (bestScore <= 0) {
     best = PROJECT_ART_CATALOG[hashKey(project.id || title) % PROJECT_ART_CATALOG.length]!
   }
-  return fromCatalog(best)
+  return best
+}
+
+/**
+ * Art for a project. Order: uploaded cover (only when uploads exist), an explicit pick (`pickedId`),
+ * then the keyword auto-pick.
+ */
+export function resolveProjectArt(project: ProjectArtInput, pickedId?: string | null): ResolvedProjectArt {
+  const custom = project.cover_url?.trim()
+  if (custom && !custom.startsWith('/project-art/')) {
+    return { id: 'custom', src: custom, srcLight: custom, custom: true }
+  }
+  const picked = findProjectArt(pickedId)
+  if (picked) return fromCatalog(picked)
+  return fromCatalog(pickCatalogArt(project))
 }
 
 const SMALL_WORDS = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'in', 'on', 'for', 'to'])

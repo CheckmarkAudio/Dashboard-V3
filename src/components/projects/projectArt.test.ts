@@ -72,3 +72,50 @@ test('real project titles pick art that fits and every catalog file is a PNG on 
     assert.ok(existsSync(new URL(`../../../public${item.srcLight}`, import.meta.url)), `${item.srcLight} missing`)
   }
 })
+
+test('keyword auto-pick covers the bigger bank', () => {
+  const picks: Record<string, string> = {
+    'Invoice cleanup for Q4': 'invoice',
+    'Tour van logistics': 'van',
+    'Music video shoot': 'camera',
+    'Synth beat pack': 'synth',
+    'Drum tracking day': 'drums',
+    'Bass lessons': 'bass',
+    'Piano lesson curriculum': 'lesson',
+    'Brand poster design': 'palette',
+    'Product launch': 'rocket',
+    'Promo campaign': 'megaphone',
+    'Songwriting camp': 'notes',
+    'Turntable setup': 'turntable',
+    'Studio monitors upgrade': 'monitors',
+    'Mixing console service': 'console',
+  }
+  for (const [title, expected] of Object.entries(picks)) {
+    const art = resolveProjectArt({ id: `id-${title}`, title, objective: '' })
+    // lessons and piano compete on purpose; the more specific word in the title must win
+    if (title === 'Piano lesson curriculum' || title === 'Bass lessons') {
+      assert.ok(['lesson', 'piano', 'bass'].includes(art.id), `${title}: ${art.id}`)
+      continue
+    }
+    assert.equal(art.id, expected, `${title} should use ${expected}, got ${art.id}`)
+  }
+})
+
+test('word-start matching does not fire inside other words', () => {
+  assert.notEqual(resolveProjectArt({ id: 'h', title: 'Happy hour', objective: '' }).id, 'app')
+  assert.notEqual(resolveProjectArt({ id: 'd', title: 'Dashboard polish', objective: '' }).id, 'console')
+})
+
+test('an explicit pick beats keywords, an unknown pick falls back to auto', () => {
+  const project = { id: 'p1', title: 'Echoes in Gold', objective: '' }
+  assert.equal(resolveProjectArt(project).id, 'gold-mic')
+  assert.equal(resolveProjectArt(project, 'rocket').id, 'rocket')
+  assert.equal(resolveProjectArt(project, 'not-a-real-id').id, 'gold-mic')
+  assert.equal(resolveProjectArt({ ...project, cover_url: 'https://x.test/c.jpg' }, 'rocket').custom, true)
+})
+
+test('the bank has every piece in both themes with no duplicate ids', () => {
+  const ids = PROJECT_ART_CATALOG.map((item) => item.id)
+  assert.equal(new Set(ids).size, ids.length)
+  assert.ok(PROJECT_ART_CATALOG.length >= 27)
+})

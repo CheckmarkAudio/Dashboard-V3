@@ -1,0 +1,52 @@
+/* Phone month grid: 7 equal columns, bordered day boxes, compact chips. Light + dark via theme tokens. */
+.pmc { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pmc-head { display: flex; align-items: center; gap: 4px; }
+.pmc-title { margin: 0 auto 0 4px; display: inline-flex; align-items: center; gap: 6px; font: 700 17px/1.2 var(--font-sans, system-ui, sans-serif); color: var(--color-text); }
+.pmc-nav, .pmc-today { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 12px; border: 1px solid var(--color-border-strong); background: var(--color-surface); color: var(--color-text); }
+.pmc-today { padding: 0 12px; font-size: 13px; font-weight: 700; }
+.pmc-grid { --pmc-line: var(--color-border); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--pmc-line); border-left: 1px solid var(--pmc-line); border-radius: 10px; overflow: hidden; background: var(--color-surface); }
+.pmc-dow { padding: 6px 0; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--color-text-muted); background: var(--color-surface-alt); border-right: 1px solid var(--pmc-line); border-bottom: 1px solid var(--pmc-line); }
+.pmc-cell {
+  position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; min-height: 78px; padding: 3px 2px 4px;
+  border: 0; border-right: 1px solid var(--pmc-line); border-bottom: 1px solid var(--pmc-line); border-radius: 0;
+  background: var(--color-surface); color: var(--color-text); text-align: left; overflow: hidden;
+}
+.pmc-cell[data-out] { background: var(--color-surface-alt); color: var(--color-text-light); }
+.pmc-cell[data-out] .pmc-chip { opacity: .55; }
+.pmc-cell[data-selected] { background: color-mix(in srgb, var(--color-gold) 14%, var(--color-surface)); box-shadow: inset 0 0 0 1.5px var(--color-gold); z-index: 1; }
+.pmc-num { align-self: flex-start; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 3px; border-radius: 999px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pmc-cell[data-today] .pmc-num { background: var(--color-gold); color: #241d08; }
+.pmc-chip { display: flex; align-items: center; gap: 2px; min-width: 0; height: 15px; padding: 0 3px; border-width: 1px; border-style: solid; border-radius: 4px; font-size: 9px; font-weight: 700; line-height: 1; color: var(--color-text); overflow: hidden; white-space: nowrap; }
+.pmc-chip i { flex: none; width: 4px; height: 4px; border-radius: 50%; }
+.pmc-more { padding-left: 3px; font-size: 10px; font-weight: 800; letter-spacing: .02em; color: var(--color-text-muted); }
+
+/* Page chrome tightened on phones */
+@media (max-width: 759px) {
+  .calendar-page > .studio-page-heading { min-height: 0 !important; padding: 0 !important; margin: 0 0 8px; flex-direction: row !important; align-items: center !important; justify-content: space-between; gap: 10px; border: 0; background: none; }
+  .calendar-page > .studio-page-heading h1 { font-size: 24px !important; line-height: 1.1; margin: 0; }
+  .calendar-page > .studio-page-heading .studio-primary { min-height: 44px; padding: 0 14px; font-size: 14px; }
+  .calendar-page .calendar-filter-bar { min-height: 0 !important; padding: 6px 0 !important; gap: 8px; margin-bottom: 10px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; background: none !important; }
+  .calendar-page .calendar-filter-bar::-webkit-scrollbar { display: none; }
+  .calendar-page .calendar-filter-bar > * { flex: none; }
+  .calendar-page .calendar-filter-bar [role='tab'] { min-height: 40px; padding: 0 12px; white-space: nowrap; }
+  .calendar-page .calendar-filter-bar [aria-pressed] { min-height: 36px; }
+  .calendar-page .calendar-week-heading { min-height: 0 !important; padding: 8px 10px !important; gap: 6px !important; }
+  .calendar-page .calendar-week-heading button[title='Jump to this week'] { font: 700 16px/1.2 var(--font-sans, system-ui, sans-serif) !important; margin-right: auto; }
+  .calendar-page .calendar-week-heading > span { display: none; }
+  .calendar-page .calendar-week-heading button[aria-label] { width: 44px; height: 44px; }
+  .calendar-page .calendar-day-options { display: none; }
+  .calendar-page .calendar-grid-canvas { min-width: 0 !important; }
+  /* Week grid: hairline, low-contrast lines (matches the month grid) */
+  .calendar-page .calendar-grid-canvas .border-border { border-color: color-mix(in srgb, var(--color-border) 55%, transparent) !important; }
+}
+
+/* Month | Week switch (phones only) */
+.pmc-switch { display: none; }
+@media (max-width: 759px) {
+  .pmc-switch { display: grid; width: 100%; grid-template-columns: 1fr 1fr; margin: 0 0 10px; padding: 3px; border: 1px solid var(--color-border-strong); border-radius: 12px; background: var(--color-surface-alt); }
+  .pmc-switch button { min-height: 40px; border: 0; border-radius: 9px; background: none; color: var(--color-text-muted); font-size: 14px; font-weight: 700; }
+  .pmc-switch button[aria-pressed='true'] { background: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 3px rgba(36, 27, 16, 0.14), inset 0 0 0 1px var(--color-border-strong); }
+  .calendar-page .calendar-supporting-panels > :nth-child(2) { display: none; }
+  .pmc-page { gap: 12px; }
+  .pmc-page .pmc-day { min-height: 0; }
+}
