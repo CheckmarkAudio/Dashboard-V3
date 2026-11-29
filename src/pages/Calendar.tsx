@@ -21,6 +21,8 @@ import { sessionTypeColor } from '../lib/calendar/sessionColors'
 import { useTeamMemberColors } from '../lib/calendar/useTeamMemberColors'
 import { resolveScheduleColor } from '../lib/calendar/teamScheduleColors'
 import TeamScheduleGrid from '../components/calendar/TeamScheduleGrid'
+import PhoneMonthCalendar from '../components/calendar/PhoneMonthCalendar'
+import { monthGridDays } from '../lib/calendar/monthGrid'
 import { ChevronLeft, ChevronRight, Plus, AlertCircle, Loader2, CalendarRange, Filter } from 'lucide-react'
 
 // 2026-05-26 — Member pills on the calendar header display first names
@@ -63,6 +65,43 @@ const SESSION_TYPE_TO_UI: Record<string, string> = {
   lesson: 'music_lesson',
   meeting: 'consultation',
 }
+
+function mapEventsToBookings(events: Awaited<ReturnType<typeof loadWeekEvents>>['events']): CalendarBooking[] {
+  return events
+    .filter((evt) => evt.kind === 'session' || evt.kind === 'meeting')
+    .map((evt) => {
+      // evt.id is prefixed `session:<uuid>` — preserve the original
+      // uuid so note-persistence keys don't accidentally collide with
+      // schedule focus entries.
+      const id = evt.id.startsWith('session:') ? evt.id.slice('session:'.length) : evt.id
+      // Title is "Recording · Client Name" or just "Recording" — split
+      // defensively so we always have a client label to render.
+      const [leftLabel, rightLabel] = evt.title.split(' · ')
+      const client = rightLabel?.trim() || leftLabel?.trim() || 'Studio session'
+      const description = rightLabel ? (leftLabel ?? '') : (evt.subtitle ?? '')
+      // Fall back to 'engineering' so TYPE_LABELS has a hit; the real
+      // session_type is lost in the `loadWeekEvents` projection so
+      // we derive from the event title prefix.
+      const lowerLeft = (leftLabel ?? '').toLowerCase()
+      const uiType = SESSION_TYPE_TO_UI[lowerLeft] ?? 'engineering'
+      return {
+        id,
+        client,
+        description: description || 'Studio session',
+        date: evt.date,
+        startTime: evt.start_time ?? '00:00',
+        endTime: evt.end_time ?? '00:00',
+        assignee: evt.member_name ?? 'Unassigned',
+        studio: evt.subtitle ?? 'TBD',
+        status: 'Confirmed' as const,
+        type: uiType,
+        googleEventId: evt.google_event_id,
+        googleSyncStatus: evt.google_sync_status,
+        googleSyncError: evt.google_sync_error,
+      }
+    })
+}
+
 
 /* ── Time grid config ── */
 const HOURS = Array.from({ length: 13 }, (_, i) => i + 7) // 7 AM to 7 PM
@@ -185,6 +224,18 @@ export default function Calendar() {
   const [bookings, setBookings] = useState<CalendarBooking[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [isPhone, setIsPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 759px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 759px)')
+    const onChange = () => setIsPhone(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  const [monthStart, setMonthStart] = useState(() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1, 12) })
+  const [monthBookings, setMonthBookings] = useState<CalendarBooking[]>([])
+  const [monthLoading, setMonthLoading] = useState(false)
+  const [phoneView, setPhoneView] = useState<'month' | 'week'>('month')
+  const [monthTick, setMonthTick] = useState(0)
 
   // Load real session rows for the viewed week. Refetches any time the
   // user navigates to a different week via the chevron controls.
@@ -193,45 +244,14 @@ export default function Calendar() {
     try {
       const weekStart = addDays(startOfWeek(new Date()), weekOffset * 7)
       const { events } = await loadWeekEvents({ weekStart, scope: 'team' })
-      const mapped: CalendarBooking[] = events
-        .filter((evt) => evt.kind === 'session' || evt.kind === 'meeting')
-        .map((evt) => {
-          // evt.id is prefixed `session:<uuid>` — preserve the original
-          // uuid so note-persistence keys don't accidentally collide with
-          // schedule focus entries.
-          const id = evt.id.startsWith('session:') ? evt.id.slice('session:'.length) : evt.id
-          // Title is "Recording · Client Name" or just "Recording" — split
-          // defensively so we always have a client label to render.
-          const [leftLabel, rightLabel] = evt.title.split(' · ')
-          const client = rightLabel?.trim() || leftLabel?.trim() || 'Studio session'
-          const description = rightLabel ? (leftLabel ?? '') : (evt.subtitle ?? '')
-          // Fall back to 'engineering' so TYPE_LABELS has a hit; the real
-          // session_type is lost in the `loadWeekEvents` projection so
-          // we derive from the event title prefix.
-          const lowerLeft = (leftLabel ?? '').toLowerCase()
-          const uiType = SESSION_TYPE_TO_UI[lowerLeft] ?? 'engineering'
-          return {
-            id,
-            client,
-            description: description || 'Studio session',
-            date: evt.date,
-            startTime: evt.start_time ?? '00:00',
-            endTime: evt.end_time ?? '00:00',
-            assignee: evt.member_name ?? 'Unassigned',
-            studio: evt.subtitle ?? 'TBD',
-            status: 'Confirmed' as const,
-            type: uiType,
-            googleEventId: evt.google_event_id,
-            googleSyncStatus: evt.google_sync_status,
-            googleSyncError: evt.google_sync_error,
-          }
-        })
+      const mapped = mapEventsToBookings(events)
       setBookings(mapped)
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load calendar')
     } finally {
       setLoading(false)
+      setMonthTick((tick) => tick + 1)
     }
   }, [weekOffset])
 
@@ -312,6 +332,26 @@ export default function Calendar() {
   // already carries the raw `sessions.room` value (see lib/calendar.ts's
   // `subtitle: s.room` mapping) — this was previously never read by the
   // view layer at all. null = "All studios".
+  // Phone month grid: load every week the 7-column grid covers (<= 6 small weekly queries, same loader as the week view).
+  useEffect(() => {
+    if (!isPhone || phoneView !== 'month') return
+    let cancelled = false
+    const days = monthGridDays(monthStart)
+    const first = new Date(`${days[0]!.key}T12:00:00`)
+    const weekCount = days.length / 7
+    setMonthLoading(true)
+    Promise.all(
+      Array.from({ length: weekCount }, (_, index) => loadWeekEvents({ weekStart: addDays(first, index * 7), scope: 'team' })),
+    )
+      .then((results) => {
+        if (cancelled) return
+        setMonthBookings(results.flatMap((result) => mapEventsToBookings(result.events)))
+      })
+      .catch(() => { if (!cancelled) setMonthBookings([]) })
+      .finally(() => { if (!cancelled) setMonthLoading(false) })
+    return () => { cancelled = true }
+  }, [isPhone, phoneView, monthStart, monthTick])
+
   const [selectedStudio, setSelectedStudio] = useState<string | null>(null)
   const studioFilterActive = selectedStudio !== null
   const KNOWN_STUDIO_SPACES: readonly StudioSpace[] = ['Studio A', 'Studio B', 'External Location', 'Virtual Session']
@@ -493,13 +533,39 @@ export default function Calendar() {
   // is deferred) lives on its own tab so the two don't compete for the
   // same grid.
   const [activeTab, setActiveTab] = useState<'bookings' | 'schedule'>('bookings')
+  const showMonthGrid = isPhone && activeTab === 'bookings' && phoneView === 'month'
+  const monthChips = useMemo(
+    () => monthBookings.filter((b) => b.status !== 'Cancelled' && (!studioFilterActive || b.studio === selectedStudio)),
+    [monthBookings, selectedStudio, studioFilterActive],
+  )
+  function weekOffsetForDate(key: string): number {
+    const today = new Date()
+    today.setHours(12, 0, 0, 0)
+    const todayMonday = new Date(today)
+    todayMonday.setDate(today.getDate() - ((today.getDay() + 6) % 7))
+    const [y, m, d] = key.split('-').map(Number)
+    const target = new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1, 12, 0, 0, 0)
+    const targetMonday = new Date(target)
+    targetMonday.setDate(target.getDate() - ((target.getDay() + 6) % 7))
+    return Math.round((targetMonday.getTime() - todayMonday.getTime()) / (7 * 24 * 60 * 60 * 1000))
+  }
+  function changeMonth(delta: number) {
+    const next = new Date(monthStart.getFullYear(), monthStart.getMonth() + delta, 1, 12)
+    setMonthStart(next)
+    const now = new Date()
+    setSelectedDate(next.getFullYear() === now.getFullYear() && next.getMonth() === now.getMonth() ? TODAY_KEY : localDateKey(next))
+  }
+  function showPhoneView(view: 'month' | 'week') {
+    if (view === 'week') setWeekOffset(weekOffsetForDate(selectedDate))
+    setPhoneView(view)
+  }
   const [showWeekends, setShowWeekends] = useState(false)
-  const calendarDays = activeTab === 'schedule' || showWeekends ? WEEK : WEEK.filter(day => {
+  const calendarDays = activeTab === 'schedule' || showWeekends || isPhone ? WEEK : WEEK.filter(day => {
     const weekday = new Date(`${day.key}T12:00:00`).getDay()
     return weekday !== 0 && weekday !== 6
   })
   const weekendBookings = WEEK.filter(day => [0, 6].includes(new Date(`${day.key}T12:00:00`).getDay())).reduce((count, day) => count + (bookingsByDate[day.key]?.length ?? 0), 0)
-  const timeGutter = 56
+  const timeGutter = isPhone ? 40 : 56
   const dayColumns = `${timeGutter}px repeat(${calendarDays.length}, minmax(0, 1fr))`
 
   // 2026-05-23 — Studio hours of operation overlay (Apple-Calendar-
@@ -820,6 +886,28 @@ export default function Calendar() {
           mini month-picker (added 2026-05-26) above the shared
           CalendarDayCard (PR #22). Right column is the week grid
           unique to this page. */}
+      {isPhone && activeTab === 'bookings' && (
+        <div className="pmc-switch" role="group" aria-label="Calendar view">
+          <button type="button" aria-pressed={phoneView === 'month'} onClick={() => showPhoneView('month')}>Month</button>
+          <button type="button" aria-pressed={phoneView === 'week'} onClick={() => showPhoneView('week')}>Week</button>
+        </div>
+      )}
+      {showMonthGrid && (
+        <div className="calendar-page-grid pmc-page">
+          <PhoneMonthCalendar
+            monthStart={monthStart}
+            today={TODAY_KEY}
+            selectedDate={selectedDate}
+            bookings={monthChips}
+            loading={monthLoading}
+            onSelectDate={setSelectedDate}
+            onMonthChange={changeMonth}
+            onToday={() => { setMonthStart(new Date(new Date().getFullYear(), new Date().getMonth(), 1, 12)); setSelectedDate(TODAY_KEY) }}
+          />
+          <CalendarDayCard selectedDate={selectedDate} onSelectDate={setSelectedDate} className="pmc-day" />
+        </div>
+      )}
+      {!showMonthGrid && (
       <div className="calendar-page-grid">
 
         {/* ── Left column: Today card stretches to fill, mini-month
@@ -1154,6 +1242,7 @@ export default function Calendar() {
           </div>
         </div>
       </div>
+      )}
     </div>
   )
 }

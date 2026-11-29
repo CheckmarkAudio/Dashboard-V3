@@ -26,6 +26,19 @@ const projectSeed = [
 export const sampleProjects = projectSeed.map((project, index) => ({ id:`sample-project-${index}`, team_id:'sample-team', owner_id:'dev-user', title:project.title, name:project.title, objective:project.objective, status:project.status, target_date:project.target_date, created_at:stamp, updated_at:stamp, completed_at:project.completed_at }))
 export const sampleTasks = ['Review the latest mix','Prepare session files','Confirm the vocal session'].map((title,index) => ({ id:`sample-task-${index}`, title, description:null, category:'Production', sort_order:index, is_required:false, is_completed:false, completed_at:null, due_date:today, visible_on_overview:true, source_type:'custom', source_template_id:null, source_template_item_id:null, created_at:stamp, updated_at:stamp, scope:'member', assigned_to:'dev-user', assigned_to_name:'Dev Admin', can_complete:true, batch:null, project_id:sampleProjects[index]!.id, project_objective_id:null }))
 export const sampleSessions = ['Mix review','Vocal session','Team sync'].map((client_name,index) => ({id:`sample-session-${index}`, project_id:sampleProjects[index]!.id, client_name, session_date:today, start_time:['10:00:00','12:30:00','15:00:00'][index], end_time:['11:00:00','14:00:00','16:00:00'][index], session_type:['mixing','recording','meeting'][index], status:'confirmed', room:['Studio A','Studio B','Creative room'][index], notes:null, created_by:'dev-user', assigned_to:sampleMembers[index]!.id, google_event_id:null, google_sync_status:'synced', created_at:stamp}))
+// A few more sessions spread over the month so the phone month grid has chips and a "+N" day (sample mode only).
+const extraSessionSeed: [number, string, string, string, string, string][] = [
+  [-3, 'Guitar overdubs', '11:00:00', '13:00:00', 'recording', 'Studio A'],
+  [1, 'Vocal comp', '09:30:00', '11:00:00', 'lesson', 'Studio B'],
+  [1, 'Artwork call', '12:00:00', '12:45:00', 'meeting', 'Creative room'],
+  [1, 'Mastering', '13:30:00', '15:30:00', 'mixing', 'Studio A'],
+  [1, 'Client review', '16:00:00', '17:00:00', 'meeting', 'Studio B'],
+  [3, 'Podcast tape', '10:00:00', '12:00:00', 'recording', 'Studio A'],
+  [6, 'Mix review 2', '14:00:00', '16:00:00', 'mixing', 'Studio B'],
+  [9, 'Team sync', '15:00:00', '16:00:00', 'meeting', 'Creative room'],
+  [9, 'Strings tracking', '10:00:00', '14:00:00', 'recording', 'Studio A'],
+]
+sampleSessions.push(...extraSessionSeed.map(([offset, client_name, start_time, end_time, session_type, room], index) => ({id:`sample-session-extra-${index}`, project_id:sampleProjects[index % 4]!.id, client_name, session_date:dayOffset(offset), start_time, end_time, session_type, status:'confirmed', room, notes:null, created_by:'dev-user', assigned_to:sampleMembers[index % 3]!.id, google_event_id:null, google_sync_status:'synced', created_at:stamp})))
 const channels = ['Mix review','Session planning','Announcements'].map((name,index) => ({ id:`sample-channel-${index}`, name, slug:`sample-${index}`, description:'', kind:'public', pinned_at:null, created_at:stamp }))
 export const sampleMessages = channels.flatMap(channel => ['The latest mix is ready for review.', 'I’ll check the vocal balance before the session.', 'Session files are organized and ready.'].map((content,index) => ({ id:`${channel.id}-message-${index}`, channel_id:channel.id, sender_name:sampleMembers[index]!.display_name, sender_id:sampleMembers[index]!.id, sender_initial:sampleMembers[index]!.display_name.charAt(0), content, created_at:new Date(now.getTime()-(3-index)*600000).toISOString(), attachments:[], edited_at:null })))
 export const sampleTables: Record<string, Record<string, unknown>[]> = {
