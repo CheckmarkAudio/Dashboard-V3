@@ -15,7 +15,8 @@
 }
 :root:root:root .project-card-corners { display: none; }
 
-/* Art plate */
+/* Art plate — light (primary) is sage-to-cream; dark keeps the gold-on-black plate.
+   Default (no data-theme, or light) is sage so the first paint matches the default theme. */
 :root:root:root .project-card-art {
   position: relative;
   inset: auto;
@@ -25,9 +26,18 @@
   height: clamp(124px, 13vw, 168px);
   margin: 6px 6px 0;
   border-radius: 7px;
+  background: linear-gradient(165deg, #f5f6ee 0%, #e7eee4 52%, #f3eadc 100%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #6a7a5c 20%, transparent);
+}
+:root:root:root[data-theme='dark'] .project-card-art {
   background: radial-gradient(ellipse at 50% 38%, #1c1810 0%, #100e0a 62%, #0b0907 100%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-gold) 26%, transparent);
 }
+.project-art-pair { display: grid; width: 100%; height: 100%; }
+.project-art-pair > .project-art-img { grid-area: 1 / 1; }
+.project-art-img.is-dark { opacity: 0; }
+:root[data-theme='dark'] .project-art-img.is-dark { opacity: 1; }
+:root[data-theme='dark'] .project-art-img.is-light { opacity: 0; }
 :root:root:root .project-card-art .project-art-img,
 :root:root:root .project-hero-art .project-art-img {
   width: 100%;
@@ -125,6 +135,10 @@
   min-height: 0;
   max-height: none;
   border-radius: 8px;
+  background: linear-gradient(165deg, #f5f6ee 0%, #e7eee4 52%, #f3eadc 100%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #6a7a5c 20%, transparent);
+}
+:root[data-theme='dark'] .project-hero.is-compact .project-hero-art {
   background: radial-gradient(ellipse at 50% 38%, #1c1810 0%, #100e0a 62%, #0b0907 100%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-gold) 26%, transparent);
 }

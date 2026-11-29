@@ -16,3 +16,12 @@ Copied from the live site / website repo (CheckmarkAudio/CheckmarkAudio.com):
 Drawn to match that style (simple geometric SVG, gold 6px stroke, rounded caps, black fills):
 - brainstorm.png (light bulb), website.png (browser window), app.png (phone with check),
   checklist.png (clipboard), calendar.png (calendar)
+
+## Light and dark variants
+
+Each catalog image has two transparent PNGs, switched by `html[data-theme]` with no layout shift:
+
+- `{name}.png` — gold ink (`#B8904F`) for dark mode, on the dark plate
+- `{name}-light.png` — deep olive ink (`#323C2C`) for light mode (the primary theme), on a sage-to-cream plate
+
+Light-mode ink is a recolor of the same line art, in the charcoal/olive sketch style of Cleome's interpolations (CMSA sheet-viewer concepts). Guitar+amp and the fader rack use the website line-art versions (no black fills) so they read on a light plate. Plates are CSS, not baked into the PNGs.

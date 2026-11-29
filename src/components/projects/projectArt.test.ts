@@ -67,6 +67,8 @@ test('real project titles pick art that fits and every catalog file is a PNG on 
   }
   for (const item of PROJECT_ART_CATALOG) {
     assert.match(item.src, /^\/project-art\/[a-z-]+\.png$/)
+    assert.match(item.srcLight, /^\/project-art\/[a-z-]+-light\.png$/)
     assert.ok(existsSync(new URL(`../../../public${item.src}`, import.meta.url)), `${item.src} missing`)
+    assert.ok(existsSync(new URL(`../../../public${item.srcLight}`, import.meta.url)), `${item.srcLight} missing`)
   }
 })

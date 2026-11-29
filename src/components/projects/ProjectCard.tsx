@@ -25,15 +25,23 @@ function ProjectCover({
 }) {
   const art = resolveProjectArt(project)
   const name = artTransitionName(project.id)
+  if (art.custom) {
+    return (
+      <img
+        className={className}
+        src={art.src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        style={{ viewTransitionName: name }}
+      />
+    )
+  }
   return (
-    <img
-      className={`${art.custom ? '' : 'project-art-img '}${className ?? ''}`.trim() || undefined}
-      src={art.src}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      style={{ viewTransitionName: name }}
-    />
+    <span className={`project-art-pair${className ? ` ${className}` : ''}`} style={{ viewTransitionName: name }}>
+      <img className="project-art-img is-light" src={art.srcLight} alt="" loading="lazy" decoding="async" />
+      <img className="project-art-img is-dark" src={art.src} alt="" loading="lazy" decoding="async" aria-hidden="true" />
+    </span>
   )
 }
 
