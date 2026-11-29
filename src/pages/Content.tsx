@@ -32,8 +32,9 @@ import {
 import { useToast } from '../components/Toast'
 import { OWNER_EMAIL } from '../domain/permissions'
 import type { ChatAttachment } from '../lib/forum/attachments'
-import { AlertCircle, AtSign, Check, Clock, Edit2, Hash, MessageSquare, MoreHorizontal, Search, Pin, PinOff, Plus, Send, Smile, Trash2, Users } from 'lucide-react'
+import { AlertCircle, AtSign, Check, Clock, Edit2, Hash, MessageSquare, MoreHorizontal, Search, Pin, PinOff, Plus, Send, Smile, Trash2, Users, ArrowLeft } from 'lucide-react'
 import type { TeamMember } from '../types'
+import '../components/forum/ForumPhone.css'
 
 type Channel = {
   id: string
@@ -80,6 +81,8 @@ export default function Content() {
   // a synthetic active channel from the DM thread list (below).
   const requestedDm = searchParams.get('dm')
   const [showNewMessage, setShowNewMessage] = useState(false)
+  // Phones show either the conversation list or one full-screen chat. Desktop ignores this (split view).
+  const [phoneChat, setPhoneChat] = useState(() => Boolean(searchParams.get('channel') || searchParams.get('dm')))
   const [conversationFilter, setConversationFilter] = useState('')
   const [conversationView, setConversationView] = useState('All')
   const dmThreadsQuery = useDmThreads()
@@ -175,6 +178,7 @@ export default function Content() {
     (channel: Channel, replace = false) => {
       setActiveChannel(channel)
       setChannelParam(channel, replace)
+      setPhoneChat(true)
     },
     [setChannelParam],
   )
@@ -200,6 +204,7 @@ export default function Content() {
       next.delete('channel')
       next.set('dm', channelId)
       setSearchParams(next)
+      setPhoneChat(true)
     },
     [searchParams, setSearchParams],
   )
@@ -230,6 +235,16 @@ export default function Content() {
       .then(() => queryClient.invalidateQueries({ queryKey: dmKeys.list() }))
       .catch(() => {})
   }, [requestedDm, queryClient])
+
+  // Phone back arrow: return to the list. Leaving a DM clears `?dm=` so its row can show new unreads again.
+  const backToList = useCallback(() => {
+    setPhoneChat(false)
+    if (searchParams.get('dm')) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('dm')
+      setSearchParams(next, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
 
   const activeIsDm = Boolean(activeChannel) && dmThreads.some((t) => t.channel_id === activeChannel?.id)
 
@@ -738,7 +753,7 @@ export default function Content() {
   }
 
   return (
-    <div className="forum-page mx-auto animate-fade-in" data-conversation-kind={activeIsDm ? 'dm' : 'channel'}>
+    <div className="forum-page mx-auto animate-fade-in" data-conversation-kind={activeIsDm ? 'dm' : 'channel'} data-phone-view={phoneChat ? 'chat' : 'list'}>
       <header className="studio-page-heading">
         <div><h1>Forum</h1>
           </div>
@@ -955,7 +970,7 @@ export default function Content() {
                     onClick={() => goToDm(t.channel_id)}
                     aria-label={`Open direct message with ${label}${unread ? `, ${t.unread_count} unread` : ''}`}
                     aria-current={isActive ? 'true' : undefined}
-                    className={`forum-conversation-row w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition-all ${
+                    className={`forum-conversation-row${unread && !isActive ? ' is-unread' : ''} w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition-all ${
                       isActive ? 'bg-gold/10 text-gold' : 'text-text-muted hover:text-text hover:bg-white/[0.03]'
                     }`}
                   >
@@ -981,7 +996,7 @@ export default function Content() {
           {/* Members — Lean 8 presence dots replace the always-green
               static dot. Online = currently has the app open in any
               tab (PresenceContext). Members sort online-first. */}
-          <div className="px-3 pt-3 pb-4 mt-auto border-t border-border/50 overflow-y-auto">
+          <div className="forum-members px-3 pt-3 pb-4 mt-auto border-t border-border/50 overflow-y-auto">
             <p className="text-[10px] font-semibold text-text-light uppercase tracking-wider mb-2 flex items-center gap-1">
               <Users size={10} /> Members
             </p>
@@ -1027,6 +1042,7 @@ export default function Content() {
 
           {/* Channel header */}
           <div className="forum-chat-heading px-5 py-3 border-b border-border flex items-center justify-between shrink-0">
+            <button type="button" className="forum-back focus-ring" aria-label="Back to conversations" onClick={backToList}><ArrowLeft size={22} aria-hidden="true" /></button>
             <span className="forum-thread-avatar">{activeIsDm ? <MemberAvatar member={dmThreads.find(t => t.channel_id === activeChannel?.id)?.members[0] ?? null} displayName={activeChannel?.name} size="lg" /> : <Hash size={24} aria-hidden="true" />}</span>
             <div className="flex-1">
               <h2 className="text-[15px] font-bold text-text tracking-tight flex items-center gap-1.5">
