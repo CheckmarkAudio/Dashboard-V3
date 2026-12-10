@@ -28,6 +28,16 @@ PR #346 and the visual project/image work in #347 have merged. The toolboard mig
 - Production-only worker caches only a public reconnect page. No private offline cache, offline editing, replayed writes, or forced update reloads.
 - Verified: 66 tests, production build/release-marker checks; 320/390px phone and 820px tablet browser layouts, measurement/shopping saves, mouse drawing and task navigation. Physical iPhone/iPad install/relaunch, Apple Pencil, two-account collaboration, and store packages remain acceptance work.
 
+## 2026-12-10 — Desktop download and direct coworker sharing
+
+CODEX: director requested Mac + Windows installation today and a Gavin → Bridget YouTube-link flow in three clicks or fewer. The website now exposes **Download the app** above sign-in and beside a persistent **Send to coworker** strip. The guide offers Computer, iPad and Phone, retains startup install-prompt capture and iOS browser guidance, and provides a copyable token-free app link. This remains browser installation; no native .dmg/.exe or store package is represented as delivered.
+
+Each active teammate has a labeled **Send to [name]** button. Clicking one focuses the message box: paste, then Send. Existing private DM creation, message storage, notifications and clickable links are reused. Empty messages are blocked; unsuccessful delivery keeps the recipient's draft and shows an error; preview sessions cannot send. Sharing the current workspace page strips authentication/preview parameters while retaining project/task/thread destinations. Desktop gets the phone-style Projects / My tasks / Calendar / Forum / More shortcut bar.
+
+Verification: 95 tests pass; production build and release-bundle guard pass. Local interaction checks cover automatic message focus, YouTube input, retained drafts on failure, device-guide switching, and light/dark desktop/phone layouts. Physical Mac/Windows/iPad/phone installation and two-account real message delivery remain acceptance checks. No real coworker test messages were sent. No database migration.
+
+Branch: `codex/desktop-quick-send`, based on current main including PRs #349 and #350. Original checkout's unrelated priority queue, Supabase temp file and website-integration handoff were preserved. Token note: exact token total not visible in this tool.
+
 ## Guiding Rule
 
 Build from safety to daily usefulness to polish.

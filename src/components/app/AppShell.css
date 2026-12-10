@@ -1,12 +1,35 @@
-.app-bottom-nav{display:none}
+.app-global-dialog{position:relative;z-index:80}
+.app-bottom-nav{display:flex;justify-content:center;flex-shrink:0;gap:8px;padding:8px 16px;border-top:1px solid var(--color-border);background:var(--color-surface)}
+.app-bottom-nav a,.app-bottom-nav button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:0;flex:0 1 140px;padding:8px 12px;white-space:nowrap;font-size:14px;font-weight:600;color:var(--color-text-muted);border-radius:12px}
+.app-bottom-nav [aria-current=page]{color:var(--workspace-accent);background:var(--color-surface-alt)}
+.app-bottom-nav a:hover,.app-bottom-nav button:hover{background:var(--color-surface-hover);color:var(--color-text)}
+.app-quick-send{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 24px;border-bottom:1px solid var(--color-border);background:var(--color-surface);flex-shrink:0}
+.app-quick-send-heading{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--color-text)}
+.app-coworkers{display:flex;flex:1;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.app-coworker{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--color-gold);border-radius:12px;background:var(--color-surface-alt);color:var(--color-text);font-size:14px;font-weight:600;text-align:left;overflow-wrap:anywhere}
+.app-coworker:hover{background:var(--color-surface-hover);box-shadow:inset 0 0 0 1px var(--color-gold)}
+.app-download-button{flex-shrink:0}
+.app-install-devices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.app-install-devices button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px;border:1px solid var(--color-border);border-radius:12px;font-size:14px;font-weight:600}
+.app-install-devices [aria-pressed=true]{border-color:var(--color-gold);background:var(--color-surface-alt);box-shadow:inset 0 0 0 1px var(--color-gold)}
+.app-install-guide ol:not(.app-install-steps){list-style:decimal;padding-left:20px;display:grid;gap:6px}
+.app-install-link-box{display:grid;gap:8px;padding:12px;border:1px solid var(--color-border);border-radius:12px}
+.app-help-button{bottom:80px}
+.app-dm-dock{bottom:65px}
 .app-install-link{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;text-align:left;color:var(--color-text-muted)}
 .app-install-guide{display:grid;gap:18px;line-height:1.55}
 .app-install-guide h3{font-weight:700;margin-bottom:4px}
 .app-connection-status{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--color-surface-alt);color:var(--color-text);border-bottom:1px solid var(--color-border);font-size:14px}
 .app-connection-status svg{flex-shrink:0}
 @media(max-width:759px){
-  .app-bottom-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex-shrink:0;gap:4px;padding:6px max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));border-top:1px solid var(--color-border);background:var(--color-surface)}
-  .app-bottom-nav a,.app-bottom-nav button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-height:50px;font-size:12px;font-weight:600;color:var(--color-text-muted);border-radius:10px}
+  .app-quick-send{gap:8px;padding:10px 12px}
+  .app-quick-send-heading{flex:1;font-size:14px}
+  .app-quick-send .app-download-button{order:0;height:44px;padding:8px;font-size:12px;gap:5px}
+  .app-coworkers{order:1;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px}
+  .app-coworker{flex-shrink:0;font-size:13px}
+
+  .app-bottom-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex-shrink:0;gap:4px;padding:6px max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));border-top:1px solid var(--color-border);background:var(--color-surface)}
+  .app-bottom-nav a,.app-bottom-nav button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-width:0;padding:6px 2px;min-height:50px;font-size:12px;font-weight:600;color:var(--color-text-muted);border-radius:10px}
   .app-bottom-nav [aria-current=page]{color:var(--workspace-accent);background:var(--color-surface-alt)}
   .workspace-header{padding-top:env(safe-area-inset-top)}
   .workspace-header-banner .workspace-toolbar{padding-top:8px;min-height:64px}
@@ -30,6 +53,7 @@
   body,:root[data-theme=light] body{--shell-gap:0px}
   .dashboard-shell.workspace-shell,:root[data-theme=light] .dashboard-shell.workspace-shell{border:0;border-radius:0;max-width:none}
 }
+
 .app-install-login{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:8px 0;font-size:12px;color:var(--color-text-muted)}
 .app-install-login:hover{color:var(--color-gold)}
 .app-install-guide{gap:14px}
@@ -42,7 +66,7 @@
 .app-install-note{margin-top:16px;font-size:12px;line-height:1.5;color:var(--color-text-muted)}
 .app-install-copy{display:grid;gap:10px}
 .app-install-copy code{display:block;padding:10px 12px;border-radius:10px;background:var(--color-surface-alt);border:1px solid var(--color-border);font-size:13px;word-break:break-all;user-select:all}
-.app-share-pointer{position:fixed;left:0;right:0;z-index:70;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;color:#fff;font-size:13px;font-weight:700}
+.app-share-pointer{position:fixed;left:0;right:0;z-index:90;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;color:#fff;font-size:13px;font-weight:700}
 .app-share-pointer span{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--color-gold);color:#1a1405;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .app-share-pointer svg{color:var(--color-gold);filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
 .app-share-pointer span svg{color:#0a4fb4;filter:none}
@@ -51,3 +75,8 @@
 @keyframes app-share-bob-down{50%{transform:translateY(8px)}}
 @keyframes app-share-bob-up{50%{transform:translateY(-8px)}}
 @media (prefers-reduced-motion:reduce){.app-share-pointer.is-bottom,.app-share-pointer.is-top{animation:none}}
+
+@media (min-width:760px) and (max-width:1023px){
+  .app-bottom-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px}
+  .app-bottom-nav a,.app-bottom-nav button{flex-direction:column;gap:3px;padding:6px 2px;font-size:12px}
+}
