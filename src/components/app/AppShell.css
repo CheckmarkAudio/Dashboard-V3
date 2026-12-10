@@ -76,7 +76,8 @@
 @keyframes app-share-bob-up{50%{transform:translateY(-8px)}}
 @media (prefers-reduced-motion:reduce){.app-share-pointer.is-bottom,.app-share-pointer.is-top{animation:none}}
 
+@media (min-width:760px){.app-bottom-nav .app-more-button{display:none}}
 @media (min-width:760px) and (max-width:1023px){
-  .app-bottom-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px}
+  .app-bottom-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px}
   .app-bottom-nav a,.app-bottom-nav button{flex-direction:column;gap:3px;padding:6px 2px;font-size:12px}
 }

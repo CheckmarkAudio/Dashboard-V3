@@ -9,7 +9,7 @@ export default function AppNavigation({ openMenu }: { openMenu: () => void }) {
     <NavLink to="/daily" className="focus-ring"><CheckSquare size={21}/><span>My tasks</span></NavLink>
     <NavLink to="/calendar" className="focus-ring"><Calendar size={21}/><span>Calendar</span></NavLink>
     <NavLink to="/content" className="focus-ring"><MessageSquare size={21}/><span>Forum</span></NavLink>
-    <button type="button" className="focus-ring" onClick={openMenu}><Menu size={21}/><span>More</span></button>
+    <button type="button" className="app-more-button focus-ring" onClick={openMenu}><Menu size={21}/><span>More</span></button>
   </nav>
 }
 
