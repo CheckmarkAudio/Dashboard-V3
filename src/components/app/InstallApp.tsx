@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowDown, ArrowUp, Check, Copy, Download, MoreVertical, PlusSquare } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Copy, Download, Monitor, MoreVertical, PlusSquare, Smartphone, Tablet } from 'lucide-react'
 import { Button, Modal } from '../ui'
 import { consumeInstallPrompt, useAppInstalledEvent, useInstallPromptEvent } from '../../lib/installPrompt'
 import { detectInstallEnvironment, isStandaloneDisplay, shareableAppUrl, type InstallEnvironment } from '../../lib/installPlatform'
@@ -23,18 +23,19 @@ function currentEnvironment(): InstallEnvironment {
 
 function CopyLink() {
   const [copied, setCopied] = useState(false)
-  const url = shareableAppUrl(window.location)
+  const url = shareableAppUrl(import.meta.env.DEV ? { origin: 'https://cm-audio.vercel.app' } : window.location)
+  const [error, setError] = useState('')
   async function copy() {
-    try { await navigator.clipboard.writeText(url) } catch {
-      const field = document.createElement('input')
-      field.value = url; document.body.appendChild(field); field.select()
-      try { document.execCommand('copy') } finally { field.remove() }
-    }
-    setCopied(true); window.setTimeout(() => setCopied(false), 2500)
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true); setError('')
+    } catch { setError('Could not copy automatically. Select and copy the link above.') }
   }
   return <div className="app-install-copy">
     <code>{url}</code>
     <Button variant="secondary" block onClick={() => void copy()} iconLeft={copied ? <Check size={16}/> : <Copy size={16}/>}>{copied ? 'Link copied' : 'Copy link'}</Button>
+    {copied && <span role="status" className="sr-only">App link copied</span>}
+    {error && <p role="alert">{error}</p>}
   </div>
 }
 
@@ -46,7 +47,7 @@ function IosGuide({ env }: { env: InstallEnvironment }) {
       <ol className="app-install-steps">
         <Step n={1}>Tap <strong>Copy link</strong> below.</Step>
         <Step n={2}>Open <strong>Safari</strong> and paste the link in the address bar.</Step>
-        <Step n={3}>Tap <strong>Install app</strong> again for the picture guide.</Step>
+        <Step n={3}>Tap <strong>Download the app</strong> again for the picture guide.</Step>
       </ol>
       <CopyLink />
     </div>
@@ -54,7 +55,7 @@ function IosGuide({ env }: { env: InstallEnvironment }) {
   return <div className="app-install-guide">
     <p>Add Checkmark to your {device} Home Screen. It takes four taps.</p>
     <ol className="app-install-steps">
-      <Step n={1}>Tap the <span className="app-install-chip"><ShareGlyph size={16}/> Share</span> button {env.tablet ? 'at the top of Safari' : 'in Safari’s bottom bar'} — the arrow on screen points to it. <span className="app-install-hint">Don’t see it? Tap <strong>⋯</strong> first.</span></Step>
+      <Step n={1}>Tap the <span className="app-install-chip"><ShareGlyph size={16}/> Share</span> button {env.tablet ? 'at the top of Safari' : 'in Safari’s bottom bar'}. <span className="app-install-hint">Don’t see it? Tap <strong>⋯</strong> first.</span></Step>
       <Step n={2}>Scroll the sheet and tap <span className="app-install-chip"><PlusSquare size={16}/> Add to Home Screen</span>.</Step>
       <Step n={3}>Leave <strong>Open as Web App</strong> on, then tap <strong>Add</strong>.</Step>
       <Step n={4}>Open <strong>Checkmark</strong> from your Home Screen and sign in.</Step>
@@ -75,7 +76,7 @@ function BrowserGuide({ env }: { env: InstallEnvironment }) {
     <p>In Safari on a Mac, choose <strong>File → Add to Dock</strong>. Open Checkmark from your Dock and sign in.</p>
   </div>
   if (env.browser === 'firefox') return <div className="app-install-guide">
-    <p>Firefox can’t install web apps on computers. Open this page in Chrome or Edge, then tap <strong>Install app</strong> again.</p>
+    <p>Firefox can’t install web apps on computers. Open this page in Chrome or Edge, then tap <strong>Download the app</strong> again.</p>
   </div>
   return <div className="app-install-guide">
     <p>Look for the <span className="app-install-chip"><Download size={16}/> Install</span> icon at the right end of the address bar in Chrome or Edge, then click <strong>Install</strong>. If it isn’t there, open the browser menu and choose <strong>Install Checkmark</strong> (or <strong>Apps → Install this site as an app</strong>).</p>
@@ -92,13 +93,21 @@ function SharePointer({ tablet }: { tablet: boolean }) {
   )
 }
 
-export default function InstallApp({ variant = 'nav' }: { variant?: 'nav' | 'link' }) {
+type Device = 'computer' | 'ipad' | 'phone'
+
+export default function InstallApp() {
   const [open, setOpen] = useState(false)
   const [installed, setInstalled] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const promptEvent = useInstallPromptEvent()
   const appInstalled = useAppInstalledEvent()
   const env = useMemo(currentEnvironment, [])
+  const [device, setDevice] = useState<Device>(() => env.tablet ? 'ipad' : env.os === 'desktop' ? 'computer' : 'phone')
+  const isInstalled = installed || appInstalled
+  const isCurrentDevice = device === (env.tablet ? 'ipad' : env.os === 'desktop' ? 'computer' : 'phone')
+  const iosEnv: InstallEnvironment = env.os === 'ios' && isCurrentDevice
+    ? env : { os: 'ios', browser: 'safari', tablet: device === 'ipad', needsSafari: false }
 
   useEffect(() => {
     const media = window.matchMedia('(display-mode: standalone)')
@@ -108,33 +117,46 @@ export default function InstallApp({ variant = 'nav' }: { variant?: 'nav' | 'lin
     return () => media.removeEventListener('change', update)
   }, [])
 
-  async function onClick() {
+  async function install() {
     const native = consumeInstallPrompt()
-    if (!native) { setOpen(true); return }
-    setBusy(true)
+    if (!native) return
+    setBusy(true); setError('')
     try {
       await native.prompt()
-      const choice = await native.userChoice
-      if (choice.outcome === 'dismissed') setOpen(true) // they said no once; keep the manual steps one tap away
-    } catch { setOpen(true) } finally { setBusy(false) }
+      await native.userChoice
+    } catch { setError('Use your browser’s install menu below.') }
+    finally { setBusy(false) }
   }
 
-  if (installed || appInstalled) return null
-  const className = variant === 'link'
-    ? 'app-install-login focus-ring'
-    : 'app-install-link workspace-nav-item focus-ring'
   return <>
-    <button type="button" className={className} onClick={() => void onClick()} disabled={busy} data-native-install={promptEvent ? 'true' : 'false'}>
-      <Download size={variant === 'link' ? 14 : 18} aria-hidden="true"/>Install app
-    </button>
-    {/* Portal: this button lives inside the mobile drawer, whose slide-in transform would trap a fixed-position modal. */}
+    <Button className="app-download-button" size="lg" iconLeft={<Download size={19} aria-hidden="true"/>} onClick={() => { setOpen(true); setError('') }} data-native-install={promptEvent ? 'true' : 'false'}>Download the app</Button>
     {createPortal(
-      <Modal open={open} onClose={() => setOpen(false)} title="Install Checkmark" size="sm">
-        {env.os === 'ios' ? <IosGuide env={env} /> : <BrowserGuide env={env} />}
-        <p className="app-install-note">Sign in with your Checkmark account. An internet connection is needed to load and save work.</p>
-      </Modal>,
-      document.body,
+      <div className="app-global-dialog"><Modal open={open} onClose={() => setOpen(false)} title="Download Checkmark Workspace" size="lg" locked={busy}>
+        <div className="app-install-guide">
+          <p>Add Workspace to your computer, iPad, or phone. Open it from its own app icon.</p>
+          <div className="app-install-devices" role="group" aria-label="Choose a device">
+            {([{ id: 'computer', label: 'Computer', Icon: Monitor }, { id: 'ipad', label: 'iPad', Icon: Tablet }, { id: 'phone', label: 'Phone', Icon: Smartphone }] as const).map(({ id, label, Icon }) => <button key={id} type="button" className="focus-ring" aria-pressed={device === id} onClick={() => setDevice(id)}><Icon size={24} aria-hidden="true"/>{label}</button>)}
+          </div>
+          {isInstalled && <p role="status" className="flex items-center gap-2"><Check size={18} aria-hidden="true"/>Already running as an app on this device.</p>}
+          {!isInstalled && isCurrentDevice && (import.meta.env.DEV
+            ? <p>This is a local preview. <a className="text-gold underline" href="https://cm-audio.vercel.app/projects" target="_blank" rel="noreferrer">Open the live website</a> to install.</p>
+            : promptEvent && <Button block size="lg" onClick={() => void install()} loading={busy} iconLeft={<Download size={18} aria-hidden="true"/>}>Install on this device</Button>)}
+          {device === 'computer' && <>
+            <div><h3>Windows or Mac · Chrome / Edge</h3><BrowserGuide env={{ os: 'desktop', browser: 'chrome', tablet: false, needsSafari: false }}/></div>
+            <div><h3>Mac · Safari</h3><BrowserGuide env={{ os: 'desktop', browser: 'safari', tablet: false, needsSafari: false }}/></div>
+            <p className="text-sm">Once installed, open Checkmark Workspace from your apps and pin it to your taskbar or Dock.</p>
+          </>}
+          {device === 'ipad' && <div><h3>On your iPad · Safari</h3><IosGuide env={iosEnv}/></div>}
+          {device === 'phone' && <>
+            <div><h3>iPhone · Safari</h3><IosGuide env={iosEnv}/></div>
+            <div><h3>Android · Chrome</h3><BrowserGuide env={{ os: 'android', browser: 'chrome', tablet: false, needsSafari: false }}/></div>
+          </>}
+          <div className="app-install-link-box"><h3>App link · open on any device</h3><CopyLink /></div>
+          {error && <p role="alert">{error}</p>}
+          <p className="app-install-note">Installs from your browser. Sign in with your Checkmark account; an internet connection is needed to load work and send messages.</p>
+        </div>
+      </Modal></div>, document.body,
     )}
-    {open && env.os === 'ios' && !env.needsSafari && <SharePointer tablet={env.tablet} />}
+    {open && isCurrentDevice && env.os === 'ios' && !env.needsSafari && <SharePointer tablet={env.tablet} />}
   </>
 }

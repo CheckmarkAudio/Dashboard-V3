@@ -351,6 +351,8 @@ export default function Login() {
             <p className="text-gold font-semibold mt-1">Workspace</p>
           </div>
 
+          <div className="flex justify-center mb-6"><InstallApp /></div>
+
           {/* ── Mode: login ── */}
           {mode === 'login' && (
             <>
@@ -425,7 +427,6 @@ export default function Login() {
                     <KeyRound size={12} aria-hidden="true" />
                     Forgot password? Get a reset link
                   </button>
-                  <InstallApp variant="link" />
                 </form>
               </div>
             </>
