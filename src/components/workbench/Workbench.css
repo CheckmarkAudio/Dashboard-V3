@@ -187,3 +187,24 @@
 @media(forced-colors:active) {
  .workbench-expanded-project,.workbench-project-switcher > a {background:Canvas;color:CanvasText;border:1px solid ButtonText}
 }
+
+/* A narrow computer window keeps the workbench; touch phones retain their layout. */
+@media(max-width:759px) {
+ .workbench-banner {gap:7px;padding:5px 9px}
+ :root:root:root .workbench-banner .workspace-jump {min-width:0;flex:1}
+ .workbench-banner .workspace-jump kbd {display:none}
+ .workbench-navigation {flex-wrap:wrap;padding:3px 9px 7px;gap:7px}
+ .workbench-navigation nav {width:100%;justify-content:space-between;gap:2px}
+ .workbench-navigation nav a {padding:5px 6px;font-size:11px;gap:4px;min-width:0}
+ .workbench-navigation nav a svg {width:15px}
+ .workbench-quick-send {width:100%}
+ .workbench-quick-send button span {display:inline}
+ :root:root:root .workbench-shell .project-grid:is([data-size='s'],[data-size='m']) {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workbench-expanded-toolbar {align-items:flex-start}
+}
+@media(max-width:479px) {
+ :root:root:root .workbench-banner .app-download-button {font-size:10px;padding:0 6px}
+ :root:root:root .workbench-shell .project-grid {grid-template-columns:1fr}
+ .workbench-navigation nav a {font-size:10px;padding:5px 4px;gap:3px}
+ .workbench-detail-canvas,.workbench-project-canvas {padding:8px}
+}

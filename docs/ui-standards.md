@@ -210,3 +210,5 @@ The six project colors are blue, copper, slate, rose, teal, and linen, with brig
 Quick sharing: focus the field, paste a link, choose the coworker's Send button. The recipient dialog clearly identifies the destination; success requires the existing backend confirmation. Keep unfinished text in memory after failure or cancellation.
 
 Project details expand inside the gallery canvas, preserving the continuous walnut background, transparent Projects dock, and soft blue controls. The selected card and expanded surface share a view-transition identity; reduced-motion preferences disable the transition. Keep the detail surface and nested cards translucent, with a visible Close project action and a project switcher in the same responsive dock. Preserve the user's dock collapse preference during navigation.
+
+Narrow mouse/trackpad windows also keep the desktop workbench (`hover: hover` and `pointer: fine`), even below 760px. Wrap the top navigation and quick-send field to fit. Width alone must not make a computer window revert to the phone skin. Touch-only phones retain their existing layout.
