@@ -4,6 +4,7 @@ import { RefreshCw } from 'lucide-react'
 import { APP_RELEASE } from '../../app/release'
 import { availableUpdate, canAutoUpdate, type AvailableRelease } from './appUpdate'
 import './AppUpdatePrompt.css'
+import { appUpdateBlockers } from './autoUpdateBlockers'
 
 type EditField=HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement|HTMLElement
 const valueOf=(field:EditField)=>field instanceof HTMLInputElement&&['checkbox','radio'].includes(field.type)?String(field.checked):'value' in field?String(field.value):field.textContent??''
@@ -45,7 +46,7 @@ export default function AppUpdatePrompt() {
   function apply(){
    if(!pending.current)return
    for(const field of edits.current){if(!field.isConnected||valueOf(field)===values.current.get(field))edits.current.delete(field)}
-   const drafts=client.getQueriesData({queryKey:['project-tools-draft']}).some(([,data])=>Boolean(data))
+   const drafts=appUpdateBlockers.hasPending()||client.getQueriesData({queryKey:['project-tools-draft']}).some(([,data])=>Boolean(data))
    const editing=edits.current.size>0||Boolean(editable(document.activeElement))
    setPaused(editing||mutating.current||drafts);setDeferred(Date.now()<deferUntil.current)
    if(canAutoUpdate({visible:document.visibilityState==='visible',online:navigator.onLine,idleMs:Date.now()-activity.current,editing,mutating:mutating.current,drafts,deferred:Date.now()<deferUntil.current}))window.location.reload()
