@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowDown, ArrowUp, Check, Copy, Download, Monitor, MoreVertical, PlusSquare, Smartphone, Tablet } from 'lucide-react'
 import { Button, Modal } from '../ui'
-import { consumeInstallPrompt, useAppInstalledEvent, useInstallPromptEvent } from '../../lib/installPrompt'
+import { consumeInstallPrompt, useInstallPromptEvent } from '../../lib/installPrompt'
 import { detectInstallEnvironment, isStandaloneDisplay, shareableAppUrl, type InstallEnvironment } from '../../lib/installPlatform'
 
 /** The iOS Share glyph (square with an up arrow), drawn inline so the guide matches what Bridget sees in Safari. */
@@ -97,14 +97,13 @@ type Device = 'computer' | 'ipad' | 'phone'
 
 export default function InstallApp() {
   const [open, setOpen] = useState(false)
-  const [installed, setInstalled] = useState(false)
+  const [installed, setInstalled] = useState(() => isStandaloneDisplay(query => window.matchMedia(query).matches, (navigator as Navigator & { standalone?: boolean }).standalone))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const promptEvent = useInstallPromptEvent()
-  const appInstalled = useAppInstalledEvent()
   const env = useMemo(currentEnvironment, [])
   const [device, setDevice] = useState<Device>(() => env.tablet ? 'ipad' : env.os === 'desktop' ? 'computer' : 'phone')
-  const isInstalled = installed || appInstalled
+  const isInstalled = installed
   const isCurrentDevice = device === (env.tablet ? 'ipad' : env.os === 'desktop' ? 'computer' : 'phone')
   const iosEnv: InstallEnvironment = env.os === 'ios' && isCurrentDevice
     ? env : { os: 'ios', browser: 'safari', tablet: device === 'ipad', needsSafari: false }
@@ -127,6 +126,8 @@ export default function InstallApp() {
     } catch { setError('Use your browser’s install menu below.') }
     finally { setBusy(false) }
   }
+
+  if (isInstalled) return null
 
   return <>
     <Button className="app-download-button" size="lg" iconLeft={<Download size={19} aria-hidden="true"/>} onClick={() => { setOpen(true); setError('') }} data-native-install={promptEvent ? 'true' : 'false'}>Download the app</Button>

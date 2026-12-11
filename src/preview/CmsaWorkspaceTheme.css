@@ -1,0 +1,113 @@
+/* Workspace variation of the CMSA Studio direction, Dec 10, 2026.
+   Continuous oak backdrop, with blue, copper, slate, rose, teal and linen tiles.
+   Compact navigation and the responsive sidebar stay intact. */
+.dd-compact{background:#faf9f3;color:#293c34;--dd-green:#536943;--dd-gold:#ffedbd;--dd-muted:#57674f;--dd-border:#d8ddd1;color-scheme:light}
+.dd-compact .dd-body{isolation:isolate;background:#635440}
+.dd-compact .dd-body::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#211d1859 0%,transparent 42%,transparent 72%,#211d1859 100%),url('../assets/workbench-overhead.png') center bottom / cover no-repeat;filter:brightness(.62) saturate(.78);pointer-events:none}
+.dd-compact .dd-banner-row{background-color:#faf9f3}
+.dd-compact .dd-brand strong{font-family:Georgia,serif;font-weight:400;font-size:17px;letter-spacing:-.5px}
+.dd-compact .dd-navigation-row{background:#faf9f3}
+.dd-compact .dd-tabs>button{color:#293c34;font-weight:500}
+.dd-compact .dd-tabs>button.selected{background:#dce5d4}
+.dd-compact .dd-tabs>button.dd-messages-tab{background:#ffedbd;color:#201c0e;box-shadow:inset 0 0 0 1px #cbb375}
+.dd-compact .dd-tabs>button.dd-messages-tab.selected{box-shadow:inset 0 0 0 2px #7a652c}
+.dd-compact .dd-project-dock,.dd-compact .dd-page-rail{background:#faf9f3f5;border-color:#aeb8a1;color:#293c34}
+.dd-compact .dd-project-dock>header h2{font-family:Georgia,serif;font-weight:400;font-size:23px}
+.dd-compact .dd-project-stats,.dd-compact .dd-project-drawer h3{color:#526447}
+.dd-compact .dd-projects{gap:13px}
+.dd-compact .dd-project{
+ --tile:#d8eaf5;--tile-ink:#10171c;
+ position:relative;isolation:isolate;padding:19px;
+ border:1px solid #fff8e9d9;border-radius:6px;
+ background:color-mix(in srgb,var(--tile) 94%,transparent);
+ color:var(--tile-ink);box-shadow:0 0 0 1px #171a14,0 6px 12px #171a1466;
+ backdrop-filter:brightness(1.48);-webkit-backdrop-filter:brightness(1.48)
+}
+.dd-compact .dd-project:hover{box-shadow:0 0 0 1px #171a14,0 10px 20px #171a1480}
+.dd-compact .dd-tone-sage{--tile:#edd3bf}
+.dd-compact .dd-tone-plum{--tile:#536c87;--tile-ink:#fffef9}
+.dd-compact .dd-tone-wheat{--tile:#f5dce1}
+.dd-compact .dd-tone-olive{--tile:#4a7b83;--tile-ink:#fff8e9}
+.dd-compact .dd-tone-ivory{--tile:#f3ebdc}
+.dd-compact .dd-tone-plum,.dd-compact .dd-tone-olive{background:color-mix(in srgb,var(--tile) 96%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none}
+.dd-compact .dd-project-art{position:static;background:transparent!important;color:inherit;max-height:none;min-height:85px;flex:1;overflow:visible}
+.dd-compact .dd-project-art:before,.dd-compact .dd-project-art:after{display:none}
+.dd-compact .dd-project-art>span:not(.dd-project-symbol){position:absolute;left:19px;top:16px;bottom:auto;color:inherit;font-size:10px;line-height:1.4;font-weight:600;letter-spacing:1px;padding-right:30px}
+.dd-compact .dd-project-art>svg:last-child{top:16px;right:17px;width:17px;height:17px;opacity:1}
+.dd-project-symbol{position:static!important;display:block;width:86px;height:70px;flex:0 0 86px;align-self:center;margin:22px auto 0;background:currentColor;mask:var(--project-art) center / contain no-repeat;-webkit-mask:var(--project-art) center / contain no-repeat}
+.dd-compact .dd-project-info{padding:12px 0 0;background:transparent;color:inherit}
+.dd-compact .dd-project-info h2{font-family:Georgia,serif;font-weight:600;font-size:23px;letter-spacing:-.3px;line-height:1.15;margin:6px 0 8px!important;color:inherit}
+.dd-compact .dd-tone-plum h2,.dd-compact .dd-tone-olive h2{font-weight:400}
+.dd-compact .dd-project-info p{font-size:12px;color:inherit;line-height:1.4}
+.dd-compact .dd-status{font-size:9px;color:inherit;font-weight:500;letter-spacing:.8px}
+.dd-compact .dd-status:before{background:currentColor}
+.dd-compact .dd-progress{background:color-mix(in srgb,var(--tile-ink) 16%,transparent);height:3px;margin-top:16px}
+.dd-compact .dd-progress span{background:currentColor}
+.dd-compact .dd-card-bottom{color:inherit;font-size:11px;margin-top:10px}
+.dd-compact .dd-card-bottom .dd-avatar{background:#fffef9;color:#293c34;border:1px solid #293c3426}
+.dd-compact .dd-page-heading h1{font:400 32px/1.15 Georgia,serif;letter-spacing:-.8px;color:#fff8e9}
+.dd-compact .dd-page-heading p:last-child{color:#fff8e9}
+.dd-compact .dd-panel{background:#fffef9f2;border-color:#fff8e9bd;border-radius:6px;box-shadow:0 0 0 1px #171a14,0 6px 12px #171a1433}
+.dd-compact .dd-primary{background:#536943;color:#fff8e9}
+.dd-compact .dd-secondary{background:#fffef9;color:#293c34;border-color:#72846680}
+.dd-compact .dd-modal,.dd-compact .dd-drawer{background:#faf9f3}
+.dd-compact .dd-modal h2,.dd-compact .dd-drawer h2{font-family:Georgia,serif;font-weight:400}
+.dd-compact .dd-modal-icon{background:#dce5d4}
+.dd-compact .dd-share-preview{background:#e7ecdcc9}
+.dd-compact .dd-recipient-action{background:#dce5d4;color:#203418}
+.dd-compact .dd-empty{color:#fff8e9}
+.dd-compact .dd-projects.dd-list-view .dd-project{padding:14px 18px;flex-direction:row;align-items:center;min-height:140px}
+.dd-compact .dd-list-view .dd-project-art{position:relative;flex:0 0 105px;min-height:90px;align-self:stretch}
+.dd-compact .dd-list-view .dd-project-art>svg:last-child{display:none}
+.dd-compact .dd-list-view .dd-project-symbol{margin:0 auto;width:65px;height:60px;flex-basis:65px}
+.dd-compact .dd-list-view .dd-project-info{padding:0 0 0 15px}
+.dd-compact .dd-projects.dd-small-cards .dd-project{padding:15px}
+.dd-compact .dd-small-cards .dd-project-info h2{font-size:20px}
+.dd-compact .dd-small-cards .dd-project-info p{font-size:11px}
+.dd-compact .dd-small-cards .dd-project-symbol{width:65px;height:52px;flex-basis:65px}
+.dd-compact button:focus-visible,.dd-compact input:focus-visible{outline:3px solid #fffef9;outline-offset:3px;box-shadow:0 0 0 6px #171a14}
+@media(max-width:760px){
+ .dd-compact .dd-project{padding:13px}
+ .dd-compact .dd-project-art>span:not(.dd-project-symbol){font-size:9px;left:13px;top:12px;letter-spacing:.4px}
+ .dd-compact .dd-project-art>svg:last-child{top:12px;right:10px;width:14px}
+ .dd-compact .dd-project-info{padding:8px 0 0}
+ .dd-compact .dd-project-info h2{font-size:19px}
+ .dd-compact .dd-project-info p{font-size:11px}
+ .dd-project-symbol{width:65px;height:52px;flex-basis:65px;margin-top:22px}
+ .dd-compact .dd-projects{grid-auto-rows:300px;gap:10px}
+ .dd-compact .dd-progress{margin-top:12px}
+ .dd-compact .dd-projects.dd-list-view .dd-project{padding:12px;min-height:155px}
+ .dd-compact .dd-list-view .dd-project-art{flex-basis:64px}
+}
+@media(forced-colors:active){.dd-compact .dd-body::before{display:none}.dd-compact .dd-body,.dd-compact .dd-project{background:Canvas;color:CanvasText;backdrop-filter:none}.dd-compact .dd-project{border:2px solid ButtonText}}
+
+/* One backdrop spans the entire app; shell surfaces reveal the same image. */
+.dd-compact{isolation:isolate;background:#51483f;--dd-green:#355c62;--dd-gold:#e7c6cc}
+.dd-compact::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#201e1c48,transparent 45%,#201e1c26),url('../assets/workbench-overhead.png') center bottom / cover no-repeat;filter:brightness(.62) saturate(.66);pointer-events:none}
+.dd-compact .dd-body,.dd-compact .dd-header,.dd-compact .dd-banner-row,.dd-compact .dd-navigation-row,.dd-compact .dd-project-dock,.dd-compact .dd-page-rail{background:transparent}
+.dd-compact .dd-body::before{display:none}
+.dd-compact .dd-header{border-bottom:1px solid #fff8e932}
+.dd-compact .dd-preview{background:#191e2145;color:#fff8e9}
+.dd-compact .dd-preview-dot{background:#c7dbe8}
+.dd-compact .dd-brand strong,.dd-compact .dd-brand span,.dd-compact .dd-tools-button,.dd-compact .dd-tabs>button{color:#fff8e9}
+.dd-compact .dd-brand img{background:white;border-radius:6px}
+.dd-compact .dd-tabs>button{font-weight:600;text-shadow:0 1px 2px #171a1466}
+.dd-compact .dd-tabs>button.selected{background:#c7dbe8eb;color:#172a35;text-shadow:none}
+.dd-compact .dd-tabs>button.dd-messages-tab{background:#e7c6cc;color:#30202a;text-shadow:none;box-shadow:inset 0 0 0 1px #fff3f1b3}
+.dd-compact .dd-tabs>button.dd-messages-tab.selected{box-shadow:inset 0 0 0 2px #996d7d}
+.dd-compact .dd-count{background:#fff4f1;color:#30202a}
+.dd-compact .dd-header-search,.dd-compact .dd-inline-share{background:#f7f3eceb;border-color:#ffffff6b}
+.dd-compact .dd-inline-share button,.dd-compact .dd-primary{background:#355c62;color:#fff8e9}
+.dd-compact .dd-project-dock,.dd-compact .dd-page-rail{border-color:#fff8e935;color:#fff8e9}
+.dd-compact .dd-project-dock>header button,.dd-compact .dd-project-dock .dd-project-stats,.dd-compact .dd-project-dock .dd-project-stats strong,.dd-compact .dd-project-dock h3,.dd-compact .dd-page-rail button{color:#fff8e9}
+.dd-compact .dd-project-dock .dd-project-stats{border-color:#fff8e935}
+.dd-compact .dd-project-dock .dd-new-project{background:#c7dbe8;color:#172a35;border:1px solid #fff8e97a}
+.dd-compact .dd-project-dock .dd-filter-options button{color:#fff8e9}
+.dd-compact .dd-project-dock .dd-view-options button{color:#fff8e9;background:#1b282c40;border-color:#fff8e94d}
+.dd-compact .dd-filter-options button[aria-pressed=true],.dd-compact .dd-view-options button[aria-pressed=true]{background:#c7dbe8;color:#172a35;box-shadow:inset 0 0 0 1px #8faab9}
+.dd-compact .dd-project-dock .dd-filter-options button[aria-pressed=true],.dd-compact .dd-project-dock .dd-view-options button[aria-pressed=true]{background:#c7dbe8;color:#172a35}
+.dd-compact .dd-modal-icon,.dd-compact .dd-recipient-action{background:#d5e3e7;color:#24494d}
+.dd-compact .dd-modal,.dd-compact .dd-drawer{background:#f4f0e9}
+.dd-compact .dd-inbox>aside>button.selected,.dd-compact .dd-bubble.mine{background:#dce8eb}
+.dd-compact .dd-topic-icon{background:#ead5d8;color:#795664}
+@media(forced-colors:active){.dd-compact::before{display:none}.dd-compact,.dd-compact .dd-header,.dd-compact .dd-body,.dd-compact .dd-project-dock,.dd-compact .dd-page-rail{background:Canvas;color:CanvasText}.dd-compact .dd-tabs>button,.dd-compact .dd-brand strong,.dd-compact .dd-brand span,.dd-compact .dd-tools-button,.dd-compact .dd-project-dock h3,.dd-compact .dd-project-dock .dd-project-stats,.dd-compact .dd-project-dock .dd-project-stats strong,.dd-compact .dd-project-dock .dd-filter-options button,.dd-compact .dd-project-dock .dd-view-options button{color:CanvasText}}

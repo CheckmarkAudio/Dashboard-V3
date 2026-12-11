@@ -1,0 +1,43 @@
+import type { ComponentType } from 'react'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { Calendar, CheckSquare, FolderKanban, Menu, MessageSquare, MessagesSquare, type LucideProps } from 'lucide-react'
+import { useAuth } from '../../contexts/AuthContext'
+import WorkspaceJump from '../WorkspaceJump'
+import QuickSend from '../messages/QuickSend'
+import { useDmUnreadCount } from '../messages/useDmThreads'
+import NotificationsBell from '../notifications/NotificationsBell'
+import MemberAvatar from '../members/MemberAvatar'
+import SamplePreviewBadge from '../SamplePreviewBadge'
+import InstallApp from '../app/InstallApp'
+import checkmarkLogo from '../../assets/checkmark-audio-logo.png'
+
+const tabs = [
+  { to: '/projects', label: 'Projects', Icon: FolderKanban },
+  { to: '/daily', label: 'My tasks', Icon: CheckSquare },
+  { to: '/calendar', label: 'Calendar', Icon: Calendar },
+  { to: '/content', label: 'Forum', Icon: MessageSquare },
+  { to: '/messages', label: 'Messages', Icon: MessagesSquare },
+]
+export default function WorkbenchHeader({ openMenu, links }: {
+  openMenu: () => void
+  links: { to: string; label: string; icon: ComponentType<LucideProps> }[]
+}) {
+  const { profile } = useAuth()
+  const unread = useDmUnreadCount()
+  const navigate = useNavigate()
+  return <header className="workbench-header">
+    <div className="workbench-banner">
+      <button type="button" className="workbench-menu focus-ring" aria-label="Open workspace menu" onClick={openMenu}><Menu size={21}/></button>
+      <NavLink to="/projects" className="workbench-brand focus-ring"><img src={checkmarkLogo} alt="Checkmark Audio"/><span><strong>Checkmark Audio</strong><small>Workspace</small></span></NavLink>
+      <WorkspaceJump links={links}/>
+      <SamplePreviewBadge/>
+      <InstallApp/>
+      <NotificationsBell/>
+      <button type="button" className="workbench-profile focus-ring" aria-label="Open my profile" disabled={!profile?.id} onClick={() => navigate(`/profile/${profile?.id}`)}><MemberAvatar member={profile} size="sm"/></button>
+    </div>
+    <div className="workbench-navigation">
+      <nav aria-label="Quick navigation">{tabs.map(({ to, label, Icon }) => <NavLink key={to} to={to} className={`focus-ring${to === '/messages' ? ' workbench-messages' : ''}`}><Icon size={18}/><span>{label}</span>{to === '/messages' && unread > 0 && <b aria-label={`${unread} unread messages`}>{unread > 99 ? '99+' : unread}</b>}</NavLink>)}</nav>
+      <QuickSend compact/>
+    </div>
+  </header>
+}

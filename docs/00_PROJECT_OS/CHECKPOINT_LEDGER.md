@@ -1061,3 +1061,12 @@ Verification: 66 tests passed; production TypeScript/Vite build and release-mark
 
 Release: preparing codex/app-priority-one through normal PR checks; deployment status must be recorded after release. Unrelated priority queue public-site entry, CLI temp change and website handoff preserved.
 Signature: CODEX:
+
+
+## 2026-12-10 — CODEX — Approved desktop workbench release preparation
+
+- Implemented the approved desktop draft in the real project gallery and application shell; real Projects/My tasks/Calendar/Forum/Messages routes retain their existing data and permissions.
+- Added responsive project tools, top navigation, paste-to-recipient quick send, and standalone-only hiding of the install button.
+- Selected top-down background proposal B. The director requested brighter project boxes while keeping the darker wood unchanged.
+- Validation: TypeScript, production build, release-bundle guard, and 95 automated tests pass. Browser checks cover expanded/collapsed project controls, filters, the dedicated Messages route, paste-to-recipient selection, and draft preservation on navigation. No real coworker message was sent during QA.
+- Publication is pending merge/deployment verification; do not treat this checkpoint as proof of live deployment. Preview deployments retain the existing separate-backend guard.

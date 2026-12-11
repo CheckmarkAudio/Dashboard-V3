@@ -93,6 +93,7 @@ export function ProjectCard({ project, href, previewHover = false, layout = 'til
       ref={tilt.ref as never}
       to={href}
       className={`project-card focus-ring${previewHover ? ' is-preview-hover' : ''}${layout === 'row' ? ' is-row' : ''}`}
+      data-workbench-tone={Array.from(project.id).reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 0) % 6}
       aria-label={label}
       onPointerMove={tilt.onPointerMove}
       onPointerLeave={tilt.onPointerLeave}
