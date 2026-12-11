@@ -11,4 +11,4 @@ export function useMediaQuery(query: string) {
   }, [query])
   return matches
 }
-export function useDesktopWorkspace() { return useMediaQuery('(min-width: 760px)') }
+export function useDesktopWorkspace() { return useMediaQuery('(min-width: 760px), (hover: hover) and (pointer: fine)') }

@@ -1079,3 +1079,11 @@ Signature: CODEX:
 - Sidebar collapse preference survives gallery/detail navigation. Compact windows use the project switcher drawer; phone layout stays intact.
 - Validation: 95 tests, TypeScript, production build, and release-bundle guard pass. Browser checks covered 1366px desktop, 980px switching drawer, 390px phone, nested detail selection, switching, closing, and collapse persistence. No production data was modified during QA.
 - Publication pending PR checks and production deployment verification. Existing preview-backend isolation guard remains unchanged.
+
+
+## 2026-12-10 — CODEX — Narrow desktop fix and task-list drafts
+
+- Diagnosed the apparently old in-app view: the under-760px breakpoint selected the phone skin. Mouse/trackpad windows now retain the wood workbench and wrap the top navigation and quick-send controls.
+- Added two development-only interactive task-list proposals at /project-list-draft: A, a notepad module; B, a list directly on the page. Both allow immediate checking, editing, adding, and filtering of synthetic tasks, with inline notes and shopping. No production task renderer or project data was changed. Awaiting director selection.
+- Validation: 95 tests, TypeScript, production build, and release guard passed; draft markers absent from production assets. Browser verified gallery/detail workbench at 660px without horizontal overflow and checked draft checkbox/add/filter/A-B interactions.
+- Release of the narrow-window correction pending deployment verification.
