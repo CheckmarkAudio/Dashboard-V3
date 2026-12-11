@@ -846,18 +846,10 @@ body {
     border-color: var(--color-gold-muted);
   }
 
-  /* Theme-aware logo — the bundled checkmark-audio-logo.png is a
-     white-on-transparent monochrome glyph designed for the dark
-     surface. In light mode the white pixels become invisible, so we
-     invert the image to render the logo as black on white instead.
-     `filter: invert(1)` flips luminance only; pure white → pure black,
-     transparency stays transparent. Works because the asset has no
-     color accents to invert wrongly. */
+  /* Approved classic black mark on an opaque white tile, legible in both themes. */
   .logo-themed {
-    /* Dark mode default — image renders natively (white on dark). */
-  }
-  :root[data-theme='light'] .logo-themed {
-    filter: invert(1);
+    background: #fff;
+    border-radius: 8px;
   }
 
   /* Theme-aware `divide-y` color — pair with Tailwind's `divide-y`

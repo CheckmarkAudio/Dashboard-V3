@@ -2,6 +2,12 @@
 
 Purpose: define the visual direction for Checkmark Workspace app icons before producing final assets.
 
+## Approved production icon — 2026-12-10
+
+Director selected image 2: the exact classic black microphone/headphones logo on white, from `CheckmarkAudio.com/MEDIA/CM - LOGO  BLACK.jpg` (2000 × 2000). Use this artwork unchanged, with white padding for the app tile and additional safe space in the maskable version. No transparent white mark and no theme inversion. The earlier concepts below are historical alternatives, superseded by this selection.
+
+CODEX: native image resizing produced the app, Apple touch, browser and header assets. Versioned `classic-*-v2.png` URLs request fresh icons while the stable manifest ID `/` remains unchanged. Legacy icon URLs also serve the corrected artwork. Existing operating-system icons may remain cached until refreshed or reinstalled; new installations use the new assets. No application-data change.
+
 ## App Name
 
 - Full name: `Checkmark Workspace`
