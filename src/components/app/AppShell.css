@@ -81,3 +81,5 @@
   .app-bottom-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px}
   .app-bottom-nav a,.app-bottom-nav button{flex-direction:column;gap:3px;padding:6px 2px;font-size:12px}
 }
+
+.app-install-status{display:grid;gap:6px;padding:14px;border:1px solid var(--color-border-strong);border-radius:10px;background:var(--color-surface-alt);font-size:14px}
