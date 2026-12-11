@@ -1374,7 +1374,7 @@ function ProjectsGallery() {
   const [creating, setCreating] = useState(false)
   const [filter, setFilter] = useState<ProjectListFilter>('all')
   const previewView = import.meta.env.DEV ? searchParams.get('previewView') : null
-  const [view, setView] = useState<ProjectViewSize>(() => {
+  const [savedView, setView] = useState<ProjectViewSize>(() => {
     if (previewView === 's' || previewView === 'm' || previewView === 'l' || previewView === 'list') return previewView
     try {
       const stored = sessionStorage.getItem('checkmark-projects-view')
@@ -1382,6 +1382,7 @@ function ProjectsGallery() {
     } catch { /* Browser-only preference. */ }
     return 'l'
   })
+  const view = desktop && savedView === 'list' ? 'l' : savedView
   function chooseView(next: ProjectViewSize) {
     setView(next)
     try { sessionStorage.setItem('checkmark-projects-view', next) } catch { /* Browser-only preference. */ }
@@ -1428,7 +1429,7 @@ function ProjectsGallery() {
               ))}
             </div>
             <div className="project-view-toggle" role="group" aria-label="Project layout">
-              {([['s', 'S'], ['m', 'M'], ['l', 'L'], ['list', 'List']] as const).map(([id, label]) => (
+              {([['s', 'S'], ['m', 'M'], ['l', 'L'], ['list', 'List']] as const).filter(([id]) => !desktop || id !== 'list').map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
