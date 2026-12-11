@@ -1,6 +1,6 @@
 const { app, BrowserWindow, Menu, shell, session } = require('electron')
 const path = require('node:path')
-const { APP_ORIGIN, navigationTarget } = require('./navigation.cjs')
+const { APP_ORIGIN, navigationTarget, allowPermission } = require('./navigation.cjs')
 let mainWindow
 app.enableSandbox()
 app.setName('Checkmark Workspace')
@@ -43,8 +43,8 @@ else {
     void mainWindow.loadURL(APP_ORIGIN + '/projects?source=desktop')
   }
   app.whenReady().then(() => {
-    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
-    session.defaultSession.setPermissionCheckHandler(() => false)
+    session.defaultSession.setPermissionRequestHandler((_contents, permission, callback, details) => callback(allowPermission(permission, details.requestingUrl)))
+    session.defaultSession.setPermissionCheckHandler((_contents, permission, requestingOrigin) => allowPermission(permission, requestingOrigin))
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
       { role: 'editMenu' },

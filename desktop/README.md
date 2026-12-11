@@ -14,8 +14,8 @@ The Mac package currently has a local ad-hoc signature, not an Apple Developer I
 
 ## Runtime boundary
 
-Remote content runs with node integration disabled, context isolation, Chromium sandboxing, web security and no privileged preload bridge. Workspace navigation stays on the exact production origin. External HTTPS links open in the default browser. Privileged URL schemes and webviews are blocked. Device permission requests are denied. No installation control appears inside the wrapper.
+Remote content runs with node integration disabled, context isolation, Chromium sandboxing, web security and no privileged preload bridge. Workspace navigation stays on the exact production origin. External HTTPS links open in the default browser. Privileged URL schemes and webviews are blocked. Clipboard writes are permitted only for the workspace origin; clipboard reads and device permission requests are denied. No installation control appears inside the wrapper.
 
 ## Release
 
-Publish the DMG and EXE plus SHA256SUMS to the public `desktop-v1.0.0` GitHub release. `InstallApp.tsx` links to those exact assets. Keep packages out of git and out of the website bundle. Before publishing a new version, update both URLs, verify package hashes, and run the website build/release guard and desktop navigation tests.
+Publish the DMG and EXE plus SHA256SUMS to the public `desktop-v1.0.1` GitHub release. `InstallApp.tsx` links to those exact assets. Keep packages out of git and out of the website bundle. Before publishing a new version, update both URLs, verify package hashes, and run the website build/release guard and desktop navigation tests.

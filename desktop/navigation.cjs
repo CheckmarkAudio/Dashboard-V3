@@ -6,4 +6,7 @@ function navigationTarget(value) {
     return url.protocol === 'https:' ? 'external' : 'blocked'
   } catch { return 'blocked' }
 }
-module.exports = { APP_ORIGIN, navigationTarget }
+function allowPermission(permission, requestingUrl) {
+  return permission === 'clipboard-sanitized-write' && navigationTarget(requestingUrl) === 'app'
+}
+module.exports = { APP_ORIGIN, navigationTarget, allowPermission }

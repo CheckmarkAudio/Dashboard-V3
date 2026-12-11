@@ -1,6 +1,6 @@
 {
   "name": "checkmark-workspace-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Checkmark Audio Workspace for Mac and Windows",
   "author": "Checkmark Audio",
   "private": true,
@@ -19,7 +19,7 @@
     "productName": "Checkmark Workspace",
     "artifactName": "Checkmark-Workspace-${version}-${os}-${arch}.${ext}",
     "directories": {
-      "output": "release",
+      "output": "release/1.0.1",
       "buildResources": "assets"
     },
     "files": [

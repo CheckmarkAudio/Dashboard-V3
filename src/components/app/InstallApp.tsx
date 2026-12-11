@@ -158,8 +158,8 @@ export default function InstallApp() {
             : (promptEvent || busy) && <Button block size="lg" onClick={() => void install()} loading={busy} iconLeft={<Download size={18} aria-hidden="true"/>}>Install on this device</Button>)}
           {device === 'computer' && <>
             <div className="app-desktop-downloads">
-              <a className="app-desktop-download focus-ring" href="https://github.com/CheckmarkAudio/Dashboard-V3/releases/download/desktop-v1.0.0/Checkmark-Workspace-1.0.0-mac-universal.dmg" download><Download size={24}/><span><strong>Download for Mac</strong><small>Apple silicon and Intel · .dmg</small></span></a>
-              <a className="app-desktop-download focus-ring" href="https://github.com/CheckmarkAudio/Dashboard-V3/releases/download/desktop-v1.0.0/Checkmark-Workspace-1.0.0-win-x64.exe" download><Download size={24}/><span><strong>Download for Windows</strong><small>Windows 10 or newer · .exe</small></span></a>
+              <a className="app-desktop-download focus-ring" href="https://github.com/CheckmarkAudio/Dashboard-V3/releases/download/desktop-v1.0.1/Checkmark-Workspace-1.0.1-mac-universal.dmg" download><Download size={24}/><span><strong>Download for Mac</strong><small>Apple silicon and Intel · .dmg</small></span></a>
+              <a className="app-desktop-download focus-ring" href="https://github.com/CheckmarkAudio/Dashboard-V3/releases/download/desktop-v1.0.1/Checkmark-Workspace-1.0.1-win-x64.exe" download><Download size={24}/><span><strong>Download for Windows</strong><small>Windows 10 or newer · .exe</small></span></a>
             </div>
             <ol className="app-install-steps">
               <Step n={1}>Click the download for your computer above.</Step>
