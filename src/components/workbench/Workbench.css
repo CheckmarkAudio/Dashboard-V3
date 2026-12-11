@@ -56,9 +56,9 @@
 .workbench-tools-overlay {position:fixed;inset:0;z-index:50}
 .workbench-tools-backdrop {position:absolute;inset:0;background:#0008;backdrop-filter:blur(3px)}
 .workbench-tools-drawer {position:absolute;left:0;top:0;bottom:0;width:240px;background:#354658;box-shadow:10px 0 40px #0005;padding-top:24px}
-:root:root:root .workbench-shell .project-grid {--project-tile-size:252px;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;align-items:flex-start;gap:13px;padding:0;perspective:none;min-height:0}
+:root:root:root .workbench-shell .project-grid {--project-tile-size:252px;display:grid;grid-template-columns:repeat(auto-fill,min(100%,var(--project-tile-size)));justify-content:center;align-content:start;align-items:start;gap:13px;padding:0;perspective:none;min-height:0}
 :root:root:root .workbench-shell a.project-card.focus-ring {
- --tile:#d8eaf5;--tile-ink:#10171c;flex:0 0 min(100%,var(--project-tile-size));width:min(100%,var(--project-tile-size));display:flex;flex-direction:column;min-width:0;min-height:0;height:auto;aspect-ratio:1 / 1;padding:16px;border:1px solid #fff8e9d9;border-radius:6px;
+ --tile:#d8eaf5;--tile-ink:#10171c;width:100%;display:flex;flex-direction:column;min-width:0;min-height:0;height:auto;aspect-ratio:1 / 1;padding:16px;border:1px solid #fff8e9d9;border-radius:6px;
  background:color-mix(in srgb,var(--tile) 94%,transparent);color:var(--tile-ink);box-shadow:0 0 0 1px #171a14,0 6px 12px #171a1466;backdrop-filter:brightness(1.48);-webkit-backdrop-filter:brightness(1.48);transform:none;text-decoration:none
 }
 :root:root:root .workbench-shell a.project-card[data-workbench-tone='1'] {--tile:#edd3bf}
