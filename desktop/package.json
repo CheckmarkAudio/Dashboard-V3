@@ -1,0 +1,77 @@
+{
+  "name": "checkmark-workspace-desktop",
+  "version": "1.0.1",
+  "description": "Checkmark Audio Workspace for Mac and Windows",
+  "author": "Checkmark Audio",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "test": "node --test *.test.cjs",
+    "build:mac": "electron-builder --mac --publish never",
+    "build:win": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "com.checkmarkaudio.workspace",
+    "productName": "Checkmark Workspace",
+    "artifactName": "Checkmark-Workspace-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "release/1.0.1",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.cjs",
+      "navigation.cjs",
+      "offline.html",
+      "assets/icon.png"
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "icon": "assets/icon.png"
+    },
+    "dmg": {
+      "title": "Checkmark Workspace",
+      "contents": [
+        {
+          "x": 140,
+          "y": 180
+        },
+        {
+          "x": 410,
+          "y": 180,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.png",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Checkmark Workspace",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": null
+  }
+}
