@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowDown, ArrowUp, Check, Copy, Download, Monitor, MoreVertical, PlusSquare, Smartphone, Tablet } from 'lucide-react'
 import { Button, Modal } from '../ui'
-import { consumeInstallPrompt, useInstallPromptEvent } from '../../lib/installPrompt'
+import { consumeInstallPrompt, useInstallPromptEvent, useAppInstalledEvent } from '../../lib/installPrompt'
+import { requestAppInstall, type InstallResult } from '../../lib/requestAppInstall'
+import { useAutoUpdateBlocker } from './useAutoUpdateBlocker'
 import { detectInstallEnvironment, isStandaloneDisplay, shareableAppUrl, type InstallEnvironment } from '../../lib/installPlatform'
 
 /** The iOS Share glyph (square with an up arrow), drawn inline so the guide matches what Bridget sees in Safari. */
@@ -47,7 +49,7 @@ function IosGuide({ env }: { env: InstallEnvironment }) {
       <ol className="app-install-steps">
         <Step n={1}>Tap <strong>Copy link</strong> below.</Step>
         <Step n={2}>Open <strong>Safari</strong> and paste the link in the address bar.</Step>
-        <Step n={3}>Tap <strong>Download the app</strong> again for the picture guide.</Step>
+        <Step n={3}>Tap <strong>Install app</strong> again for the picture guide.</Step>
       </ol>
       <CopyLink />
     </div>
@@ -73,10 +75,15 @@ function BrowserGuide({ env }: { env: InstallEnvironment }) {
     </ol>
   </div>
   if (env.browser === 'safari') return <div className="app-install-guide">
-    <p>In Safari on a Mac, choose <strong>File → Add to Dock</strong>. Open Checkmark from your Dock and sign in.</p>
+    <ol className="app-install-steps">
+      <Step n={1}>Open this website in <strong>Safari</strong> on your Mac.</Step>
+      <Step n={2}>Choose <strong>File → Add to Dock</strong> from the menu at the very top of your screen, then click <strong>Add</strong>.</Step>
+      <Step n={3}>Open <strong>Checkmark</strong> from your Dock.</Step>
+    </ol>
+    <p className="app-install-hint">Requires macOS Sonoma 14 or newer. You can also install with Chrome or Edge.</p>
   </div>
   if (env.browser === 'firefox') return <div className="app-install-guide">
-    <p>Firefox can’t install web apps on computers. Open this page in Chrome or Edge, then tap <strong>Download the app</strong> again.</p>
+    <p>Firefox can’t install web apps on computers. Open this page in Chrome or Edge, then tap <strong>Install app</strong> again.</p>
   </div>
   return <div className="app-install-guide">
     <p>Look for the <span className="app-install-chip"><Download size={16}/> Install</span> icon at the right end of the address bar in Chrome or Edge, then click <strong>Install</strong>. If it isn’t there, open the browser menu and choose <strong>Install Checkmark</strong> (or <strong>Apps → Install this site as an app</strong>).</p>
@@ -101,6 +108,9 @@ export default function InstallApp() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const promptEvent = useInstallPromptEvent()
+  const installedEvent = useAppInstalledEvent()
+  const [result, setResult] = useState<InstallResult | null>(null)
+  useAutoUpdateBlocker(open || busy)
   const env = useMemo(currentEnvironment, [])
   const [device, setDevice] = useState<Device>(() => env.tablet ? 'ipad' : env.os === 'desktop' ? 'computer' : 'phone')
   const isInstalled = installed
@@ -117,31 +127,35 @@ export default function InstallApp() {
   }, [])
 
   async function install() {
-    const native = consumeInstallPrompt()
-    if (!native) return
-    setBusy(true); setError('')
-    try {
-      await native.prompt()
-      await native.userChoice
-    } catch { setError('Use your browser’s install menu below.') }
-    finally { setBusy(false) }
+    setBusy(true); setError(''); setResult(null)
+    const outcome = await requestAppInstall(consumeInstallPrompt())
+    setResult(outcome)
+    if (outcome === 'failed') setError('Your browser could not start installation. Follow the steps below to install from its menu.')
+    setBusy(false)
+  }
+
+  function openInstaller() {
+    setOpen(true); setError(''); setResult(null)
+    if (promptEvent && !import.meta.env.DEV) void install()
   }
 
   if (isInstalled) return null
 
   return <>
-    <Button className="app-download-button" size="lg" iconLeft={<Download size={19} aria-hidden="true"/>} onClick={() => { setOpen(true); setError('') }} data-native-install={promptEvent ? 'true' : 'false'}>Download the app</Button>
+    <Button className="app-download-button" size="lg" iconLeft={<Download size={19} aria-hidden="true"/>} onClick={openInstaller} loading={busy} data-native-install={promptEvent ? 'true' : 'false'}>Install app</Button>
     {createPortal(
-      <div className="app-global-dialog"><Modal open={open} onClose={() => setOpen(false)} title="Download Checkmark Workspace" size="lg" locked={busy}>
+      <div className="app-global-dialog"><Modal open={open} onClose={() => setOpen(false)} title="Install Checkmark Workspace" size="lg" locked={busy}>
         <div className="app-install-guide">
-          <p>Add Workspace to your computer, iPad, or phone. Open it from its own app icon.</p>
+          <p>Install Workspace from your browser to get its own app icon. No separate installer file is downloaded.</p>
           <div className="app-install-devices" role="group" aria-label="Choose a device">
             {([{ id: 'computer', label: 'Computer', Icon: Monitor }, { id: 'ipad', label: 'iPad', Icon: Tablet }, { id: 'phone', label: 'Phone', Icon: Smartphone }] as const).map(({ id, label, Icon }) => <button key={id} type="button" className="focus-ring" aria-pressed={device === id} onClick={() => setDevice(id)}><Icon size={24} aria-hidden="true"/>{label}</button>)}
           </div>
-          {isInstalled && <p role="status" className="flex items-center gap-2"><Check size={18} aria-hidden="true"/>Already running as an app on this device.</p>}
+          {(installedEvent || result === 'accepted') && <p role="status" className="app-install-status"><Check size={18} aria-hidden="true"/>Installation accepted. Look for Checkmark in your apps, Dock, or home screen.</p>}
+          {result === 'dismissed' && <p role="status">Installation was canceled. You can still install using the browser steps below.</p>}
+          {!busy && !promptEvent && !installedEvent && result !== 'accepted' && isCurrentDevice && <div className="app-install-status" role="status"><strong>Finish in your browser</strong><p>This browser hasn’t offered an install prompt. Use the steps below in Safari, Chrome, or Edge. If you’re viewing this inside another app, copy the link and open it in one of those browsers first.</p></div>}
           {!isInstalled && isCurrentDevice && (import.meta.env.DEV
             ? <p>This is a local preview. <a className="text-gold underline" href="https://cm-audio.vercel.app/projects" target="_blank" rel="noreferrer">Open the live website</a> to install.</p>
-            : promptEvent && <Button block size="lg" onClick={() => void install()} loading={busy} iconLeft={<Download size={18} aria-hidden="true"/>}>Install on this device</Button>)}
+            : (promptEvent || busy) && <Button block size="lg" onClick={() => void install()} loading={busy} iconLeft={<Download size={18} aria-hidden="true"/>}>Install on this device</Button>)}
           {device === 'computer' && <>
             <div><h3>Windows or Mac · Chrome / Edge</h3><BrowserGuide env={{ os: 'desktop', browser: 'chrome', tablet: false, needsSafari: false }}/></div>
             <div><h3>Mac · Safari</h3><BrowserGuide env={{ os: 'desktop', browser: 'safari', tablet: false, needsSafari: false }}/></div>
@@ -154,7 +168,7 @@ export default function InstallApp() {
           </>}
           <div className="app-install-link-box"><h3>App link · open on any device</h3><CopyLink /></div>
           {error && <p role="alert">{error}</p>}
-          <p className="app-install-note">Installs from your browser. Sign in with your Checkmark account; an internet connection is needed to load work and send messages.</p>
+          <p className="app-install-note">Your installed app receives future updates automatically. Sign in with your Checkmark account; an internet connection is needed to load work and send messages.</p>
         </div>
       </Modal></div>, document.body,
     )}
