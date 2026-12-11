@@ -56,9 +56,9 @@
 .workbench-tools-overlay {position:fixed;inset:0;z-index:50}
 .workbench-tools-backdrop {position:absolute;inset:0;background:#0008;backdrop-filter:blur(3px)}
 .workbench-tools-drawer {position:absolute;left:0;top:0;bottom:0;width:240px;background:#354658;box-shadow:10px 0 40px #0005;padding-top:24px}
-:root:root:root .workbench-shell .project-grid {grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(280px,1fr);gap:13px;padding:0;perspective:none;min-height:calc(100dvh - 110px)}
+:root:root:root .workbench-shell .project-grid {--project-tile-size:252px;grid-template-columns:repeat(auto-fill,min(100%,var(--project-tile-size)));grid-auto-rows:auto;align-content:start;align-items:start;gap:13px;padding:0;perspective:none;min-height:0}
 :root:root:root .workbench-shell a.project-card.focus-ring {
- --tile:#d8eaf5;--tile-ink:#10171c;display:flex;flex-direction:column;min-height:280px;height:auto;aspect-ratio:auto;padding:19px;border:1px solid #fff8e9d9;border-radius:6px;
+ --tile:#d8eaf5;--tile-ink:#10171c;display:flex;flex-direction:column;min-width:0;min-height:0;height:auto;aspect-ratio:1 / 1;padding:16px;border:1px solid #fff8e9d9;border-radius:6px;
  background:color-mix(in srgb,var(--tile) 94%,transparent);color:var(--tile-ink);box-shadow:0 0 0 1px #171a14,0 6px 12px #171a1466;backdrop-filter:brightness(1.48);-webkit-backdrop-filter:brightness(1.48);transform:none;text-decoration:none
 }
 :root:root:root .workbench-shell a.project-card[data-workbench-tone='1'] {--tile:#edd3bf}
@@ -68,28 +68,25 @@
 :root:root:root .workbench-shell a.project-card[data-workbench-tone='5'] {--tile:#f3ebdc}
 :root:root:root .workbench-shell a.project-card:is([data-workbench-tone='2'],[data-workbench-tone='4']) {background:color-mix(in srgb,var(--tile) 96%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none}
 :root:root:root .workbench-shell a.project-card:hover {transform:translateY(-2px);box-shadow:0 0 0 1px #171a14,0 10px 20px #171a1480}
-:root:root:root .workbench-shell .project-card-art {position:relative;display:grid;place-items:center;margin:25px 0 0;padding:0;min-height:90px;height:auto;flex:1;background:none;box-shadow:none;border:0;overflow:visible}
-:root:root:root .workbench-shell .project-card-art .project-art-pair {width:86px;height:70px}
+:root:root:root .workbench-shell .project-card-art {position:relative;display:grid;place-items:center;margin:14px 0 6px;padding:0;min-height:0;height:56px;flex:1;background:none;box-shadow:none;border:0;overflow:visible}
+:root:root:root .workbench-shell .project-card-art .project-art-pair {width:74px;height:56px;max-height:100%}
 :root:root:root .workbench-shell .project-card-art .project-art-img {padding:0;filter:brightness(0);opacity:1;transform:none}
 :root:root:root .workbench-shell .project-card-art .project-art-img.is-dark {display:none}
 :root:root:root .workbench-shell .project-card:is([data-workbench-tone='2'],[data-workbench-tone='4']) .project-art-img {filter:brightness(0) invert(1)}
 :root:root:root .workbench-shell .project-card-art > img {max-height:110px;object-fit:contain}
-:root:root:root .workbench-shell .project-card-plate {position:static;display:block;padding:12px 0 10px;background:none;transform:none;color:inherit;border:0;box-shadow:none}
-:root:root:root .workbench-shell .project-card-title {font:600 23px/1.15 Georgia,serif;letter-spacing:-.3px;color:inherit;margin:6px 0 8px;white-space:normal;text-shadow:none}
+:root:root:root .workbench-shell .project-card-plate {position:static;display:block;padding:8px 0 6px;background:none;transform:none;color:inherit;border:0;box-shadow:none}
+:root:root:root .workbench-shell .project-card-title {font:600 20px/1.15 Georgia,serif;letter-spacing:-.3px;color:inherit;margin:4px 0 6px;white-space:normal;text-shadow:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 :root:root:root .workbench-shell .project-card-copy {font-size:12px;line-height:1.4;color:inherit;opacity:.9}
-:root:root:root .workbench-shell .project-card-meta {color:inherit;font-size:11px;margin-top:14px}
+:root:root:root .workbench-shell .project-card-meta {color:inherit;font-size:11px;margin-top:8px}
 :root:root:root .workbench-shell .project-card-gem {top:14px;right:16px;min-height:0;padding:0;background:none;border:0;color:inherit;box-shadow:none;font-size:9px;letter-spacing:1px}
 :root:root:root .workbench-shell .project-card-gem::before {background:currentColor;box-shadow:none;width:5px;height:5px}
-:root:root:root .workbench-shell .project-card-progress {position:static;display:block;height:3px;background:color-mix(in srgb,var(--tile-ink) 16%,transparent);border:0;border-radius:3px}
+:root:root:root .workbench-shell .project-card-progress {position:static;display:block;flex:none;height:3px;background:color-mix(in srgb,var(--tile-ink) 16%,transparent);border:0;border-radius:3px}
 :root:root:root .workbench-shell .project-card-progress > span {display:block;height:100%;background:var(--tile-ink);box-shadow:none}
-:root:root:root .workbench-shell .project-grid[data-size='m'] {grid-template-columns:repeat(4,minmax(0,1fr))}
-:root:root:root .workbench-shell .project-grid[data-size='s'] {grid-template-columns:repeat(5,minmax(0,1fr))}
-:root:root:root .workbench-shell .project-grid[data-size='s'] .project-card-title {font-size:18px}
-:root:root:root .workbench-shell .project-grid[data-size='list'] {grid-template-columns:1fr;grid-auto-rows:auto;min-height:0}
-:root:root:root .workbench-shell a.project-card.is-row {display:flex;flex-direction:row;align-items:center;min-height:120px;gap:20px;padding:15px 20px}
-:root:root:root .workbench-shell a.project-card.is-row .project-card-art {flex:0 0 100px;margin:0;min-height:70px}
-:root:root:root .workbench-shell a.project-card.is-row .project-card-plate {flex:1;padding:0 50px 0 0}
-:root:root:root .workbench-shell a.project-card.is-row .project-card-progress {position:absolute;bottom:10px;left:140px;right:20px}
+:root:root:root .workbench-shell .project-grid[data-size='m'] {--project-tile-size:224px}
+:root:root:root .workbench-shell .project-grid[data-size='s'] {--project-tile-size:196px}
+:root:root:root .workbench-shell .project-grid[data-size='s'] .project-card-title {font-size:17px}
+:root:root:root .workbench-shell .project-grid[data-size='s'] a.project-card {padding:14px}
+:root:root:root .workbench-shell .project-grid[data-size='s'] .project-card-art {margin-top:8px;height:40px}
 :root:root:root .workbench-shell .workspace-content > :not(.workbench-gallery):not(.workbench-project-workspace) {padding:20px;background:#f5f6f3eb;border-radius:6px}
 :root:root:root .workbench-shell .forum-page {max-width:none;height:calc(100dvh - 115px);min-height:0;display:flex;flex-direction:column}
 :root:root:root .workbench-shell .forum-workspace {flex:1;min-height:0}
@@ -108,8 +105,6 @@
  .workbench-navigation nav a {padding:5px 8px;font-size:12px;gap:5px}
  .workbench-quick-send {width:240px}
  .workbench-quick-send button span {display:none}
- :root:root:root .workbench-shell .project-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
- :root:root:root .workbench-shell .project-grid:is([data-size='s'],[data-size='m']) {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(forced-colors:active) {
  .workbench-shell::before {display:none}
@@ -199,12 +194,10 @@
  .workbench-navigation nav a svg {width:15px}
  .workbench-quick-send {width:100%}
  .workbench-quick-send button span {display:inline}
- :root:root:root .workbench-shell .project-grid:is([data-size='s'],[data-size='m']) {grid-template-columns:repeat(2,minmax(0,1fr))}
  .workbench-expanded-toolbar {align-items:flex-start}
 }
 @media(max-width:479px) {
  :root:root:root .workbench-banner .app-download-button {font-size:10px;padding:0 6px}
- :root:root:root .workbench-shell .project-grid {grid-template-columns:1fr}
  .workbench-navigation nav a {font-size:10px;padding:5px 4px;gap:3px}
  .workbench-detail-canvas,.workbench-project-canvas {padding:8px}
 }
