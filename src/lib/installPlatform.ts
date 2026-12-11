@@ -40,8 +40,9 @@ export function detectInstallEnvironment({ userAgent, platform = '', maxTouchPoi
 }
 
 /** True when the page is already running as an installed app. */
-export function isStandaloneDisplay(matches: (query: string) => boolean, iosStandalone?: boolean): boolean {
-  return iosStandalone === true
+export function isStandaloneDisplay(matches: (query: string) => boolean, iosStandalone?: boolean, userAgent = ''): boolean {
+  return /CheckmarkWorkspaceDesktop\//.test(userAgent)
+    || iosStandalone === true
     || ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(mode => matches(`(display-mode: ${mode})`))
 }
 

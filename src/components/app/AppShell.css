@@ -83,3 +83,12 @@
 }
 
 .app-install-status{display:grid;gap:6px;padding:14px;border:1px solid var(--color-border-strong);border-radius:10px;background:var(--color-surface-alt);font-size:14px}
+
+.app-desktop-downloads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.app-desktop-download{display:flex;align-items:center;gap:12px;padding:20px 16px;border-radius:12px;background:#c7dbe8;color:#172a35;border:1px solid #8faab9;text-decoration:none;min-height:90px}
+.app-desktop-download:hover{background:#d9e8ee}
+.app-desktop-download svg{flex-shrink:0}
+.app-desktop-download strong,.app-desktop-download small{display:block}
+.app-desktop-download strong{font-size:16px}
+.app-desktop-download small{font-size:12px;margin-top:5px}
+@media(max-width:479px){.app-desktop-downloads{grid-template-columns:1fr}}
