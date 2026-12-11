@@ -1096,3 +1096,5 @@ Signature: CODEX:
 - Per director follow-up, updates are automatic across builds. Public build metadata is uncached, checked each minute and on focus/reconnect. Reload waits for 30 seconds idle, no unfinished/focused inputs, no retained project draft, and no pending mutation. Detailed announcements remain optional. Pre-updater installations need one ordinary reopen/refresh, never a reinstall.
 - Validation: 102 tests passed, including legacy/serialized section order, invalid metadata, silent/announced build detection, and automatic-update safety gates. Browser verified pointer and keyboard dragging, up/down moves, save/revisit persistence, direct task edit, 660px layout, and Later. A two-production-build local test held build A while unfinished form text existed, then automatically reloaded build B after the field was cleared and idle elapsed. No production task data changed during QA.
 - Release pending normal PR and production checks. Preview backend isolation remains unchanged.
+
+- Director added a brighter-gray page request before release. Updated the page fills while preserving the wood, and included it in the release announcement.

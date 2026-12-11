@@ -4,5 +4,5 @@ export const APP_RELEASE = {
  id: '2026-12-10-project-lists',
  announce: true,
  title: 'A fresh workspace is ready',
- message: 'Project checklists are now on the page, and you can rearrange your project sections.',
+ message: 'Clearer task lists, movable project sections, and brighter page backgrounds are ready.',
 }
