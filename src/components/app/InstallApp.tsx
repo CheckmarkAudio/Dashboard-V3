@@ -104,7 +104,7 @@ type Device = 'computer' | 'ipad' | 'phone'
 
 export default function InstallApp() {
   const [open, setOpen] = useState(false)
-  const [installed, setInstalled] = useState(() => isStandaloneDisplay(query => window.matchMedia(query).matches, (navigator as Navigator & { standalone?: boolean }).standalone))
+  const [installed, setInstalled] = useState(() => isStandaloneDisplay(query => window.matchMedia(query).matches, (navigator as Navigator & { standalone?: boolean }).standalone, navigator.userAgent))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const promptEvent = useInstallPromptEvent()
@@ -120,7 +120,7 @@ export default function InstallApp() {
 
   useEffect(() => {
     const media = window.matchMedia('(display-mode: standalone)')
-    const update = () => setInstalled(isStandaloneDisplay(query => window.matchMedia(query).matches, (navigator as Navigator & { standalone?: boolean }).standalone))
+    const update = () => setInstalled(isStandaloneDisplay(query => window.matchMedia(query).matches, (navigator as Navigator & { standalone?: boolean }).standalone, navigator.userAgent))
     update()
     media.addEventListener('change', update)
     return () => media.removeEventListener('change', update)
@@ -136,30 +136,42 @@ export default function InstallApp() {
 
   function openInstaller() {
     setOpen(true); setError(''); setResult(null)
-    if (promptEvent && !import.meta.env.DEV) void install()
+    if (env.os !== 'desktop' && promptEvent && !import.meta.env.DEV) void install()
   }
 
   if (isInstalled) return null
 
   return <>
-    <Button className="app-download-button" size="lg" iconLeft={<Download size={19} aria-hidden="true"/>} onClick={openInstaller} loading={busy} data-native-install={promptEvent ? 'true' : 'false'}>Install app</Button>
+    <Button className="app-download-button" size="lg" iconLeft={<Download size={19} aria-hidden="true"/>} onClick={openInstaller} loading={busy} data-native-install={promptEvent ? 'true' : 'false'}>Download the app</Button>
     {createPortal(
-      <div className="app-global-dialog"><Modal open={open} onClose={() => setOpen(false)} title="Install Checkmark Workspace" size="lg" locked={busy}>
+      <div className="app-global-dialog"><Modal open={open} onClose={() => setOpen(false)} title="Get Checkmark Workspace" size="lg" locked={busy}>
         <div className="app-install-guide">
-          <p>Install Workspace from your browser to get its own app icon. No separate installer file is downloaded.</p>
+          <p>Download the desktop app for your computer, or add Workspace to your iPad or phone.</p>
           <div className="app-install-devices" role="group" aria-label="Choose a device">
             {([{ id: 'computer', label: 'Computer', Icon: Monitor }, { id: 'ipad', label: 'iPad', Icon: Tablet }, { id: 'phone', label: 'Phone', Icon: Smartphone }] as const).map(({ id, label, Icon }) => <button key={id} type="button" className="focus-ring" aria-pressed={device === id} onClick={() => setDevice(id)}><Icon size={24} aria-hidden="true"/>{label}</button>)}
           </div>
           {(installedEvent || result === 'accepted') && <p role="status" className="app-install-status"><Check size={18} aria-hidden="true"/>Installation accepted. Look for Checkmark in your apps, Dock, or home screen.</p>}
           {result === 'dismissed' && <p role="status">Installation was canceled. You can still install using the browser steps below.</p>}
-          {!busy && !promptEvent && !installedEvent && result !== 'accepted' && isCurrentDevice && <div className="app-install-status" role="status"><strong>Finish in your browser</strong><p>This browser hasn’t offered an install prompt. Use the steps below in Safari, Chrome, or Edge. If you’re viewing this inside another app, copy the link and open it in one of those browsers first.</p></div>}
-          {!isInstalled && isCurrentDevice && (import.meta.env.DEV
+          {device !== 'computer' && !busy && !promptEvent && !installedEvent && result !== 'accepted' && isCurrentDevice && <div className="app-install-status" role="status"><strong>Finish in your browser</strong><p>This browser hasn’t offered an install prompt. Use the steps below in Safari, Chrome, or Edge. If you’re viewing this inside another app, copy the link and open it in one of those browsers first.</p></div>}
+          {device !== 'computer' && !isInstalled && isCurrentDevice && (import.meta.env.DEV
             ? <p>This is a local preview. <a className="text-gold underline" href="https://cm-audio.vercel.app/projects" target="_blank" rel="noreferrer">Open the live website</a> to install.</p>
             : (promptEvent || busy) && <Button block size="lg" onClick={() => void install()} loading={busy} iconLeft={<Download size={18} aria-hidden="true"/>}>Install on this device</Button>)}
           {device === 'computer' && <>
-            <div><h3>Windows or Mac · Chrome / Edge</h3><BrowserGuide env={{ os: 'desktop', browser: 'chrome', tablet: false, needsSafari: false }}/></div>
-            <div><h3>Mac · Safari</h3><BrowserGuide env={{ os: 'desktop', browser: 'safari', tablet: false, needsSafari: false }}/></div>
-            <p className="text-sm">Once installed, open Checkmark Workspace from your apps and pin it to your taskbar or Dock.</p>
+            <div className="app-desktop-downloads">
+              <a className="app-desktop-download focus-ring" href="https://github.com/CheckmarkAudio/Dashboard-V3/releases/download/desktop-v1.0.0/Checkmark-Workspace-1.0.0-mac-universal.dmg" download><Download size={24}/><span><strong>Download for Mac</strong><small>Apple silicon and Intel · .dmg</small></span></a>
+              <a className="app-desktop-download focus-ring" href="https://github.com/CheckmarkAudio/Dashboard-V3/releases/download/desktop-v1.0.0/Checkmark-Workspace-1.0.0-win-x64.exe" download><Download size={24}/><span><strong>Download for Windows</strong><small>Windows 10 or newer · .exe</small></span></a>
+            </div>
+            <ol className="app-install-steps">
+              <Step n={1}>Click the download for your computer above.</Step>
+              <Step n={2}><strong>Mac:</strong> open the downloaded disk image and drag Checkmark Workspace into Applications. <strong>Windows:</strong> open the downloaded installer and follow its steps.</Step>
+              <Step n={3}>Open <strong>Checkmark Workspace</strong> and sign in. Workspace updates arrive automatically.</Step>
+            </ol>
+            <p className="app-install-note">These first desktop installers are not yet publisher-signed. Your computer may show an approval warning before allowing the app to open.</p>
+            <details><summary>Prefer to install through your browser?</summary>
+              {promptEvent && isCurrentDevice && <Button block onClick={() => void install()} loading={busy}>Install browser app</Button>}
+              <h3>Mac · Safari</h3><BrowserGuide env={{ os: 'desktop', browser: 'safari', tablet: false, needsSafari: false }}/>
+              <h3>Chrome / Edge</h3><BrowserGuide env={{ os: 'desktop', browser: 'chrome', tablet: false, needsSafari: false }}/>
+            </details>
           </>}
           {device === 'ipad' && <div><h3>On your iPad · Safari</h3><IosGuide env={iosEnv}/></div>}
           {device === 'phone' && <>
