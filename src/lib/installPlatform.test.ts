@@ -35,3 +35,7 @@ test('standalone detection covers display-mode and iOS navigator.standalone', ()
 test('shared link never carries the URL hash', () => {
   assert.equal(shareableAppUrl({ origin: 'https://cm-audio.vercel.app' }), 'https://cm-audio.vercel.app/')
 })
+
+test('native desktop wrapper hides installation controls', () => {
+  assert.equal(isStandaloneDisplay(() => false, false, 'Mozilla/5.0 CheckmarkWorkspaceDesktop/1.0'), true)
+})
