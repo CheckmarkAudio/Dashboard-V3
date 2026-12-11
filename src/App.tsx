@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import AppUpdatePrompt from './components/app/AppUpdatePrompt'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Layout from './components/PortalLayout'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -22,6 +23,7 @@ export default function App() {
         flow without being bounced to /login or the dashboard. When no
         recovery is pending, it transparently renders its children.
       */}
+      <AppUpdatePrompt />
       <RecoveryGate>
         <Routes>
           {ProjectListDraft && <Route path="/project-list-draft" element={<Suspense fallback={<div>Loading draft…</div>}><ProjectListDraft /></Suspense>} />}

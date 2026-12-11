@@ -1,3 +1,5 @@
+import { useAutoUpdateBlocker } from '../app/useAutoUpdateBlocker'
+import { hasMessageDrafts } from '../app/autoUpdateBlockers'
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -31,6 +33,7 @@ export default function QuickSend({ compact = false }: { compact?: boolean }) {
   const [shareDraft, setShareDraft] = useState('')
   const [picker, setPicker] = useState(false)
   const [search, setSearch] = useState('')
+  useAutoUpdateBlocker(hasMessageDrafts(drafts, shareDraft, busy))
   const draft = recipient ? drafts[recipient.id] ?? '' : ''
   const setDraft = (text: string) => {
     if (recipient) setDrafts(previous => ({ ...previous, [recipient.id]: text }))

@@ -1,3 +1,4 @@
+import { useAutoUpdateBlocker } from '../app/useAutoUpdateBlocker'
 // DmDock — Facebook-Messenger-style floating chat dock.
 //
 // Mounted in Layout (outside the routed <Outlet/>) so open conversations
@@ -71,6 +72,7 @@ function DmChatWindow({
   const [dragDepth, setDragDepth] = useState(0)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editDraft, setEditDraft] = useState('')
+  useAutoUpdateBlocker(Boolean(input.length || pending.length || editingId || messages.some(message => message._status === 'sending' || message._status === 'failed')))
   const editInputRef = useRef<HTMLTextAreaElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
 

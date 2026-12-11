@@ -8,19 +8,19 @@ export function MeasurementValues({ entry }: { entry: Measurement }) {
     {(['width','depth','height'] as const).map(key => <span key={key}><small>{key[0]!.toUpperCase() + key.slice(1)}</small><strong>{entry[key] || '—'}</strong></span>)}
   </div>
 }
-function Measurements({ tool, change }: { tool: Extract<ProjectTool, {type:'measurements'}>; change: (tool: ProjectTool) => void }) {
+function Measurements({ tool, change, expanded = false }: {expanded?: boolean; tool: Extract<ProjectTool, {type:'measurements'}>; change: (tool: ProjectTool) => void }) {
   const [name, setName] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   function update(entry: Measurement) { change({ ...tool, entries: tool.entries.map(e => e.id === entry.id ? entry : e) }) }
   return <>
-    {tool.entries.map(entry => <details key={entry.id} open={open === entry.id}>
-      <summary onClick={event => { event.preventDefault(); setOpen(open === entry.id ? null : entry.id) }}><strong>{entry.name}</strong><MeasurementValues entry={entry} /></summary>
+    {tool.entries.map(entry => <details key={entry.id} open={expanded || open === entry.id}>
+      <summary onClick={event => { event.preventDefault(); if (!expanded) setOpen(open === entry.id ? null : entry.id) }}><strong>{entry.name}</strong>{!expanded && <MeasurementValues entry={entry} />}</summary>
       <div className="pt-entry-edit">
         <Input label="Name" value={entry.name} maxLength={160} onChange={e => update({ ...entry, name: e.target.value })} />
         <label>Units<select aria-label="Measurement units" value={entry.unit} onChange={e => update(convertMeasurement(entry, e.target.value as Measurement['unit']))}><option value="in">Inches</option><option value="cm">Centimeters</option></select></label>
         <div className="pt-dimension-fields">{(['width','depth','height'] as const).map(key => <Input key={key} label={key[0]!.toUpperCase() + key.slice(1)} type="number" min="0.000001" max="100000" step="any" value={entry[key]} onChange={e => update({ ...entry, [key]: e.target.value })} />)}</div>
         <Textarea label="Notes / clearance" value={entry.notes} maxLength={4000} rows={2} onChange={e => update({ ...entry, notes: e.target.value })} />
-        <Button size="sm" variant="secondary" onClick={() => setOpen(null)}>Done</Button>
+        {!expanded && <Button size="sm" variant="secondary" onClick={() => setOpen(null)}>Done</Button>}
       </div>
     </details>)}
     <form className="pt-add-form" onSubmit={event => { event.preventDefault(); if (!name.trim() || tool.entries.length >= 200) return; const entry: Measurement = { id: crypto.randomUUID(), name: name.trim(), width:'', depth:'', height:'', unit:'in', notes:'' }; change({ ...tool, entries: [...tool.entries, entry] }); setName(''); setOpen(entry.id) }}>
@@ -83,11 +83,11 @@ function Sketchpad({ tool, change, disabled }: { tool: Extract<ProjectTool,{type
     <Textarea label="Caption / typed notes" value={tool.text} maxLength={20000} rows={2} onChange={e => change({...tool,text:e.target.value})} />
   </>
 }
-export default function ProjectToolContent({ tool, tools, change, objectives, renderTasks, disabled }: {
+export default function ProjectToolContent({ tool, tools, change, objectives, renderTasks, disabled, inline = false }: {inline?: boolean;
   tool:ProjectTool; tools:ProjectTool[]; change:(tool:ProjectTool)=>void; objectives:{id:string;title:string}[]; renderTasks:(objectiveId:string|null)=>ReactNode; disabled:boolean
 }) {
   switch(tool.type) {
-    case 'measurements': return <Measurements tool={tool} change={change} />
+    case 'measurements': return <Measurements tool={tool} change={change} expanded={inline} />
     case 'shopping': return <Shopping tool={tool} measurements={tools.flatMap(t=>t.type==='measurements'?t.entries:[])} change={change} />
     case 'note': return <Textarea label="Note" rows={7} value={tool.text} maxLength={20000} onChange={e=>change({...tool,text:e.target.value})} />
     case 'sketch': return <Sketchpad tool={tool} change={change} disabled={disabled} />

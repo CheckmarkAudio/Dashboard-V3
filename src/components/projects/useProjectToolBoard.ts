@@ -57,6 +57,7 @@ export function useProjectToolBoard(projectId: string, canEdit: boolean, onDirty
       client.setQueryData(projectToolKeys.board(projectId), record)
       client.removeQueries({ queryKey: draftKey, exact: true })
       setDraft(null); setBase(null); setSaved(true)
+      window.dispatchEvent(new CustomEvent('project-workspace-saved', { detail: { projectId } }))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save failed. Your draft is still here.')
     } finally {

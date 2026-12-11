@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { APP_RELEASE } from './src/app/release'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { resolve } from 'path'
@@ -32,11 +33,13 @@ const BASE_PATH = process.env.VITE_BASE_PATH ?? '/'
 // pastes them into Vercel's Production scope. This is the strongest
 // bundle-level guard on the auto-login; the runtime guards live in
 // src/pages/Login.tsx.
+const appBuildId = process.env.VERCEL_GIT_COMMIT_SHA ?? new Date().toISOString()
 const vercelEnv = process.env.VERCEL_ENV ?? 'local'
 const isVercelProductionBuild = vercelEnv === 'production'
 
 const defineEnv: Record<string, string> = {
   'import.meta.env.VITE_DEPLOY_ENV': JSON.stringify(vercelEnv),
+  'import.meta.env.VITE_APP_BUILD_ID': JSON.stringify(appBuildId),
 }
 
 // Release previews exercise real sign-in; shared preview credentials are never bundled.
@@ -47,7 +50,7 @@ if (isVercelProductionBuild || vercelEnv === 'preview') {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), { name: 'public-release-announcement', transformIndexHtml() { return [{ tag: 'meta', attrs: { name: 'checkmark-build', content: appBuildId }, injectTo: 'head' }] }, generateBundle() { this.emitFile({ type: 'asset', fileName: 'app-release.json', source: JSON.stringify({ ...APP_RELEASE, build: appBuildId }) }) } }],
   base: BASE_PATH,
   root: 'src',
   envDir: resolve(__dirname),

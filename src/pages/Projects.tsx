@@ -59,6 +59,7 @@ import {
 import './ProjectsChecklist.css'
 import ProjectToolsBoard from '../components/projects/ProjectToolsBoard'
 import ProjectExplorer from '../components/projects/ProjectExplorer'
+import ProjectInlineWorkspace from '../components/projects/ProjectInlineWorkspace'
 import { fetchProjectInspo, projectMediaKeys, setProjectCover } from '../lib/queries/projectMedia'
 import { ProjectArtPicker, type ArtPick } from '../components/projects/ProjectArtPicker'
 import { setStoredProjectArt } from '../lib/projectArtStore'
@@ -435,7 +436,7 @@ function ProjectTaskRow({
           {task.is_completed ? <CheckCircle2 size={17} aria-hidden="true" /> : <Circle size={17} aria-hidden="true" />}
         </button>
         <div className="checklist-task-content">
-          <span className="checklist-task-title" data-completed={task.is_completed || undefined}>{task.title}</span>
+          {embedded && canCompleteWork ? <button type="button" className="checklist-task-title checklist-inline-edit focus-ring" data-completed={task.is_completed || undefined} aria-label={`Edit task name: ${task.title}`} onClick={() => { setEditTitle(task.title); setEditing(true) }}>{task.title}</button> : <span className="checklist-task-title" data-completed={task.is_completed || undefined}>{task.title}</span>}
           <button type="button" className="checklist-note focus-ring" onClick={() => setWriting(value => !value)} aria-expanded={writing}>
             Add note
           </button>
@@ -1139,7 +1140,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
       />
 
       <div className="project-deck-tabs" role="tablist" aria-label="Project views">
-        {([['cards', 'Cards & deck'], ['visual', 'Visual'], ['stats', 'Stats']] as const).map(([id, label]) => (
+        {([['cards', 'Project'], ['visual', 'Visual'], ['stats', 'Stats']] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" className="focus-ring" aria-selected={deckTab === id} onClick={() => setDeckTab(id)}>{label}</button>
         ))}
       </div>
@@ -1158,7 +1159,18 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
         />
       )}
 
-      {deckTab !== 'visual' && (
+      {deckTab === 'cards' && <ProjectInlineWorkspace
+        projectId={project.id} teamId={project.team_id} userId={currentMemberId} summary={project.objective}
+        canEdit={project.status !== 'archived' && (canCompleteWork || canManageMembers)} objectives={objectives}
+        taskCount={tasks.length} completedTasks={tasks.filter(task => task.is_completed).length}
+        onDirtyChange={onToolsDirty} onEditProject={() => setEditingProject(true)}
+        renderTasks={filter => <>
+          {tasks.filter(task => filter === 'all' || (filter === 'done' ? task.is_completed : !task.is_completed)).map(task => <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} embedded />)}
+          {project.status !== 'archived' && (canCompleteWork || canManageMembers) && <AddWorkspaceTask projectId={project.id} />}
+        </>}
+      />}
+
+      {deckTab === 'stats' && (
         <ProjectExplorer
           projectId={project.id}
           teamId={project.team_id}
@@ -1171,7 +1183,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
           stats={{ objectivesDone: completedObjectives, objectivesTotal: objectives.length }}
           onDirtyChange={onToolsDirty}
           previewSelect={import.meta.env.DEV ? new URLSearchParams(window.location.search).get('previewSelect') : null}
-          mode={deckTab === 'stats' ? 'stats' : 'cards'}
+          mode="stats"
           renderTasks={objectiveId => <>
             {tasks.filter(task => !objectiveId || task.project_objective_id === objectiveId).map(task => <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} embedded />)}
             {objectiveId ? <AddSubtaskForm projectId={project.id} objectiveId={objectiveId} /> : <AddWorkspaceTask projectId={project.id} />}
