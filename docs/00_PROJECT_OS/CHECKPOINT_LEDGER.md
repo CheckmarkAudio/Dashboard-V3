@@ -1070,3 +1070,12 @@ Signature: CODEX:
 - Selected top-down background proposal B. The director requested brighter project boxes while keeping the darker wood unchanged.
 - Validation: TypeScript, production build, release-bundle guard, and 95 automated tests pass. Browser checks cover expanded/collapsed project controls, filters, the dedicated Messages route, paste-to-recipient selection, and draft preservation on navigation. No real coworker message was sent during QA.
 - Publication is pending merge/deployment verification; do not treat this checkpoint as proof of live deployment. Preview deployments retain the existing separate-backend guard.
+
+
+## 2026-12-10 — CODEX — Project workbench expansion
+
+- Preserved the approved wood background, transparent Projects sidebar, and soft blue controls inside project details. The selected card expands into a translucent detail surface with nested items, Close project, and a sidebar project switcher.
+- Shared card/surface transition names animate navigation; OS and explicit saved reduced-motion settings bypass animation. Existing project data operations and unsaved-change guards remain in place.
+- Sidebar collapse preference survives gallery/detail navigation. Compact windows use the project switcher drawer; phone layout stays intact.
+- Validation: 95 tests, TypeScript, production build, and release-bundle guard pass. Browser checks covered 1366px desktop, 980px switching drawer, 390px phone, nested detail selection, switching, closing, and collapse persistence. No production data was modified during QA.
+- Publication pending PR checks and production deployment verification. Existing preview-backend isolation guard remains unchanged.

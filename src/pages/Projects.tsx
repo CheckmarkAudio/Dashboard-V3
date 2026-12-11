@@ -1,3 +1,5 @@
+import { projectSurfaceName, projectTone } from '../components/projects/projectPresentation'
+import { navigateWithTransition } from '../components/projects/navigateWithTransition'
 import { useDesktopWorkspace } from '../hooks/useDesktopWorkspace'
 import ProjectGalleryTools from '../components/workbench/ProjectGalleryTools'
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent, type ReactNode, useId } from 'react'
@@ -1069,9 +1071,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
   const taskTitle = new Map(tasks.map((task) => [task.id, task.title]))
 
   return (
-    <div className="space-y-4">
-
-
+    <div className="project-detail-body space-y-4">
       {editingProject && (
         <EditProjectForm
           project={project}
@@ -1301,6 +1301,7 @@ export default function Projects() {
 }
 
 function ProjectWorkspace({ projectId }: { projectId: string }) {
+  const desktop = useDesktopWorkspace()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const listPath = projectsListPath(searchParams)
@@ -1310,8 +1311,35 @@ function ProjectWorkspace({ projectId }: { projectId: string }) {
 
   function goBack() {
     if (!window.dispatchEvent(new Event('project-tools-leave', { cancelable: true }))) return
-    navigate(listPath)
+    navigateWithTransition(navigate, listPath)
   }
+
+  if (desktop) return <div className="workbench-project-workspace">
+    <ProjectGalleryTools onBack={goBack}>
+      <nav className="workbench-project-switcher" aria-label="Switch projects">
+        <p>Your projects</p>
+        {projectsQuery.isPending && <span role="status">Loading projects…</span>}
+        {projectsQuery.isError && <button type="button" onClick={() => void projectsQuery.refetch()}>Reload projects</button>}
+        {(projectsQuery.data ?? []).map(project => <Link
+          key={project.id}
+          to={projectDetailPath(project.id, searchParams)}
+          aria-current={project.id === projectId ? 'page' : undefined}
+          className="focus-ring"
+          onClick={event => {
+            if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+            event.preventDefault()
+            if (project.id !== projectId) navigateWithTransition(navigate, projectDetailPath(project.id, searchParams))
+          }}
+        ><span className="workbench-project-dot" data-workbench-tone={projectTone(project.id)} aria-hidden="true"/><span>{project.title}</span></Link>)}
+      </nav>
+    </ProjectGalleryTools>
+    <div className="workbench-detail-canvas">
+      <article className="workbench-expanded-project" aria-label={title ?? 'Project'} style={{ viewTransitionName: projectSurfaceName(projectId) }} data-workbench-tone={projectTone(projectId)}>
+        <div className="workbench-expanded-toolbar"><span>Projects / {title ?? 'Project'}</span><button type="button" className="focus-ring" onClick={goBack} aria-label="Close project and return to all projects"><X size={18}/> Close project</button></div>
+        <ProjectDetail key={projectId} projectId={projectId} onBack={goBack} />
+      </article>
+    </div>
+  </div>
 
   return (
     <div className="project-grid-page mx-auto animate-fade-in space-y-5">
@@ -1321,7 +1349,7 @@ function ProjectWorkspace({ projectId }: { projectId: string }) {
           Projects
         </Link>
       </nav>
-      <ProjectDetail projectId={projectId} onBack={goBack} />
+      <ProjectDetail key={projectId} projectId={projectId} onBack={goBack} />
     </div>
   )
 }

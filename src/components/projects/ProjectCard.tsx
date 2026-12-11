@@ -1,3 +1,5 @@
+import { projectSurfaceName, projectTone } from './projectPresentation'
+import { useDesktopWorkspace } from '../../hooks/useDesktopWorkspace'
 import { CalendarDays, CheckCircle2, Plus } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
@@ -78,6 +80,7 @@ function MemberAvatars({ members }: { members: ProjectMember[] }) {
 
 export function ProjectCard({ project, href, previewHover = false, layout = 'tile' }: { project: ProjectCardModel; href: string; previewHover?: boolean; layout?: 'tile' | 'row' }) {
   const navigate = useNavigate()
+  const desktop = useDesktopWorkspace()
   const tilt = useCardTilt()
   const progress = project.objectiveCount ? Math.round((project.completedCount / project.objectiveCount) * 100) : 0
   const description = project.objective?.trim() ?? ''
@@ -93,7 +96,8 @@ export function ProjectCard({ project, href, previewHover = false, layout = 'til
       ref={tilt.ref as never}
       to={href}
       className={`project-card focus-ring${previewHover ? ' is-preview-hover' : ''}${layout === 'row' ? ' is-row' : ''}`}
-      data-workbench-tone={Array.from(project.id).reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 0) % 6}
+      data-workbench-tone={projectTone(project.id)}
+      style={{ viewTransitionName: desktop ? projectSurfaceName(project.id) : undefined }}
       aria-label={label}
       onPointerMove={tilt.onPointerMove}
       onPointerLeave={tilt.onPointerLeave}

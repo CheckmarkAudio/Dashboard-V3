@@ -31,14 +31,14 @@
 :root:root:root .workbench-shell .workspace-main {padding:0;overflow:auto;scrollbar-gutter:auto;flex:1;min-height:0}
 :root:root:root .workbench-shell .workspace-content {max-width:none;width:100%;padding:16px 20px;margin:0;min-height:100%}
 :root:root:root .workbench-shell .workspace-content > :first-child {max-width:none;width:100%;margin:0}
-:root:root:root .workbench-shell .workspace-content:has(.workbench-gallery) {padding:0;height:100%;min-height:0}
-:root:root:root .workbench-shell .workspace-main:has(.workbench-gallery) {overflow:hidden}
+:root:root:root .workbench-shell .workspace-content:has(.workbench-gallery, .workbench-project-workspace) {padding:0;height:100%;min-height:0}
+:root:root:root .workbench-shell .workspace-main:has(.workbench-gallery, .workbench-project-workspace) {overflow:hidden}
 :root:root:root .workbench-gallery {display:flex;width:100%;height:100%;max-width:none;min-height:0;margin:0;gap:0}
 .workbench-project-canvas {flex:1;min-width:0;overflow:auto;padding:12px;scrollbar-gutter:stable}
 .workbench-project-canvas > div:empty {display:none}
 .workbench-project-tools {flex:0 0 188px;width:188px;min-height:0;overflow:auto;padding:16px 13px;border-right:1px solid #fff8e935;color:#fff8e9}
 .workbench-project-tools > header {display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:4px}
-:root:root:root .workbench-project-tools h1 {font:400 23px/1.1 Georgia,serif;color:inherit;letter-spacing:-.6px;margin:0}
+:root:root:root .workbench-project-tools :is(h1,h2) {font:400 23px/1.1 Georgia,serif;color:inherit;letter-spacing:-.6px;margin:0}
 .workbench-project-tools > header button {min-width:25px;min-height:30px;display:grid;place-items:center;border-radius:5px}
 .workbench-new-project {display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:10px 8px;background:#c7dbe8;color:#172a35;border:1px solid #fff8e97a;border-radius:6px;font-size:12px;font-weight:600}
 :root:root:root .workbench-project-tools .project-stats-strip {display:grid;gap:8px;padding:18px 0;margin:0 0 16px;border:0;border-bottom:1px solid #fff8e935;background:transparent}
@@ -90,7 +90,7 @@
 :root:root:root .workbench-shell a.project-card.is-row .project-card-art {flex:0 0 100px;margin:0;min-height:70px}
 :root:root:root .workbench-shell a.project-card.is-row .project-card-plate {flex:1;padding:0 50px 0 0}
 :root:root:root .workbench-shell a.project-card.is-row .project-card-progress {position:absolute;bottom:10px;left:140px;right:20px}
-:root:root:root .workbench-shell .workspace-content > :not(.workbench-gallery) {padding:20px;background:#f4f0e9e8;border-radius:6px}
+:root:root:root .workbench-shell .workspace-content > :not(.workbench-gallery):not(.workbench-project-workspace) {padding:20px;background:#f4f0e9e8;border-radius:6px}
 :root:root:root .workbench-shell .forum-page {max-width:none;height:calc(100dvh - 115px);min-height:0;display:flex;flex-direction:column}
 :root:root:root .workbench-shell .forum-workspace {flex:1;min-height:0}
 .workbench-shell [hidden] {display:none!important}
@@ -125,3 +125,65 @@
 :root:root:root .workbench-shell .workspace-mobile-drawer {display:block}
 /* Text accents remain legible on the light work surfaces under either saved theme. */
 :root:root:root .workbench-shell [class*='text-gold'] {color:#355c62}
+
+/* A project unfolds on the same desk, inside the gallery's original content bounds. */
+:root:root:root .workbench-project-workspace {display:flex;width:100%;height:100%;min-height:0;margin:0;background:transparent;padding:0}
+.workbench-detail-canvas {flex:1;min-width:0;min-height:0;padding:12px;overflow:hidden}
+.workbench-expanded-project {
+ --project-accent:#d8eaf5;--tile-ink:#26343d;--color-surface:#faf7f2b8;--color-surface-alt:#eee9dfb8;
+ position:relative;height:100%;min-height:0;overflow:auto;scrollbar-gutter:stable;padding:14px 18px 24px;border:1px solid #fff8e9d9;border-top:3px solid var(--project-accent);border-radius:6px;
+ background:#f4f0e9c2;color:#26343d;box-shadow:0 0 0 1px #171a14,0 6px 12px #171a1466
+}
+.workbench-expanded-toolbar {display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #35465835;font-size:12px;color:#425661}
+.workbench-expanded-toolbar > span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workbench-expanded-toolbar button {display:flex;align-items:center;gap:5px;flex:none;padding:6px 9px;border:1px solid #35465840;border-radius:5px;background:#fff8e966;color:#26343d}
+.workbench-project-switcher {margin-top:22px;display:flex;flex-direction:column;gap:6px}
+.workbench-project-switcher > p {font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin:0 0 7px;color:#fff8e9bb}
+.workbench-project-switcher > a {display:flex;align-items:flex-start;gap:9px;padding:10px 8px;min-height:40px;border:1px solid transparent;border-radius:6px;color:#fff8e9;font-size:12px;line-height:1.4;text-decoration:none;overflow-wrap:anywhere}
+.workbench-project-switcher > a:hover {background:#fff8e91a}
+.workbench-project-switcher > a[aria-current=page] {border-color:#fff8e9aa;background:#c7dbe8;color:#172a35}
+.workbench-project-dot {--project-accent:#d8eaf5;display:block;flex:0 0 8px;width:8px;height:8px;border-radius:2px;background:var(--project-accent);margin-top:4px}
+.workbench-shell [data-workbench-tone='1'] {--project-accent:#edd3bf}
+.workbench-shell [data-workbench-tone='2'] {--project-accent:#536c87}
+.workbench-shell [data-workbench-tone='3'] {--project-accent:#f5dce1}
+.workbench-shell [data-workbench-tone='4'] {--project-accent:#4a7b83}
+.workbench-shell [data-workbench-tone='5'] {--project-accent:#f3ebdc}
+:root:root:root .workbench-expanded-project .project-hero.is-compact {padding:2px 0 18px;margin:0;background:transparent;border:0;border-radius:0;box-shadow:none;color:#26343d}
+:root:root:root .workbench-expanded-project .project-hero-title {font:400 28px/1.15 Georgia,serif;letter-spacing:-.4px;color:#26343d}
+:root:root:root .workbench-expanded-project .project-hero-art {background:transparent;box-shadow:none;width:66px;height:66px;border-radius:0}
+:root:root:root .workbench-expanded-project .project-hero-art .project-art-img {filter:brightness(0);opacity:1}
+:root:root:root .workbench-expanded-project .project-hero-art .project-art-img.is-dark {display:none}
+:root:root:root .workbench-expanded-project :is(.project-hero-copy,.project-hero-meta,.project-hero-add) {color:#425661}
+:root:root:root .workbench-expanded-project .project-actions-trigger {background:#fff8e980;color:#26343d}
+:root:root:root .workbench-expanded-project .project-actions-menu {background:#f4f0e9}
+:root:root:root .workbench-expanded-project .project-stat-block {background:#fffdf561;border:1px solid #3546582e;border-radius:6px;box-shadow:none;color:#26343d;min-height:52px}
+:root:root:root .workbench-expanded-project .project-stat-block strong {color:#26343d;font-size:18px}
+:root:root:root .workbench-expanded-project .project-stat-block span {color:#52616a}
+:root:root:root .workbench-expanded-project .project-deck-body {gap:14px}
+:root:root:root .workbench-expanded-project .project-deck-body:not(:has(.project-panel[aria-label='Item details'])) {grid-template-columns:1fr}
+:root:root:root .workbench-expanded-project .project-panel[aria-label='Your project'] {display:none}
+:root:root:root .workbench-expanded-project .project-tile {border-radius:6px;background:#fffdf580;border-color:#fffdf5c9;box-shadow:0 1px 4px #171a141f}
+:root:root:root .workbench-expanded-project .project-tile-thumb {background:#fffdf530;color:#355c62}
+:root:root:root .workbench-expanded-project .project-tile.is-add {background:#fffdf52b;border-color:#35465855}
+:root:root:root .workbench-expanded-project .project-panel {border-radius:6px;background:#fffdf58c;box-shadow:0 3px 12px #171a1426}
+:root:root:root .workbench-expanded-project .project-panel.is-sheet {background:#f4f0e9}
+:root:root:root .workbench-expanded-project :is(.project-panel-head,.project-panel-save) {background:#f4f0e9eb}
+:root:root:root .workbench-expanded-project .project-panel-art {background:#fffdf530;color:#355c62}
+:root:root:root .workbench-expanded-project .project-section-filters button {background:#fffdf566;border-color:#35465838;border-radius:6px}
+:root:root:root .workbench-expanded-project .project-section-filters button[aria-pressed=true] {background:#c7dbe8;color:#172a35}
+:root:root:root .workbench-expanded-project .project-deck-tabs button[aria-selected=true] {background:#fffdf566;border-radius:6px 6px 0 0;box-shadow:inset 0 -2px #355c62}
+@media(min-width:760px) {
+ html[data-project-transition=true]::view-transition-group(*) {animation-duration:420ms;animation-timing-function:cubic-bezier(.22,.8,.25,1)}
+ html[data-project-transition=true]::view-transition-old(root) {animation:none;opacity:0}
+ html[data-project-transition=true]::view-transition-new(root) {animation:none;mix-blend-mode:normal}
+}
+@media(prefers-reduced-motion:reduce) {
+ html[data-project-transition=true]::view-transition-group(*) {animation-duration:.01ms}
+}
+@media(max-width:1099px) {
+ .workbench-expanded-project {padding:12px}
+ .workbench-detail-canvas {padding:12px}
+}
+@media(forced-colors:active) {
+ .workbench-expanded-project,.workbench-project-switcher > a {background:Canvas;color:CanvasText;border:1px solid ButtonText}
+}
