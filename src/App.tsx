@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Layout from './components/PortalLayout'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -7,6 +8,8 @@ import Login from './pages/Login'
 import { APP_ROUTES, DEPRECATED_MEMBER_ROUTES } from './app/routes'
 import { MEMBER_ROUTES } from './features/member/routes'
 import { ADMIN_ROUTES } from './features/admin/routes'
+
+const DesktopDraft = import.meta.env.DEV ? lazy(() => import('./preview/DesktopWorkspaceDraft')) : null
 
 export default function App() {
   return (
@@ -20,6 +23,7 @@ export default function App() {
       */}
       <RecoveryGate>
         <Routes>
+          {DesktopDraft && <Route path="/desktop-draft" element={<Suspense fallback={<div>Loading draft…</div>}><DesktopDraft /></Suspense>} />}
           <Route path={APP_ROUTES.auth.login} element={<Login />} />
           <Route
             element={

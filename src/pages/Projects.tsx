@@ -1,3 +1,5 @@
+import { useDesktopWorkspace } from '../hooks/useDesktopWorkspace'
+import ProjectGalleryTools from '../components/workbench/ProjectGalleryTools'
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent, type ReactNode, useId } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -1327,6 +1329,7 @@ function ProjectWorkspace({ projectId }: { projectId: string }) {
 type ProjectViewSize = 's' | 'm' | 'l' | 'list'
 function ProjectsGallery() {
   useDocumentTitle('Projects - Checkmark Workspace')
+  const desktop = useDesktopWorkspace()
   const [searchParams] = useSearchParams()
   const [creating, setCreating] = useState(false)
   const [filter, setFilter] = useState<ProjectListFilter>('all')
@@ -1363,35 +1366,7 @@ function ProjectsGallery() {
     window.setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   }
 
-  return (
-    <div className="project-grid-page animate-fade-in space-y-6">
-      <PageHeader
-        icon={FolderKanban}
-        title="Projects"
-        actions={
-          <Button size="lg" iconLeft={<Plus size={16} />} onClick={openCreateForm}>
-            New project
-          </Button>
-        }
-      />
-
-      <div ref={formRef}>{creating && <CreateProjectForm onClose={() => setCreating(false)} />}</div>
-
-      {projectsQuery.isLoading ? (
-        <ProjectGridSkeleton />
-      ) : projectsQuery.isError ? (
-        <div className="rounded-xl border border-red-500/25 bg-red-500/5 p-6 text-sm text-red-300" role="alert">
-          {(projectsQuery.error as Error).message || 'Could not load projects.'}
-        </div>
-      ) : projects.length === 0 ? (
-        <EmptyState
-          icon={FolderKanban}
-          title="No projects yet"
-          description="Create one outcome, then add its next concrete task."
-          action={<Button size="sm" onClick={openCreateForm} iconLeft={<Plus size={14} />}>Create project</Button>}
-        />
-      ) : (
-        <div className="space-y-4">
+  const controls = <>
           <div className="project-stats-strip" aria-label="Project overview stats">
             <span className="project-stat-chip"><strong>{projects.length}</strong> projects</span>
             <span className="project-stat-chip"><strong>{activeCount}</strong> active</span>
@@ -1427,6 +1402,40 @@ function ProjectsGallery() {
               ))}
             </div>
           </div>
+  </>
+
+  return (
+    <div className={desktop ? "project-grid-page workbench-gallery" : "project-grid-page animate-fade-in space-y-6"}>
+      {desktop && <ProjectGalleryTools onCreate={openCreateForm}>{controls}</ProjectGalleryTools>}
+      <div className={desktop ? "workbench-project-canvas" : "space-y-6"}>
+      {!desktop && <PageHeader
+        icon={FolderKanban}
+        title="Projects"
+        actions={
+          <Button size="lg" iconLeft={<Plus size={16} />} onClick={openCreateForm}>
+            New project
+          </Button>
+        }
+      />}
+
+      <div ref={formRef}>{creating && <CreateProjectForm onClose={() => setCreating(false)} />}</div>
+
+      {projectsQuery.isLoading ? (
+        <ProjectGridSkeleton />
+      ) : projectsQuery.isError ? (
+        <div className="rounded-xl border border-red-500/25 bg-red-500/5 p-6 text-sm text-red-300" role="alert">
+          {(projectsQuery.error as Error).message || 'Could not load projects.'}
+        </div>
+      ) : projects.length === 0 ? (
+        <EmptyState
+          icon={FolderKanban}
+          title="No projects yet"
+          description="Create one outcome, then add its next concrete task."
+          action={<Button size="sm" onClick={openCreateForm} iconLeft={<Plus size={14} />}>Create project</Button>}
+        />
+      ) : (
+        <div className="space-y-4">
+          {!desktop && controls}
           {visible.length === 0 ? (
             <EmptyState
               icon={FolderKanban}
@@ -1446,11 +1455,12 @@ function ProjectsGallery() {
                 }
                 return <ProjectCard key={project.id} project={card} href={projectDetailPath(project.id, searchParams)} layout={view === 'list' ? 'row' : 'tile'} previewHover={import.meta.env.DEV && searchParams.get('previewHover') === project.id} />
               })}
-              <NewProjectTile onClick={openCreateForm} />
+              {!desktop && <NewProjectTile onClick={openCreateForm} />}
             </div>
           )}
         </div>
       )}
+      </div>
     </div>
   )
 }
