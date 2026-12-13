@@ -27,7 +27,7 @@ function BankTool({ type, title, add, disabled }: {type:ToolType;title:string;ad
 function ToolCard({tool,index,count,disabled,move,change,remove,children}: {tool:ProjectTool;index:number;count:number;disabled:boolean;move:(to:number)=>void;change:(tool:ProjectTool)=>void;remove:()=>void;children:ReactNode}) {
   const {attributes,listeners,setNodeRef,transform,transition,isDragging} = useSortable({id:tool.id,disabled})
   const [settings,setSettings] = useState(false)
-  return <article ref={setNodeRef} data-tool-id={tool.id} className={`pt-tool ${tool.wide?'pt-wide':''}`} style={{transform:CSS.Transform.toString(transform),transition,opacity:isDragging?.35:1}}>
+  return <article ref={setNodeRef} data-tool-id={tool.id} className={`pt-tool ${tool.wide?'pt-wide':''} ${tool.type==='tasks'?'pt-notepad':''}`} style={{transform:CSS.Transform.toString(transform),transition,opacity:isDragging?.35:1}}>
     <DashboardWidgetFrame title={tool.title} canMoveUp={!disabled&&index>0} canMoveDown={!disabled&&index<count-1} onMoveUp={()=>move(index-1)} onMoveDown={()=>move(index+1)}
       dragHandleProps={disabled?undefined:{attributes,listeners:listeners as never,isDragging}}>
       <fieldset disabled={disabled} className="pt-tool-body">
@@ -52,11 +52,11 @@ function PadWidget({children, index, count, move, disabled}: {
   children: ReactNode; index: number; count: number; move: (to:number)=>void; disabled:boolean
 }) {
   const {attributes,listeners,setNodeRef,transform,transition,isDragging} = useSortable({id:PAD,disabled})
-  return <article ref={setNodeRef} className="pt-tool" style={{transform:CSS.Transform.toString(transform),transition,opacity:isDragging?.35:1}}>
+  return <article ref={setNodeRef} className="pt-tool pt-notepad" style={{transform:CSS.Transform.toString(transform),transition,opacity:isDragging?.35:1}}>
     <DashboardWidgetFrame title="Tasks" canMoveUp={!disabled && index>0} canMoveDown={!disabled && index<count-1}
       onMoveUp={()=>move(index-1)} onMoveDown={()=>move(index+1)}
       dragHandleProps={disabled?undefined:{attributes,listeners:listeners as never,isDragging}}>
-      <div className="p-3">{children}</div>
+      {children}
     </DashboardWidgetFrame>
   </article>
 }
