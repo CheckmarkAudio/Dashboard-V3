@@ -1,0 +1,26 @@
+.task-pad {
+  --ink: #283c40;
+  --rule: #6a959d45;
+  background: #fffdf6;
+  border: 1px solid #283c4029;
+  border-radius: 10px;
+  box-shadow: 0 3px 0 -1px #f5f1e5,0 4px 0 -1px #283c4026,0 7px 16px #192c3610;
+  min-width: 0;
+  color: var(--ink);
+}
+.task-pad-bar { display:flex; flex-wrap:wrap; gap:4px; padding:9px; background:#e5ece8; border-radius:9px 9px 0 0; border-bottom:1px solid var(--rule) }
+.task-pad-bar button { display:flex; gap:6px; align-items:center; min-height:32px; padding:4px 10px; font-size:12px; font-weight:600; border-radius:6px; color:#354e51 }
+.task-pad-bar button[aria-pressed=true] { color:white; background:#355c62 }
+.task-pad-bar span { font-size:11px; font-variant-numeric:tabular-nums }
+.task-pad-paper { max-height: min(56vh,550px); overflow:auto; background:linear-gradient(90deg,transparent 42px,#bf736657 42px 43px,transparent 43px); border-radius:0 0 9px 9px }
+.task-pad-paper > * { border-bottom:1px solid var(--rule) }
+.task-pad-paper .checklist-task-head { padding:10px 8px; grid-template-columns:26px minmax(0,1fr) 30px; gap:0; align-items:start }
+.task-pad-paper .checklist-task-content { padding:3px 0 0 18px; gap:4px 10px }
+.task-pad-paper .checklist-task-title { display:block; white-space:pre-wrap; text-align:left; font-size:14px; line-height:1.55; font-weight:500; color:var(--ink); overflow-wrap:anywhere }
+.task-pad-paper .checklist-task-title[data-completed] { color:#607176; text-decoration:line-through }
+.task-pad-paper :is(.checklist-note,.checklist-complete,.checklist-more,.checklist-actions-row button) { color:#355c62 }
+.task-pad-paper .checklist-complete { width:28px; height:28px }
+.task-pad-paper .task-pad-empty { padding:18px 12px 18px 54px; font-size:14px }
+.task-pad-compose { padding:4px 14px; background:var(--color-surface); color:var(--color-text); border-radius:0 0 9px 9px }
+.task-pad-compose textarea { min-height:54px; height:60px; resize:vertical }
+.task-pad-paper form { background:var(--color-surface); color:var(--color-text) }

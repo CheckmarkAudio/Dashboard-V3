@@ -218,3 +218,9 @@ a.project-back.is-compact { min-height: 40px; padding: 0 12px 0 8px; border-radi
   .project-grid-toolbar { flex-wrap:wrap; }
   .project-stats-strip { display:flex; flex-wrap:wrap; }
 }
+
+.project-hero.is-compact:has(.project-actions-menu) { overflow: visible; position:relative; z-index:65; }
+.project-hero.is-compact .project-hero-actions:has(.project-actions-menu) { overflow:visible; z-index:2; }
+@media (min-width: 768px) {
+  .project-actions-menu { max-height: min(60vh,420px); overflow-y:auto; }
+}

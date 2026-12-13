@@ -56,6 +56,7 @@ export default function ProjectExplorer({
   canEdit,
   objectives,
   tasks,
+  taskPad,
   stats,
   renderTasks,
   boardState,
@@ -72,6 +73,7 @@ export default function ProjectExplorer({
   summary?: string | null
   canEdit: boolean
   objectives: { id: string; title: string }[]
+  taskPad: ReactNode
   tasks: ExplorerTask[]
   stats: { objectivesDone: number; objectivesTotal: number }
   renderTasks: (objectiveId: string | null, taskId?: string) => ReactNode
@@ -120,7 +122,7 @@ export default function ProjectExplorer({
   function exploreSection(next: ExplorerSectionId | 'all') {
     setSection(next)
     const first = next === 'all' ? null : items.find(item => item.section === next && !item.done) ?? items.find(item => item.section === next)
-    setSelectedId(first?.id ?? null)
+    setSelectedId(next === 'tasks' ? null : first?.id ?? null)
     onShowCards?.()
   }
 
@@ -270,7 +272,7 @@ export default function ProjectExplorer({
                       <h2 id={`deck-${entry.id}`}>{entry.title}</h2>
                       <span>{group.length}</span>
                     </div>
-                    <div className="project-tile-grid">
+                    {entry.id === 'tasks' ? taskPad : <div className="project-tile-grid">
                       {group.map((item) => (
                         <button
                           key={item.id}
@@ -318,12 +320,9 @@ export default function ProjectExplorer({
                           <NotebookPen size={22} /><span>Add description</span>
                         </button>
                       )}
-                    </div>
+                    </div>}
                     {entry.id === 'inspo' && inspoQuery.isSuccess && !mediaAvailable && (
                       <p className="text-caption text-text-muted" style={{ marginTop: 8 }}>{PROJECT_MEDIA_UNAVAILABLE}</p>
-                    )}
-                    {entry.id === 'tasks' && canEdit && group.length === 0 && (
-                      <div className="project-empty-add">{renderTasks(null)}</div>
                     )}
                   </section>
                 )
