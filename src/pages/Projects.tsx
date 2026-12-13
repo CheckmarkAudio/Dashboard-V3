@@ -442,11 +442,11 @@ function ProjectTaskRow({
           {task.is_completed ? <CheckCircle2 size={17} aria-hidden="true" /> : <Circle size={17} aria-hidden="true" />}
         </button>
         <div className="checklist-task-content">
-          {task.hasImage && <TaskImage id={task.id} />}
           {embedded && canCompleteWork ? <button type="button" className="checklist-task-title checklist-inline-edit focus-ring" data-completed={task.is_completed || undefined} aria-label={`Edit task name: ${task.title}`} onClick={() => { setEditTitle(task.title); setEditing(true) }}>{task.title}</button> : <span className="checklist-task-title" data-completed={task.is_completed || undefined}>{task.title}</span>}
           <button type="button" className="checklist-note focus-ring" onClick={() => setWriting(value => !value)} aria-expanded={writing}>
             Add note
           </button>
+          {task.hasImage && <TaskImage id={task.id} />}
           {notes.length > 0 && <div className="task-progress-notes">
             <button type="button" className="focus-ring" aria-expanded={showNotes} onClick={() => setShowNotes(!showNotes)}>
               <ChevronDown size={14} className={showNotes ? 'rotate-180' : ''}/>
