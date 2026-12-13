@@ -66,6 +66,7 @@ export default function ProjectExplorer({
   mode = 'cards',
   onShowCards,
   onShowObjectives,
+  objectivesActive,
 }: {
   projectId: string
   teamId: string
@@ -84,6 +85,7 @@ export default function ProjectExplorer({
   mode?: 'cards' | 'stats'
   onShowCards?: () => void
   onShowObjectives?: () => void
+  objectivesActive: boolean
 }) {
   const { toast } = useToast()
   const queryClient = useQueryClient()
@@ -124,6 +126,12 @@ export default function ProjectExplorer({
     const first = next === 'all' ? null : items.find(item => item.section === next && !item.done) ?? items.find(item => item.section === next)
     setSelectedId(next === 'tasks' ? null : first?.id ?? null)
     onShowCards?.()
+  }
+
+  function showObjectives() {
+    setSelectedId(null)
+    setSection('all')
+    onShowObjectives?.()
   }
 
   function closePanel() { setSelectedId(null) }
@@ -213,7 +221,7 @@ export default function ProjectExplorer({
   return (
     <div className={listView ? "project-deck project-list-view" : "project-deck"}>
       <div className="project-stat-row" aria-label="Project stats">
-        <button type="button" className="project-stat-block focus-ring" onClick={() => onShowObjectives?.()}><strong>{counts.objectivesDone}/{counts.objectivesTotal}</strong><span>Objectives done</span></button>
+        <button type="button" className="project-stat-block focus-ring" aria-pressed={objectivesActive} onClick={showObjectives}><strong>{counts.objectivesDone}/{counts.objectivesTotal}</strong><span>Objectives done</span></button>
         <button type="button" className="project-stat-block focus-ring" onClick={() => exploreSection('tasks')}><strong>{counts.tasksOpen}</strong><span>Tasks open</span></button>
         <button type="button" className="project-stat-block focus-ring" onClick={() => exploreSection('shopping')}><strong>{counts.shoppingTotal ? `${counts.shoppingDone}/${counts.shoppingTotal}` : '—'}</strong><span>Shopping</span></button>
         <button type="button" className="project-stat-block focus-ring" onClick={() => exploreSection('all')}><strong>{counts.itemCount}</strong><span>Items</span></button>
@@ -235,7 +243,7 @@ export default function ProjectExplorer({
       {tab === 'stats' && (
         <div className="project-stats-page">
           <div className="project-stat-row">
-            <button type="button" className="project-stat-block focus-ring" onClick={() => onShowObjectives?.()}><strong>{counts.objectivesDone}/{counts.objectivesTotal}</strong><span>Objectives complete</span></button>
+            <button type="button" className="project-stat-block focus-ring" aria-pressed={objectivesActive} onClick={showObjectives}><strong>{counts.objectivesDone}/{counts.objectivesTotal}</strong><span>Objectives complete</span></button>
             <button type="button" className="project-stat-block focus-ring" onClick={() => exploreSection('tasks')}><strong>{counts.tasksOpen}/{counts.tasksTotal}</strong><span>Tasks still open</span></button>
             <button type="button" className="project-stat-block focus-ring" onClick={() => exploreSection('shopping')}><strong>{counts.shoppingDone}/{counts.shoppingTotal}</strong><span>Shopping checked off</span></button>
             <button type="button" className="project-stat-block focus-ring" onClick={() => exploreSection('all')}><strong>{counts.itemCount}</strong><span>Explorable items</span></button>
@@ -248,7 +256,8 @@ export default function ProjectExplorer({
         <>
           <div className="pt-toolbar">
             <div className="project-section-filters" role="group" aria-label="Filter items">
-              <button type="button" className="focus-ring" aria-pressed={section === 'all'} onClick={() => setSection('all')}>All</button>
+              <button type="button" className="focus-ring" aria-pressed={!objectivesActive && section === 'all'} onClick={() => exploreSection('all')}>All</button>
+              <button type="button" className="focus-ring" aria-pressed={objectivesActive} onClick={showObjectives}>Objectives</button>
               {EXPLORER_SECTIONS.map((entry) => (
                 <button key={entry.id} type="button" className="focus-ring" aria-pressed={section === entry.id} onClick={() => exploreSection(entry.id)}>
                   {entry.title}
@@ -261,7 +270,7 @@ export default function ProjectExplorer({
             </div>
           </div>
 
-          <div className="project-deck-body">
+          {!objectivesActive && <div className="project-deck-body">
             <div className="project-deck-groups">
               {visibleSections.length === 0 && <p className="text-caption text-text-muted">Nothing in this group yet.</p>}
               {visibleSections.map((entry) => {
@@ -370,7 +379,7 @@ export default function ProjectExplorer({
                 <Button disabled={!dirty || saving} loading={saving} onClick={() => void save()}>Save workspace</Button>
               </div>}
             </aside>
-          </div>
+          </div>}
           {sheet && <button type="button" className="project-sheet-backdrop" aria-label="Close details" onClick={closePanel} />}
         </>
       )}

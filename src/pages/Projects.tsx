@@ -1016,7 +1016,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
   }, [toolsDirty])
   const [addingObjective, setAddingObjective] = useState(false)
   const [editingProject, setEditingProject] = useState(false)
-  const [deckTab, setDeckTab] = useState<'list' | 'cards' | 'visual' | 'stats'>(() => {
+  const [deckTab, setDeckTab] = useState<'list' | 'cards' | 'visual' | 'stats' | 'objectives'>(() => {
     if (import.meta.env.DEV) {
       const tab = new URLSearchParams(window.location.search).get('previewTab')
       if (tab === 'visual' || tab === 'stats' || tab === 'cards') return tab
@@ -1143,6 +1143,71 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
   const ungroupedTasks = tasks.filter((task) => !task.project_objective_id)
   const taskTitle = new Map(tasks.map((task) => [task.id, task.title]))
 
+  const objectiveSection = (
+      <section className="overflow-hidden rounded-xl border border-border bg-surface">
+        <header className="border-b border-border px-4 py-3.5">
+          <div>
+            <h2 className="flex items-center gap-2 text-sm font-bold text-text">
+              Objectives
+            </h2>
+          </div>
+        </header>
+        {objectives.length === 0 ? (
+          <>
+            <div className="p-6 text-center">
+              <p className="text-sm text-text-muted">No objectives yet.</p>
+            </div>
+            {addingObjective && (
+              <div ref={objectiveComposerRef}>
+                <AddObjectiveForm projectId={project.id} onClose={() => setAddingObjective(false)} />
+              </div>
+            )}
+          </>
+        ) : (
+          <div>
+            {objectives.map((objective, index) => (
+              <ProjectObjectiveSection
+                key={objective.id}
+                projectId={project.id}
+                objective={objective}
+                tasks={tasks.filter((task) => task.project_objective_id === objective.id)}
+                position={index}
+                objectiveCount={objectives.length}
+                onMove={moveObjective}
+                onDragStart={() => setDraggedObjectiveId(objective.id)}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={() => dropObjective(objective.id)}
+                canCompleteWork={canCompleteWork}
+              />
+            ))}
+            {addingObjective && (
+              <div ref={objectiveComposerRef}>
+                <AddObjectiveForm projectId={project.id} onClose={() => setAddingObjective(false)} />
+              </div>
+            )}
+            {ungroupedTasks.length > 0 && (
+              <div className="border-t border-border">
+                <div className="bg-amber-500/5 px-4 py-3 text-xs font-semibold text-amber-300">
+                  Other tasks
+                </div>
+                <div className="pl-4 sm:pl-8">
+                  {ungroupedTasks.map((task) => (
+                    <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        {!addingObjective && (
+          <div className="border-t border-border bg-gold/5 p-4">
+            <Button iconLeft={<Target size={15} />} onClick={() => setAddingObjective(true)}>
+              Add objective
+            </Button>
+          </div>
+        )}
+      </section>
+  )
   const taskPad = (objectiveId: string | null) => <TaskPad
     tasks={objectiveId ? tasks.filter(task => task.project_objective_id === objectiveId) : tasks}
     renderRow={task => <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} embedded />}
@@ -1220,7 +1285,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
       <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="project-deck-tabs" role="tablist" aria-label="Project views">
         {([['list', 'List view'], ['cards', 'Cards'], ['visual', 'Visual view'], ['stats', 'Stats']] as const).map(([id, label]) => (
-          <button key={id} type="button" role="tab" className="focus-ring" aria-selected={deckTab === id} onClick={() => setDeckTab(id)}>{label}</button>
+          <button key={id} type="button" role="tab" className="focus-ring" aria-selected={deckTab === id || (deckTab === 'objectives' && id === 'cards')} onClick={() => setDeckTab(id)}>{label}</button>
         ))}
       </div>
 
@@ -1249,7 +1314,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
         </>}
       />}
 
-      {(deckTab === 'stats' || deckTab === 'cards') && (
+      {(deckTab === 'stats' || deckTab === 'cards' || deckTab === 'objectives') && (
         <ProjectExplorer
           taskPad={taskPad(null)}
           projectId={project.id}
@@ -1263,11 +1328,9 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
           stats={{ objectivesDone: completedObjectives, objectivesTotal: objectives.length }}
           boardState={boardState}
           previewSelect={import.meta.env.DEV ? new URLSearchParams(window.location.search).get('previewSelect') : null}
-          onShowCards={() => { if (deckTab === 'stats') setDeckTab('cards') }}
-          onShowObjectives={() => {
-            const checklist = document.getElementById(`project-objectives-${project.id}`) as HTMLDetailsElement | null
-            if (checklist) { checklist.open = true; checklist.scrollIntoView({ block: 'start' }); checklist.querySelector('summary')?.focus() }
-          }}
+          onShowCards={() => setDeckTab('cards')}
+          onShowObjectives={() => setDeckTab('objectives')}
+          objectivesActive={deckTab === 'objectives'}
           mode={deckTab === 'stats' ? 'stats' : 'cards'}
           renderTasks={(objectiveId, taskId?: string) => <>
             {tasks.filter(task => taskId ? task.id === taskId : !objectiveId || task.project_objective_id === objectiveId).map(task => <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} embedded />)}
@@ -1276,8 +1339,9 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
         />
       )}
 
+      {deckTab === 'objectives' && objectiveSection}
       <details id={`project-objectives-${project.id}`} open={new URLSearchParams(window.location.search).has('task')} className="rounded-xl border border-border p-4">
-        <summary className="cursor-pointer text-section">Objectives, team &amp; progress</summary>
+        <summary className="cursor-pointer text-section">{deckTab === 'objectives' ? 'Team & progress' : 'Objectives, team & progress'}</summary>
         <div className="mt-4 space-y-4">
       <ProjectTeam
         projectId={project.id}
@@ -1286,69 +1350,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
         canManage={canManageMembers}
       />
 
-      <section className="overflow-hidden rounded-xl border border-border bg-surface">
-        <header className="border-b border-border px-4 py-3.5">
-          <div>
-            <h2 className="flex items-center gap-2 text-sm font-bold text-text">
-              Objectives
-            </h2>
-          </div>
-        </header>
-        {objectives.length === 0 ? (
-          <>
-            <div className="p-6 text-center">
-              <p className="text-sm text-text-muted">No objectives yet.</p>
-            </div>
-            {addingObjective && (
-              <div ref={objectiveComposerRef}>
-                <AddObjectiveForm projectId={project.id} onClose={() => setAddingObjective(false)} />
-              </div>
-            )}
-          </>
-        ) : (
-          <div>
-            {objectives.map((objective, index) => (
-              <ProjectObjectiveSection
-                key={objective.id}
-                projectId={project.id}
-                objective={objective}
-                tasks={tasks.filter((task) => task.project_objective_id === objective.id)}
-                position={index}
-                objectiveCount={objectives.length}
-                onMove={moveObjective}
-                onDragStart={() => setDraggedObjectiveId(objective.id)}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={() => dropObjective(objective.id)}
-                canCompleteWork={canCompleteWork}
-              />
-            ))}
-            {addingObjective && (
-              <div ref={objectiveComposerRef}>
-                <AddObjectiveForm projectId={project.id} onClose={() => setAddingObjective(false)} />
-              </div>
-            )}
-            {ungroupedTasks.length > 0 && (
-              <div className="border-t border-border">
-                <div className="bg-amber-500/5 px-4 py-3 text-xs font-semibold text-amber-300">
-                  Other tasks
-                </div>
-                <div className="pl-4 sm:pl-8">
-                  {ungroupedTasks.map((task) => (
-                    <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} />
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-        {!addingObjective && (
-          <div className="border-t border-border bg-gold/5 p-4">
-            <Button iconLeft={<Target size={15} />} onClick={() => setAddingObjective(true)}>
-              Add objective
-            </Button>
-          </div>
-        )}
-      </section>
+      {deckTab !== 'objectives' && objectiveSection}
 
       <section className="overflow-hidden rounded-xl border border-border bg-surface">
         <header className="border-b border-border px-4 py-3.5">
