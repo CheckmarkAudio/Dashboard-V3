@@ -1,3 +1,5 @@
+import QuickKeys from '../QuickKeys'
+import MediaShortcut from '../media/MediaShortcut'
 import type { ComponentType } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Calendar, CheckSquare, FolderKanban, Menu, MessageSquare, MessagesSquare, type LucideProps } from 'lucide-react'
@@ -31,6 +33,7 @@ export default function WorkbenchHeader({ openMenu, links }: {
       <NavLink to="/projects" className="workbench-brand focus-ring"><img src={checkmarkLogo} alt="Checkmark Audio"/><span><strong>Checkmark Audio</strong><small>Workspace</small></span></NavLink>
       <WorkspaceJump links={links}/>
       <SamplePreviewBadge/>
+      <QuickKeys/><MediaShortcut/>
       <InstallApp/>
       <NotificationsBell/>
       <button type="button" className="workbench-profile focus-ring" aria-label="Open my profile" disabled={!profile?.id} onClick={() => navigate(`/profile/${profile?.id}`)}><MemberAvatar member={profile} size="sm"/></button>

@@ -1,3 +1,4 @@
+import { copyText, useWorkspaceContextMenu } from '../WorkspaceContextMenu'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -522,7 +523,7 @@ export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {})
       />
       <button
         type="button"
-        onClick={() => setRequestModalOpen(true)}
+        data-context-add="Add task" onClick={() => setRequestModalOpen(true)}
         className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-xl bg-gold text-black text-[13px] font-bold tracking-tight hover:bg-gold-muted transition-colors focus-ring"
         aria-label="Add one or more tasks"
       >
@@ -535,7 +536,7 @@ export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {})
   const addAnotherTaskRow = (
     <button
       type="button"
-      onClick={() => setRequestModalOpen(true)}
+      data-context-add="Add task" onClick={() => setRequestModalOpen(true)}
       className="w-full inline-flex items-center gap-2 px-3 py-2.5 text-left text-[12px] font-semibold text-gold/85 hover:text-gold hover:bg-gold/[0.06] transition-colors focus-ring"
       aria-label="Add another task"
     >
@@ -1039,6 +1040,7 @@ function AssignedTaskRow({
   // and the pending list omit it (those rows aren't reorderable).
   dragHandle?: React.ReactNode
 }) {
+  const openContextMenu = useWorkspaceContextMenu()
   const done = task.is_completed
   // Checkbox shows the pending-but-not-submitted state distinctly so
   // the user knows what they've queued. `checkVisual` is the visual
@@ -1105,6 +1107,13 @@ function AssignedTaskRow({
   return (
     <div
       ref={rowRef}
+      onContextMenu={event => openContextMenu(event, [
+        { label: 'Open task', run: () => onOpenDetail(task) },
+        { label: 'Copy task', run: () => copyText(task.title) },
+        ...(canQueue ? [{ label: isPending ? 'Undo pending change' : done ? 'Mark incomplete' : 'Mark complete', run: () => onToggle(task) }] : []),
+        ...(!pendingMeta && onRequestEdit ? [{ label: 'Edit task…', run: () => onRequestEdit(task) }] : []),
+        ...(!pendingMeta && onRequestDelete ? [{ label: 'Delete task…', danger: true, run: () => onRequestDelete(task) }] : []),
+      ])}
       onClick={() => onOpenDetail(task)}
       role="button"
       tabIndex={0}

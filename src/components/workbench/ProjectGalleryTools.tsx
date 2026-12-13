@@ -24,11 +24,11 @@ export default function ProjectGalleryTools({ children, onCreate, onBack }: { ch
   const docked = wide && !collapsed
   const content = <>
     <header>{detail ? <h2>Projects</h2> : <h1>Projects</h1>}<button type="button" aria-label={docked ? 'Collapse project tools' : 'Close project tools'} onClick={() => { if (docked) collapse(true); setOpen(false) }}>{docked ? <ChevronLeft size={18}/> : <X size={20}/>}</button></header>
-    <button type="button" className="workbench-new-project" onClick={() => { setOpen(false); if (onBack) onBack(); else onCreate?.() }}>{detail ? <ArrowLeft size={18}/> : <Plus size={18}/>} {detail ? 'All projects' : 'New project'}</button>
+    <button type="button" data-context-add={detail ? undefined : "New project"} className="workbench-new-project" onClick={() => { setOpen(false); if (onBack) onBack(); else onCreate?.() }}>{detail ? <ArrowLeft size={18}/> : <Plus size={18}/>} {detail ? 'All projects' : 'New project'}</button>
     {children}
   </>
   return <>
-    {docked ? <aside className="workbench-project-tools" aria-label="Project tools">{content}</aside> : <aside className="workbench-project-rail" aria-label="Project tools"><button type="button" title={detail ? "Switch projects" : "Project tools"} aria-label={detail ? "Switch projects" : "Expand project tools"} onClick={() => { if (wide) collapse(false); else setOpen(true) }}><SlidersHorizontal size={20}/></button><button type="button" title={detail ? "All projects" : "New project"} aria-label={detail ? "All projects" : "New project"} onClick={onBack ?? onCreate}>{detail ? <ArrowLeft size={20}/> : <Plus size={20}/>}</button></aside>}
+    {docked ? <aside className="workbench-project-tools" aria-label="Project tools">{content}</aside> : <aside className="workbench-project-rail" aria-label="Project tools"><button type="button" title={detail ? "Switch projects" : "Project tools"} aria-label={detail ? "Switch projects" : "Expand project tools"} onClick={() => { if (wide) collapse(false); else setOpen(true) }}><SlidersHorizontal size={20}/></button><button type="button" data-context-add={detail ? undefined : "New project"} title={detail ? "All projects" : "New project"} aria-label={detail ? "All projects" : "New project"} onClick={onBack ?? onCreate}>{detail ? <ArrowLeft size={20}/> : <Plus size={20}/>}</button></aside>}
     {open && <div className="workbench-tools-overlay"><div className="workbench-tools-backdrop" onClick={() => setOpen(false)}/><aside ref={drawer} className="workbench-project-tools workbench-tools-drawer" role="dialog" aria-modal="true" aria-label="Project tools">{content}</aside></div>}
   </>
 }

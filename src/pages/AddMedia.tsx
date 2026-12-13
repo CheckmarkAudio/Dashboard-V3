@@ -210,7 +210,7 @@ export default function AddMedia() {
 }
 
 /** Reuse the real upload queue and file previews on Overview. */
-export function MediaWorkspace({ compact = false }: { compact?: boolean }) {
+export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?: boolean; onPreviewChange?: (open: boolean) => void }) {
   const { profile } = useAuth()
   const queryClient = useQueryClient()
 
@@ -249,6 +249,7 @@ export function MediaWorkspace({ compact = false }: { compact?: boolean }) {
   // 2026-05-26 — Lightbox for clicked image previews. Single state
   // is enough — only one image is "zoomed" at a time.
   const [lightbox, setLightbox] = useState<MediaSubmissionRow | null>(null)
+  useEffect(() => { onPreviewChange?.(Boolean(lightbox)) }, [lightbox, onPreviewChange])
   const previewRef = useRef<HTMLDivElement>(null)
   useFocusTrap(previewRef, Boolean(lightbox))
   // Close on Escape so the modal feels native.

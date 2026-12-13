@@ -1,3 +1,6 @@
+import { copyText, useWorkspaceContextMenu } from '../WorkspaceContextMenu'
+import { fetchChatReactions, QUICK_REACTIONS, summarizeReactions, toggleChatReaction } from '../../lib/queries/chatInteractions'
+import { supabase } from '../../lib/supabase'
 import { useAutoUpdateBlocker } from '../app/useAutoUpdateBlocker'
 // DmDock — Facebook-Messenger-style floating chat dock.
 //
@@ -6,7 +9,7 @@ import { useAutoUpdateBlocker } from '../app/useAutoUpdateBlocker'
 // expanded chat window or a collapsed "head" in the bottom-right corner.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Minus, Pencil, Send, Trash2, X } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import MemberAvatar from '../members/MemberAvatar'
@@ -67,6 +70,30 @@ function DmChatWindow({
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const { messages, loading, send, deleteMessage, editMessage } = useChannelChat(channelId)
+  const openContextMenu = useWorkspaceContextMenu()
+  const messageIds = messages.filter(message => !message._status).map(message => message.id)
+  const reactionKey = ['dock-reactions', channelId, messageIds]
+  const { data: reactions = [] } = useQuery({
+    queryKey: reactionKey,
+    queryFn: () => fetchChatReactions(messageIds),
+    enabled: messageIds.length > 0,
+  })
+  useEffect(() => {
+    const subscription = supabase.channel(`dock-reactions-${channelId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_message_reactions', filter: `channel_id=eq.${channelId}` }, () => {
+        void queryClient.invalidateQueries({ queryKey: ['dock-reactions', channelId] })
+      }).subscribe()
+    return () => { void supabase.removeChannel(subscription) }
+  }, [channelId, queryClient])
+  const react = async (messageId: string, emoji: string, mine: boolean) => {
+    if (!profile) return
+    await toggleChatReaction({ messageId, channelId, emoji, userId: profile.id, userName: profile.display_name, existingMine: mine })
+    await queryClient.invalidateQueries({ queryKey: ['dock-reactions', channelId] })
+  }
+  const removeMessage = async (id: string) => {
+    if (!window.confirm('Delete this message? This cannot be undone.')) return
+    try { await deleteMessage(id) } catch { toast('Could not delete message. Please try again.', 'error') }
+  }
   const [input, setInput] = useState('')
   const [pending, setPending] = useState<ChatAttachment[]>([])
   const [dragDepth, setDragDepth] = useState(0)
@@ -266,9 +293,19 @@ function DmChatWindow({
           messages.map((m) => {
             const isMe = profile?.id === m.sender_id
             const isEditing = editingId === m.id
+            const summaries = summarizeReactions(reactions.filter(reaction => reaction.message_id === m.id), profile?.id)
             return (
               <div
                 key={m.id}
+                tabIndex={0}
+                onContextMenu={event => openContextMenu(event, [
+                  { label: 'Copy message', run: () => copyText(m.content) },
+                  ...(!m._status && profile ? QUICK_REACTIONS.map(emoji => ({ label: `React ${emoji}`, run: () => react(m.id, emoji, summaries.some(item => item.emoji === emoji && item.mine)) })) : []),
+                  ...(isMe && !m._status ? [
+                    { label: 'Edit message', run: () => startEdit(m) },
+                    { label: 'Delete message…', danger: true, run: () => removeMessage(m.id) },
+                  ] : []),
+                ])}
                 className={`group/msg flex items-end gap-1 ${isMe ? 'justify-end' : 'justify-start'} ${m._status === 'sending' ? 'opacity-70' : ''}`}
               >
                 {/* Edit/Delete actions — only on own messages, shown on hover */}
@@ -284,7 +321,7 @@ function DmChatWindow({
                     </button>
                     <button
                       type="button"
-                      onClick={() => void deleteMessage(m.id)}
+                      onClick={() => void removeMessage(m.id)}
                       title="Delete message"
                       className="p-1 rounded-md text-text-light hover:text-red-400 hover:bg-red-500/10 transition-colors"
                     >
@@ -332,6 +369,11 @@ function DmChatWindow({
                   ) : (
                     <>
                       {m.content && <LinkifiedText text={m.content} />}
+                      {summaries.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{summaries.map(item => <button
+                        type="button" key={item.emoji} aria-label={`React ${item.emoji}`} aria-pressed={item.mine}
+                        title={item.names.join(', ')} className="rounded-full border border-border px-1.5 py-0.5 text-xs hover:bg-surface-hover"
+                        onClick={() => { void react(m.id, item.emoji, item.mine).catch(() => toast('Could not update reaction.', 'error')) }}
+                      >{item.emoji} {item.count}</button>)}</div>}
                       {Array.isArray(m.attachments) && m.attachments.length > 0 && (
                         <div className={m.content ? 'mt-1.5' : ''}>
                           <AttachmentDisplay attachments={m.attachments} ownBubble={isMe} lazy={false} />

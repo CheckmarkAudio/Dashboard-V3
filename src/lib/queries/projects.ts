@@ -31,6 +31,7 @@ export interface ProjectTeamMember {
 }
 
 export interface ProjectTask {
+  hasImage?: boolean
   id: string
   project_id: string
   project_objective_id: string | null
@@ -137,7 +138,7 @@ export async function fetchProjectDetail(projectId: string): Promise<{
       .order('created_at', { ascending: true }),
     supabase
       .from('assigned_tasks')
-      .select('id, project_id, project_objective_id, title, due_date, is_completed, completed_at, sort_order')
+      .select('id, project_id, project_objective_id, title, due_date, is_completed, completed_at, sort_order, project_task_images(task_id)')
       .eq('project_id', projectId)
       .order('is_completed', { ascending: true })
       .order('sort_order', { ascending: true })
@@ -157,7 +158,7 @@ export async function fetchProjectDetail(projectId: string): Promise<{
   return {
     project: projectResult.data as Project,
     objectives: (objectivesResult.data ?? []) as ProjectObjective[],
-    tasks: (tasksResult.data ?? []) as ProjectTask[],
+    tasks: (tasksResult.data ?? []).map(row => ({...row, hasImage: Array.isArray(row.project_task_images) ? row.project_task_images.length > 0 : Boolean(row.project_task_images)})) as ProjectTask[],
     updates: (updatesResult.data ?? []) as ProjectUpdate[],
     members,
     teamMembers: (teamResult.data ?? []) as ProjectTeamMember[],

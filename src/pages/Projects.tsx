@@ -1,3 +1,4 @@
+import { TaskImage, taskImage } from '../components/projects/TaskImage'
 import { projectSurfaceName, projectTone } from '../components/projects/projectPresentation'
 import { navigateWithTransition } from '../components/projects/navigateWithTransition'
 import { useDesktopWorkspace } from '../hooks/useDesktopWorkspace'
@@ -57,6 +58,7 @@ import {
   type ProjectTask,
 } from '../lib/queries/projects'
 import './ProjectsChecklist.css'
+import { useProjectToolBoard } from '../components/projects/useProjectToolBoard'
 import ProjectToolsBoard from '../components/projects/ProjectToolsBoard'
 import ProjectExplorer from '../components/projects/ProjectExplorer'
 import ProjectInlineWorkspace from '../components/projects/ProjectInlineWorkspace'
@@ -436,6 +438,7 @@ function ProjectTaskRow({
           {task.is_completed ? <CheckCircle2 size={17} aria-hidden="true" /> : <Circle size={17} aria-hidden="true" />}
         </button>
         <div className="checklist-task-content">
+          {task.hasImage && <TaskImage id={task.id} />}
           {embedded && canCompleteWork ? <button type="button" className="checklist-task-title checklist-inline-edit focus-ring" data-completed={task.is_completed || undefined} aria-label={`Edit task name: ${task.title}`} onClick={() => { setEditTitle(task.title); setEditing(true) }}>{task.title}</button> : <span className="checklist-task-title" data-completed={task.is_completed || undefined}>{task.title}</span>}
           <button type="button" className="checklist-note focus-ring" onClick={() => setWriting(value => !value)} aria-expanded={writing}>
             Add note
@@ -915,20 +918,68 @@ function ProjectTeam({
 
 function AddWorkspaceTask({ projectId }: { projectId: string }) {
   const [title, setTitle] = useState('')
+  const [image, setImage] = useState('')
+  const [reading, setReading] = useState(false)
   const client = useQueryClient()
   const { toast } = useToast()
   const mutation = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc('add_project_task', { p_project_id: projectId, p_title: title.trim() })
+      const { error } = await supabase.rpc(image ? 'add_project_task_with_image' : 'add_project_task', { p_project_id: projectId, p_title: title.trim(), ...(image ? {p_image:image} : {}) })
       if (error) throw new Error(error.message)
     },
-    onSuccess: () => { setTitle(''); void client.invalidateQueries({ queryKey: projectKeys.all }); refreshTaskSurfaces(client) },
+    onSuccess: () => { setTitle(''); setImage(''); void client.invalidateQueries({ queryKey: projectKeys.all }); refreshTaskSurfaces(client) },
     onError: (error: Error) => toast(error.message, 'error'),
   })
-  return <form className="pt-add-form" onSubmit={e => { e.preventDefault(); if (title.trim() && !mutation.isPending) mutation.mutate() }}>
-    <Input label="New task" value={title} maxLength={160} onChange={e => setTitle(e.target.value)} />
-    <Button type="submit" disabled={!title.trim()} loading={mutation.isPending}>Add</Button>
+  const busy = reading || mutation.isPending
+  async function attach(files: FileList) {
+    if (busy || !files.length) return
+    if (files.length > 1 || image) { toast('Attach one image per task.', 'error'); return }
+    setReading(true)
+    try { setImage(await taskImage(files[0]!)) }
+    catch (error) { toast(error instanceof Error ? error.message : 'Could not read image.', 'error') }
+    finally { setReading(false) }
+  }
+  return <form className="space-y-2 py-2" onDragOver={e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }}
+    onDrop={e => { if (e.dataTransfer.files.length) { e.preventDefault(); void attach(e.dataTransfer.files) } }}
+    onPaste={e => { if (e.clipboardData.files.length) { e.preventDefault(); void attach(e.clipboardData.files) } }}
+    onSubmit={e => { e.preventDefault(); if (title.trim() && !busy) mutation.mutate() }}>
+    <Textarea label="New task" rows={3} value={title} disabled={mutation.isPending} placeholder="Type a task or drop a screenshot…" onChange={e => setTitle(e.target.value)} />
+    <div className="flex items-center gap-3">
+      {image ? <><img className="h-16 w-24 object-contain" src={image} alt="Attached screenshot"/><button type="button" disabled={busy} onClick={() => setImage('')}>Remove image</button></> :
+      <label className="cursor-pointer text-sm focus-within:underline">{reading ? 'Reading…' : '+ Image'}<input className="sr-only" type="file" disabled={busy} accept="image/png,image/jpeg,image/webp" onChange={e => { if (e.target.files) void attach(e.target.files); e.target.value = '' }} /></label>}
+      <Button className="ml-auto" type="submit" disabled={!title.trim() || busy} loading={mutation.isPending}>Add</Button>
+    </div>
   </form>
+}
+
+export function ProjectTasksPane() {
+  const { user } = useAuth()
+  const [selected, select] = useState('')
+  const projects = useQuery({ queryKey: projectKeys.list(), queryFn: fetchProjects })
+  const list = projects.data ?? []
+  const id = list.find(p => p.id === selected)?.id ?? list.find(p => p.status === 'active')?.id ?? list[0]?.id
+  const detail = useQuery({
+    queryKey: projectKeys.detail(id ?? ''),
+    queryFn: () => fetchProjectDetail(id!),
+    enabled: Boolean(id),
+  })
+  if (projects.isLoading) return <p>Loading projects…</p>
+  if (projects.isError) return <button onClick={() => void projects.refetch()}>Retry loading projects</button>
+  if (!id) return <Link to="/projects">Open Projects ↗</Link>
+  const data = detail.data
+  const member = data?.members.some(m => m.member_id === (user?.id ?? data.currentMemberId))
+  return <div className="h-full overflow-y-auto space-y-4">
+    <div className="project-section-filters" role="group" aria-label="Filter tasks by project">
+      {list.map(p => <button type="button" className="focus-ring" key={p.id} aria-pressed={id === p.id} onClick={() => select(p.id)}>{p.title}</button>)}
+    </div>
+    {detail.isError ? <button onClick={() => void detail.refetch()}>Retry loading tasks</button> : !data ? <p>Loading tasks…</p> :
+      <section key={id} className="space-y-3">
+        <Link className="font-semibold text-gold focus-ring" to={projectDetailPath(id)}>{data.project.title} ↗</Link>
+        {member && <AddWorkspaceTask projectId={id} />}
+        {!data.tasks.length && <p>No tasks yet.</p>}
+        {data.tasks.map(task => <ProjectTaskRow key={task.id} projectId={id} task={task} canCompleteWork={Boolean(member)} embedded />)}
+      </section>}
+  </div>
 }
 
 function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () => void }) {
@@ -950,12 +1001,12 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
   }, [toolsDirty])
   const [addingObjective, setAddingObjective] = useState(false)
   const [editingProject, setEditingProject] = useState(false)
-  const [deckTab, setDeckTab] = useState<'cards' | 'visual' | 'stats'>(() => {
+  const [deckTab, setDeckTab] = useState<'list' | 'cards' | 'visual' | 'stats'>(() => {
     if (import.meta.env.DEV) {
       const tab = new URLSearchParams(window.location.search).get('previewTab')
       if (tab === 'visual' || tab === 'stats' || tab === 'cards') return tab
     }
-    return 'cards'
+    return 'list'
   })
   const [moreOpen, setMoreOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -975,6 +1026,12 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
     queryKey: projectKeys.detail(projectId),
     queryFn: () => fetchProjectDetail(projectId),
   })
+  const actor = user?.id ?? query.data?.currentMemberId
+  const editable = Boolean(actor && query.data && query.data.project.status !== 'archived' && (
+    actor === query.data.project.owner_id || query.data.members.some(m => m.member_id === actor) ||
+    query.data.teamMembers.some(m => m.id === actor && (m.role === 'admin' || m.role === 'owner'))
+  ))
+  const boardState = useProjectToolBoard(projectId, editable, onToolsDirty)
   const orderedObjectives = query.data?.objectives ?? []
   const reorderMutation = useMutation({
     mutationFn: reorderProjectObjectives,
@@ -1139,38 +1196,41 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
         }
       />
 
+      <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="project-deck-tabs" role="tablist" aria-label="Project views">
-        {([['cards', 'Project'], ['visual', 'Visual'], ['stats', 'Stats']] as const).map(([id, label]) => (
+        {([['list', 'List view'], ['cards', 'Cards'], ['visual', 'Visual view'], ['stats', 'Stats']] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" className="focus-ring" aria-selected={deckTab === id} onClick={() => setDeckTab(id)}>{label}</button>
         ))}
       </div>
 
+      {editable && <Button size="sm" iconLeft={<Plus size={16} />} data-context-add="Add a tool" aria-expanded={deckTab === 'visual' && boardState.bank}
+        onClick={() => { boardState.setBank(deckTab !== 'visual' || !boardState.bank); setDeckTab('visual') }}>Add a tool</Button>}
+      </div>
       {deckTab === 'visual' && (
         <ProjectToolsBoard
           key={project.id}
-          projectId={project.id}
           canEdit={project.status !== 'archived' && (canCompleteWork || canManageMembers)}
           objectives={objectives}
-          onDirtyChange={onToolsDirty}
-          renderTasks={objectiveId => <>
-            {tasks.filter(task => !objectiveId || task.project_objective_id === objectiveId).map(task => <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} embedded />)}
+          boardState={boardState}
+          renderTasks={(objectiveId, taskId?: string) => <>
+            {tasks.filter(task => taskId ? task.id === taskId : !objectiveId || task.project_objective_id === objectiveId).map(task => <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} embedded />)}
             {objectiveId ? <AddSubtaskForm projectId={project.id} objectiveId={objectiveId} /> : <AddWorkspaceTask projectId={project.id} />}
           </>}
         />
       )}
 
-      {deckTab === 'cards' && <ProjectInlineWorkspace
+      {deckTab === 'list' && <ProjectInlineWorkspace
         projectId={project.id} teamId={project.team_id} userId={currentMemberId} summary={project.objective}
         canEdit={project.status !== 'archived' && (canCompleteWork || canManageMembers)} objectives={objectives}
         taskCount={tasks.length} completedTasks={tasks.filter(task => task.is_completed).length}
-        onDirtyChange={onToolsDirty} onEditProject={() => setEditingProject(true)}
+        state={boardState} onEditProject={() => setEditingProject(true)}
         renderTasks={filter => <>
           {tasks.filter(task => filter === 'all' || (filter === 'done' ? task.is_completed : !task.is_completed)).map(task => <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} embedded />)}
           {project.status !== 'archived' && (canCompleteWork || canManageMembers) && <AddWorkspaceTask projectId={project.id} />}
         </>}
       />}
 
-      {deckTab === 'stats' && (
+      {(deckTab === 'stats' || deckTab === 'cards') && (
         <ProjectExplorer
           projectId={project.id}
           teamId={project.team_id}
@@ -1181,17 +1241,22 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
           objectives={objectives}
           tasks={tasks}
           stats={{ objectivesDone: completedObjectives, objectivesTotal: objectives.length }}
-          onDirtyChange={onToolsDirty}
+          boardState={boardState}
           previewSelect={import.meta.env.DEV ? new URLSearchParams(window.location.search).get('previewSelect') : null}
-          mode="stats"
-          renderTasks={objectiveId => <>
-            {tasks.filter(task => !objectiveId || task.project_objective_id === objectiveId).map(task => <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} embedded />)}
+          onShowCards={() => { if (deckTab === 'stats') setDeckTab('cards') }}
+          onShowObjectives={() => {
+            const checklist = document.getElementById(`project-objectives-${project.id}`) as HTMLDetailsElement | null
+            if (checklist) { checklist.open = true; checklist.scrollIntoView({ block: 'start' }); checklist.querySelector('summary')?.focus() }
+          }}
+          mode={deckTab === 'stats' ? 'stats' : 'cards'}
+          renderTasks={(objectiveId, taskId?: string) => <>
+            {tasks.filter(task => taskId ? task.id === taskId : !objectiveId || task.project_objective_id === objectiveId).map(task => <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} embedded />)}
             {objectiveId ? <AddSubtaskForm projectId={project.id} objectiveId={objectiveId} /> : <AddWorkspaceTask projectId={project.id} />}
           </>}
         />
       )}
 
-      <details open={new URLSearchParams(window.location.search).has('task')} className="rounded-xl border border-border p-4">
+      <details id={`project-objectives-${project.id}`} open={new URLSearchParams(window.location.search).has('task')} className="rounded-xl border border-border p-4">
         <summary className="cursor-pointer text-section">Objectives, team &amp; progress</summary>
         <div className="mt-4 space-y-4">
       <ProjectTeam
@@ -1312,6 +1377,35 @@ export default function Projects() {
   return <ProjectsGallery />
 }
 
+function ProjectCounts({ projects }: { projects: Project[] }) {
+  const [params] = useSearchParams()
+  const [expanded, setExpanded] = useState(false)
+  const ids = projects.map(p => p.id)
+  const meta = useQuery({ queryKey: projectKeys.cardMeta(ids), queryFn: () => fetchProjectCardMeta(ids), enabled: !!ids.length })
+  if (!projects.length) return null
+  const totals = Object.values(meta.data ?? {})
+  return <div>
+    <div className="project-stats-strip" aria-label="Project overview stats">
+      {PROJECT_LIST_FILTERS.map(({id, label}) => {
+        const next = new URLSearchParams(params)
+        next.set('filter', id)
+        return <Link key={id} className="project-stat-chip focus-ring" to={projectsListPath(next)}>
+          <strong>{projects.filter(p => matchesProjectFilter(p.status, id)).length}</strong>{id === 'all' ? 'Projects' : label}
+        </Link>
+      })}
+      <button type="button" className="project-stat-chip focus-ring" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        <strong>{meta.data ? totals.reduce((n,m) => n + m.completedCount, 0) + '/' + totals.reduce((n,m) => n + m.objectiveCount, 0) : '—'}</strong> Objectives
+      </button>
+    </div>
+    {expanded && <div className="divide-y divide-border mt-2">
+      {meta.isError && <button onClick={() => void meta.refetch()}>Retry loading progress</button>}
+      {projects.map(p => <Link key={p.id} className="flex justify-between gap-3 p-3 hover:bg-surface-alt focus-ring" to={projectDetailPath(p.id, params, {task:null})}>
+        {p.title}<span>{meta.data?.[p.id]?.completedCount ?? '—'} / {meta.data?.[p.id]?.objectiveCount ?? '—'} ↗</span>
+      </Link>)}
+    </div>}
+  </div>
+}
+
 function ProjectWorkspace({ projectId }: { projectId: string }) {
   const desktop = useDesktopWorkspace()
   const navigate = useNavigate()
@@ -1328,6 +1422,7 @@ function ProjectWorkspace({ projectId }: { projectId: string }) {
 
   if (desktop) return <div className="workbench-project-workspace">
     <ProjectGalleryTools onBack={goBack}>
+      <ProjectCounts projects={projectsQuery.data ?? []} />
       <nav className="workbench-project-switcher" aria-label="Switch projects">
         <p>Your projects</p>
         {projectsQuery.isPending && <span role="status">Loading projects…</span>}
@@ -1361,6 +1456,7 @@ function ProjectWorkspace({ projectId }: { projectId: string }) {
           Projects
         </Link>
       </nav>
+      <ProjectCounts projects={projectsQuery.data ?? []} />
       <ProjectDetail key={projectId} projectId={projectId} onBack={goBack} />
     </div>
   )
@@ -1372,7 +1468,13 @@ function ProjectsGallery() {
   const desktop = useDesktopWorkspace()
   const [searchParams] = useSearchParams()
   const [creating, setCreating] = useState(false)
-  const [filter, setFilter] = useState<ProjectListFilter>('all')
+  const [, setParams] = useSearchParams()
+  const filter = PROJECT_LIST_FILTERS.find(item => item.id === searchParams.get('filter'))?.id ?? 'all'
+  function setFilter(value: ProjectListFilter) {
+    const next = new URLSearchParams(searchParams)
+    next.set('filter', value)
+    setParams(next, { replace: true })
+  }
   const previewView = import.meta.env.DEV ? searchParams.get('previewView') : null
   const [savedView, setView] = useState<ProjectViewSize>(() => {
     if (previewView === 's' || previewView === 'm' || previewView === 'l' || previewView === 'list') return previewView
@@ -1397,23 +1499,13 @@ function ProjectsGallery() {
     enabled: ids.length > 0,
   })
   const visible = projects.filter((project) => matchesProjectFilter(project.status, filter))
-  const activeCount = projects.filter((project) => matchesProjectFilter(project.status, 'active')).length
-  const completedCount = projects.filter((project) => project.status === 'completed').length
-  const objectiveTotal = Object.values(metaQuery.data ?? {}).reduce((sum, meta) => sum + (meta.objectiveCount ?? 0), 0)
-  const objectiveDone = Object.values(metaQuery.data ?? {}).reduce((sum, meta) => sum + (meta.completedCount ?? 0), 0)
-
   function openCreateForm() {
     setCreating(true)
     window.setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   }
 
   const controls = <>
-          <div className="project-stats-strip" aria-label="Project overview stats">
-            <span className="project-stat-chip"><strong>{projects.length}</strong> projects</span>
-            <span className="project-stat-chip"><strong>{activeCount}</strong> active</span>
-            <span className="project-stat-chip"><strong>{completedCount}</strong> completed</span>
-            <span className="project-stat-chip"><strong>{objectiveDone}/{objectiveTotal}</strong> objectives</span>
-          </div>
+          <ProjectCounts projects={projects} />
           <div className="project-grid-toolbar">
             <div className="project-filter" role="group" aria-label="Filter projects">
               {PROJECT_LIST_FILTERS.map((item) => (
@@ -1453,7 +1545,7 @@ function ProjectsGallery() {
         icon={FolderKanban}
         title="Projects"
         actions={
-          <Button size="lg" iconLeft={<Plus size={16} />} onClick={openCreateForm}>
+          <Button size="lg" iconLeft={<Plus size={16} />} data-context-add="New project" onClick={openCreateForm}>
             New project
           </Button>
         }
@@ -1472,7 +1564,7 @@ function ProjectsGallery() {
           icon={FolderKanban}
           title="No projects yet"
           description="Create one outcome, then add its next concrete task."
-          action={<Button size="sm" onClick={openCreateForm} iconLeft={<Plus size={14} />}>Create project</Button>}
+          action={<Button size="sm" data-context-add="New project" onClick={openCreateForm} iconLeft={<Plus size={14} />}>Create project</Button>}
         />
       ) : (
         <div className="space-y-4">
@@ -1496,7 +1588,7 @@ function ProjectsGallery() {
                 }
                 return <ProjectCard key={project.id} project={card} href={projectDetailPath(project.id, searchParams)} layout={view === 'list' ? 'row' : 'tile'} previewHover={import.meta.env.DEV && searchParams.get('previewHover') === project.id} />
               })}
-              {!desktop && <NewProjectTile onClick={openCreateForm} />}
+              {!desktop && <NewProjectTile data-context-add="New project" onClick={openCreateForm} />}
             </div>
           )}
         </div>

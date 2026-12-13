@@ -42,10 +42,9 @@ function BoardGrid({children}: {children:ReactNode}) {
   const {setNodeRef,isOver}=useDroppable({id:'project-tool-drop'})
   return <div ref={setNodeRef} className={`pt-grid ${isOver?'pt-drop-active':''}`}>{children}</div>
 }
-export default function ProjectToolsBoard({projectId,canEdit,objectives,renderTasks,onDirtyChange}: {
-  projectId:string;canEdit:boolean;objectives:{id:string;title:string}[];renderTasks:(objectiveId:string|null)=>ReactNode;onDirtyChange:(dirty:boolean)=>void
+export default function ProjectToolsBoard({boardState,canEdit,objectives,renderTasks}: {
+  boardState:ReturnType<typeof useProjectToolBoard>;canEdit:boolean;objectives:{id:string;title:string}[];renderTasks:(objectiveId:string|null)=>ReactNode
 }) {
-  const boardState = useProjectToolBoard(projectId, canEdit, onDirtyChange)
   const { query, board, dirty, saving, saved, error, change, changeTool, add, drop, save, reload, downloadDraft, bank, setBank, search, setSearch, sensors, disabled, stale } = boardState
   const [dragTitle,setDragTitle]=useState<string|null>(null)
   function handleDrop(event: DragEndEvent) { setDragTitle(null); drop(event) }
@@ -53,7 +52,7 @@ export default function ProjectToolsBoard({projectId,canEdit,objectives,renderTa
   if(!board)return <section className="widget-card p-5"><h2 className="text-subtitle">Workspace · Beta</h2><p role="alert">{query.error?.message??'Could not load project tools.'}</p><Button variant="secondary" onClick={()=>void query.refetch()}>Retry</Button></section>
   const filtered=TOOL_CATALOG.filter(t=>`${t.title} ${t.keywords}`.toLowerCase().includes(search.toLowerCase()))
   return <section className="project-tools" aria-label="Project workspace beta">
-    <header className="pt-toolbar"><div className="pt-inline"><h2 className="text-subtitle">Workspace</h2><span className="pt-beta">Beta</span></div><div className="pt-inline"><span role="status">{saving?'Saving…':dirty?'Unsaved changes':saved?'Saved':''}</span>{canEdit&&<><Button variant="secondary" disabled={saving} aria-expanded={bank} iconLeft={<Plus size={16}/>} onClick={()=>setBank(!bank)}>Add tools</Button><Button disabled={!dirty||saving} loading={saving} onClick={()=>void save()}>Save workspace</Button>{dirty&&<Button variant="ghost" disabled={saving} onClick={()=>void reload()}>Discard changes</Button>}</>}</div></header>
+    <header className="pt-toolbar"><div className="pt-inline"><h2 className="text-subtitle">Workspace</h2><span className="pt-beta">Beta</span></div><div className="pt-inline"><span role="status">{saving?'Saving…':dirty?'Unsaved changes':saved?'Saved':''}</span>{canEdit&&<><Button disabled={!dirty||saving} loading={saving} onClick={()=>void save()}>Save workspace</Button>{dirty&&<Button variant="ghost" disabled={saving} onClick={()=>void reload()}>Discard changes</Button>}</>}</div></header>
     {!canEdit&&<p className="text-caption text-text-muted">Project members can edit this workspace.</p>}
     {(error||query.error)&&<div className="pt-error" role="alert"><p>{error||query.error?.message}</p><div className="pt-inline">{dirty&&<Button variant="secondary" onClick={()=>void save()} disabled={saving}>Retry save</Button>}{dirty&&<Button variant="secondary" onClick={downloadDraft}>Download draft</Button>}<Button variant="secondary" onClick={()=>void reload()} disabled={saving}>Load latest</Button></div></div>}
     {stale&&<p role="status" className="pt-error">A newer version is available. Your draft is kept here; saving will check for a conflict.</p>}

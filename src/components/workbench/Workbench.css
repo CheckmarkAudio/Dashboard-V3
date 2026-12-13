@@ -201,3 +201,10 @@
  .workbench-navigation nav a {font-size:10px;padding:5px 4px;gap:3px}
  .workbench-detail-canvas,.workbench-project-canvas {padding:8px}
 }
+
+:root:root:root .workbench-shell .workspace-content > .workbench-route:has(.workbench-gallery,.workbench-project-workspace,.portal-task-page) {background:transparent;padding:0;border:0;box-shadow:none}
+.workbench-route:has(.workbench-project-workspace,.workbench-gallery) {height:100%;min-height:0}
+.workbench-shell .portal-task-page > div:first-child {background:var(--color-surface);border-radius:8px;padding:12px 18px}
+.workbench-shell .task-pane-layout > aside {height:fit-content}
+.workbench-banner .workspace-top-shortcut {height:30px;min-width:32px;padding:4px 8px;background:#355c62;border-color:#ffffff44;white-space:nowrap}
+.workbench-project-tools .project-stat-chip:hover {text-decoration:underline}

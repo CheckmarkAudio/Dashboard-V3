@@ -1,3 +1,4 @@
+import '../WorkspaceShortcuts.css'
 // MessagesBell — top-bar Direct Messages dropdown.
 //
 // Sits just left of the NotificationsBell and mirrors its interaction
@@ -14,7 +15,7 @@ import MemberAvatar from '../members/MemberAvatar'
 import { dmKeys, dmThreadLabel, type DmThread } from '../../lib/queries/dms'
 import { useDmThreads, useDmUnreadCount } from './useDmThreads'
 import { useDmDock } from './DmDockContext'
-import NewMessageDialog from './NewMessageDialog'
+import QuickMessageDialog from './QuickMessageDialog'
 
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'
 
@@ -119,6 +120,8 @@ export default function MessagesBell() {
         )}
       </button>
 
+      <button type="button" aria-label="Compose message" title="New message" onClick={() => { setOpen(false); setShowNew(true) }} className="workspace-compose-shortcut focus-ring"><Plus size={16} /></button>
+
       {open && createPortal(
         <>
         <div className="app-phone-scrim" role="presentation" onClick={() => setOpen(false)} />
@@ -143,12 +146,11 @@ export default function MessagesBell() {
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.05]">
             <div>
               <p className="text-[13px] font-bold text-text">Messages</p>
-              <p className="text-[11px] text-text-light">Direct chats with teammates</p>
             </div>
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => { setShowNew(true); setOpen(false) }}
+                onClick={() => { setOpen(false); setShowNew(true) }}
                 aria-label="New message"
                 title="New message"
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-gold hover:bg-gold/10 transition-colors focus-ring"
@@ -174,7 +176,7 @@ export default function MessagesBell() {
                 <p className="text-[12px]">No conversations yet.</p>
                 <button
                   type="button"
-                  onClick={() => { setShowNew(true); setOpen(false) }}
+                  onClick={() => { setOpen(false); setShowNew(true) }}
                   className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold text-black text-[12px] font-bold hover:bg-gold-muted transition-colors focus-ring"
                 >
                   <Plus size={12} strokeWidth={2.5} aria-hidden="true" />
@@ -195,7 +197,7 @@ export default function MessagesBell() {
       )}
 
       {showNew && (
-        <NewMessageDialog onClose={() => setShowNew(false)} onCreated={onCreated} />
+        <QuickMessageDialog onClose={() => setShowNew(false)} onSent={onCreated} />
       )}
     </>
   )

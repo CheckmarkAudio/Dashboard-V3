@@ -1,3 +1,5 @@
+import QuickKeys from './QuickKeys'
+import MediaShortcut from './media/MediaShortcut'
 import { useDesktopWorkspace } from '../hooks/useDesktopWorkspace'
 import WorkbenchHeader from './workbench/WorkbenchHeader'
 import './workbench/Workbench.css'
@@ -361,6 +363,7 @@ export default function Layout() {
             {/* Communication shortcuts stay together beside the account control. */}
             <SamplePreviewBadge />
             <AppearanceLink />
+            <QuickKeys/><MediaShortcut />
             <MessagesBell />
             <NotificationsBell />
 
@@ -425,11 +428,13 @@ export default function Layout() {
       {/* Routed pages retain their existing state, permissions, and actions. */}
       <main ref={mainRef} id="main-content" className="workspace-main flex-1 flex flex-col min-w-0" tabIndex={-1}>
         <div className="workspace-content flex-1 p-4 lg:p-7">
+          <div className={desktop ? "workbench-route" : "workspace-page-surface"}>
           <ErrorBoundary key={location.pathname} label="This page">
             <Suspense fallback={<RouteLoadingFallback />}>
               <Outlet />
             </Suspense>
           </ErrorBoundary>
+          </div>
         </div>
       </main>
       {!desktop && <AppNavigation openMenu={() => setSidebarOpen(true)} />}

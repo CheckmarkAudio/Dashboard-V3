@@ -1,3 +1,4 @@
+import { useWorkspaceContextMenu, copyText } from '../components/WorkspaceContextMenu'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -759,8 +760,8 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
         <div><h1>{messagesOnly ? 'Messages' : 'Forum'}</h1>
           </div>
         <div className="studio-page-actions">
-          {isAdmin && !messagesOnly && <button type="button" onClick={() => setShowCreateChannel(true)} className="studio-secondary focus-ring"><Hash size={15} /> New channel</button>}
-          <button type="button" onClick={() => setShowNewMessage(true)} className="studio-primary focus-ring"><Plus size={16} /> New message</button>
+          {isAdmin && !messagesOnly && <button type="button" data-context-add="New channel" onClick={() => setShowCreateChannel(true)} className="studio-secondary focus-ring"><Hash size={15} /> New channel</button>}
+          <button type="button" data-context-add="New message" onClick={() => setShowNewMessage(true)} className="studio-primary focus-ring"><Plus size={16} /> New message</button>
         </div>
       </header>
       <div className="forum-filter-bar" hidden={messagesOnly}>            <div className="studio-filter-tabs" aria-label="Conversation filters">
@@ -839,7 +840,7 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
               {isAdmin && (
                 <button
                   type="button"
-                  onClick={() => setShowCreateChannel(true)}
+                  data-context-add="New channel" onClick={() => setShowCreateChannel(true)}
                   aria-label="Create a new channel"
                   title="Create a new channel"
                   className="inline-flex items-center justify-center w-5 h-5 rounded-md text-text-light hover:text-gold hover:bg-gold/10 transition-colors focus-ring"
@@ -934,7 +935,7 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
               </div>
               <button
                 type="button"
-                onClick={() => setShowNewMessage(true)}
+                data-context-add="New message" onClick={() => setShowNewMessage(true)}
                 aria-label="New direct message"
                 title="New direct message"
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-gold hover:bg-gold/10 transition-colors focus-ring"
@@ -952,7 +953,7 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
 
                   <button
                     type="button"
-                    onClick={() => setShowNewMessage(true)}
+                    data-context-add="New message" onClick={() => setShowNewMessage(true)}
                     className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-gold px-2.5 py-1.5 text-[11px] font-bold text-black hover:bg-gold-muted transition-colors focus-ring"
                   >
                     <Plus size={11} strokeWidth={2.5} aria-hidden="true" />
@@ -1241,6 +1242,7 @@ function ChatBubble({
   // preferences when we have the row; falls back to a deterministic
   // hash of the sender_id otherwise so anonymous reads still get a
   // stable color.
+  const openContextMenu = useWorkspaceContextMenu()
   const overrideColor = (member?.preferences as Record<string, unknown> | null | undefined)?.chat_color
   // Owner = Checkmark — always rendered in brand gold so their
   // messages read as the studio voice sitewide (2026-05-17).
@@ -1328,6 +1330,13 @@ function ChatBubble({
   return (
     <div
       id={`message-${message.id}`}
+      tabIndex={0}
+      onContextMenu={event => openContextMenu(event, [
+        { label: 'Copy message', run: () => copyText(message.content) },
+        ...(canReact ? QUICK_REACTIONS.map(emoji => ({ label: `React ${emoji}`, run: () => onReact(message, emoji, reactionSummaries.some(reaction => reaction.emoji === emoji && reaction.mine)) })) : []),
+        ...(canEdit && !message._optimistic ? [{ label: 'Edit message', run: () => { setDraft(message.content); setEditing(true) } }] : []),
+        ...(canDelete && !message._optimistic ? [{ label: 'Delete message…', danger: true, run: () => { setMenuOpen(false); setConfirmDelete(true) } }] : []),
+      ])}
       className={`forum-message ${isMe ? 'forum-message-own' : ''} group/msg flex items-end gap-2 ${isMe ? 'flex-row-reverse' : 'flex-row'} ${
         isSending ? 'opacity-70' : ''
       }`}

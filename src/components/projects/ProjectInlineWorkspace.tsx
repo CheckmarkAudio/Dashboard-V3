@@ -21,11 +21,10 @@ function Section({id,title,disabled,first,last,move,children}: {id:ProjectSectio
   {children}
  </section>
 }
-export default function ProjectInlineWorkspace({projectId,teamId,userId,summary,canEdit,objectives,taskCount,completedTasks,renderTasks,onDirtyChange,onEditProject}: {
+export default function ProjectInlineWorkspace({projectId,teamId,userId,summary,canEdit,objectives,taskCount,completedTasks,renderTasks,state,onEditProject}: {
  projectId:string;teamId:string;userId?:string|null;summary?:string|null;canEdit:boolean;objectives:{id:string;title:string}[];taskCount:number;completedTasks:number;
- renderTasks:(filter:'all'|'open'|'done')=>ReactNode;onDirtyChange:(dirty:boolean)=>void;onEditProject:()=>void
+ renderTasks:(filter:'all'|'open'|'done')=>ReactNode;state:ReturnType<typeof useProjectToolBoard>;onEditProject:()=>void
 }) {
- const state=useProjectToolBoard(projectId,canEdit,onDirtyChange)
  const {board,query,disabled,dirty,saving,saved,error,stale}=state
  const [filter,setFilter]=useState<'all'|'open'|'done'>('all')
  const [dragging,setDragging]=useState<ProjectSectionId|null>(null)

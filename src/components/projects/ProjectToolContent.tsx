@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Button, Input, Textarea } from '../ui'
 import { convertMeasurement, type Measurement, type ProjectTool, type Stroke } from '../../domain/projectTools/model'
+import './ProjectToolsBoard.css'
 
 export function MeasurementValues({ entry }: { entry: Measurement }) {
   return <div className="pt-measure-values" aria-label={`Measurements in ${entry.unit === 'in' ? 'inches' : 'centimeters'}`}>
