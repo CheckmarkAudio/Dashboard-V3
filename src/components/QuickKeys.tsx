@@ -10,7 +10,7 @@ const actions = [
   ['Projects', '/projects'], ['Tasks', '/daily'], ['Calendar', '/calendar'],
   ['Forum', '/content'], ['Messages', '/messages'], ['Media', '/add-media'],
   ['Add media', '.workspace-top-shortcut'], ['Add on this page', 'button[data-context-add]'],
-  ['Compose message', '.workbench-quick-send input, .workspace-compose-shortcut'],
+  ['Compose message', '.workbench-quick-send textarea, .workspace-compose-shortcut'],
 ] as const
 type Bindings = Record<string, string>
 export default function QuickKeys() {
@@ -44,7 +44,7 @@ export default function QuickKeys() {
       }
       const control = Array.from(document.querySelectorAll<HTMLElement>(target)).find(el => el.getClientRects().length && !el.matches(':disabled'))
       if (!control) toast('This action is unavailable here.', 'error')
-      else if (control instanceof HTMLInputElement) control.focus()
+      else if (control instanceof HTMLTextAreaElement) control.focus()
       else control.click()
     }
     window.addEventListener('keydown', handle)

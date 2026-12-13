@@ -2,7 +2,7 @@ import QuickKeys from '../QuickKeys'
 import MediaShortcut from '../media/MediaShortcut'
 import type { ComponentType } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { Calendar, CheckSquare, FolderKanban, Menu, MessageSquare, MessagesSquare, type LucideProps } from 'lucide-react'
+import { Images, Calendar, CheckSquare, FolderKanban, Menu, MessageSquare, MessagesSquare, type LucideProps } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import WorkspaceJump from '../WorkspaceJump'
 import QuickSend from '../messages/QuickSend'
@@ -18,6 +18,7 @@ const tabs = [
   { to: '/daily', label: 'My tasks', Icon: CheckSquare },
   { to: '/calendar', label: 'Calendar', Icon: Calendar },
   { to: '/content', label: 'Forum', Icon: MessageSquare },
+  { to: '/add-media', label: 'Media', Icon: Images },
   { to: '/messages', label: 'Messages', Icon: MessagesSquare },
 ]
 export default function WorkbenchHeader({ openMenu, links }: {
