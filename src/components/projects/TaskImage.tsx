@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { MoveDiagonal2, X } from 'lucide-react'
+import { MoveDiagonal2 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import './TaskImage.css'
 import { useQuery } from '@tanstack/react-query'
@@ -140,8 +140,9 @@ function Preview({ id, storageKey }: { id: string; storageKey: string }) {
         </div>
         {createPortal(<dialog className="task-photo-viewer" ref={viewer} aria-label="Task image"
           onClick={e => { if (e.target === e.currentTarget) viewer.current?.close() }}>
-          <img alt="Enlarged task attachment" src={query.data} />
-          <button type="button" aria-label="Close image" onClick={() => viewer.current?.close()}><X size={20} /></button>
+          <button type="button" aria-label="Close image" onClick={() => viewer.current?.close()}>
+            <img alt="Enlarged task attachment" src={query.data} />
+          </button>
         </dialog>, document.body)}
       </div>}
   </div>

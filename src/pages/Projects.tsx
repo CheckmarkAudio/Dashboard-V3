@@ -480,6 +480,20 @@ function ProjectTaskRow({
             label={`Progress on “${task.title}”`}
             rows={3}
             placeholder="Progress note" disabled={noteMutation.isPending}
+            onKeyDown={event => {
+              if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return
+              event.preventDefault()
+              const field = event.currentTarget
+              const start = field.selectionStart
+              const before = field.value.slice(0,start)
+              const after = field.value.slice(field.selectionEnd)
+              const line = before.slice(before.lastIndexOf('\n') + 1)
+              const prefix = line.trim() === '•' && !after.split('\n')[0]?.trim()
+                ? before.slice(0,before.length-line.length)
+                : before + (line.trim() ? '\n• ' : '• ')
+              setNote(prefix + after)
+              requestAnimationFrame(() => field.setSelectionRange(prefix.length,prefix.length))
+            }}
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
@@ -958,7 +972,13 @@ function AddWorkspaceTask({ projectId }: { projectId: string }) {
     onDrop={e => { if (e.dataTransfer.files.length) { e.preventDefault(); void attach(e.dataTransfer.files) } }}
     onPaste={e => { if (e.clipboardData.files.length) { e.preventDefault(); void attach(e.clipboardData.files) } }}
     onSubmit={e => { e.preventDefault(); if (title.trim() && !busy) mutation.mutate() }}>
-    <Textarea label="New task" rows={3} value={title} disabled={mutation.isPending} placeholder="Type a task or drop a screenshot…" onChange={e => setTitle(e.target.value)} />
+    <Textarea label="New task" rows={3} value={title} disabled={mutation.isPending} placeholder="Type a task or drop a screenshot…"
+      onKeyDown={event => {
+        if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return
+        event.preventDefault()
+        if (!busy && !event.repeat && title.trim()) event.currentTarget.form?.requestSubmit()
+      }}
+      onChange={e => setTitle(e.target.value)} />
     <div className="flex items-center gap-3">
       {image ? <><img className="h-16 w-24 object-contain" src={image} alt="Attached screenshot"/><button type="button" disabled={busy} onClick={() => setImage('')}>Remove image</button></> :
       <label className="cursor-pointer text-sm focus-within:underline">{reading ? 'Reading…' : '+ Image'}<input className="sr-only" type="file" disabled={busy} accept="image/png,image/jpeg,image/webp" onChange={e => { if (e.target.files) void attach(e.target.files); e.target.value = '' }} /></label>}
@@ -1421,9 +1441,16 @@ function ProjectCounts({ projects }: { projects: Project[] }) {
     </div>
     {expanded && <div className="divide-y divide-border mt-2">
       {meta.isError && <button onClick={() => void meta.refetch()}>Retry loading progress</button>}
-      {projects.map(p => <Link key={p.id} className="flex justify-between gap-3 p-3 hover:bg-surface-alt focus-ring" to={projectDetailPath(p.id, params, {task:null})}>
-        {p.title}<span>{meta.data?.[p.id]?.completedCount ?? '—'} / {meta.data?.[p.id]?.objectiveCount ?? '—'} ↗</span>
-      </Link>)}
+      {projects.map(p => {
+        const counts = meta.data?.[p.id]
+        const total = counts?.objectiveCount ?? 0
+        const done = counts?.completedCount ?? 0
+        return <Link key={p.id} className="objective-progress-link focus-ring" to={projectDetailPath(p.id, params, {task:null})}>
+          <span>{p.title}</span>
+          <strong>{counts ? `${done}/${total}` : '—'}</strong>
+          <div aria-hidden="true"><i style={{width: total ? `${100*done/total}%` : '0%'}} /></div>
+        </Link>
+      })}
     </div>}
   </div>
 }
