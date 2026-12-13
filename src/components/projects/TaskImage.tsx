@@ -1,4 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { MoveDiagonal2, X, Maximize2 } from 'lucide-react'
+import { useAuth } from '../../contexts/AuthContext'
+import './TaskImage.css'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 
@@ -20,15 +24,111 @@ export async function taskImage(file: File) {
   } finally { bitmap.close() }
 }
 
-export function TaskImage({id}: {id:string}) {
-  const [open,setOpen] = useState(false)
-  const query = useQuery({queryKey:['task-image',id],enabled:open,queryFn:async () => {
-    const {data,error} = await supabase.from('project_task_images').select('image').eq('task_id',id).single()
-    if (error) throw error
-    return data.image as string
-  }})
-  return <div>
-    <button type="button" className="text-xs font-semibold underline focus-ring" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide image' : 'View image'}</button>
-    {open && (query.isError ? <button onClick={() => void query.refetch()}>Retry image</button> : query.data ? <img className="max-w-full rounded-lg" src={query.data} alt="Task attachment"/> : <span>Loading…</span>)}
+const minimum = 96
+const initial = 192
+
+function savedWidth(key: string) {
+  try {
+    const n = Number(localStorage.getItem(key))
+    if (Number.isFinite(n) && n >= minimum) return n
+  } catch { /* Storage may be blocked. */ }
+  return initial
+}
+
+export function TaskImage({ id }: { id: string }) {
+  const { user } = useAuth()
+  const key = `task-image-width:${user?.id}:${id}`
+  return <Preview key={key} id={id} storageKey={key} />
+}
+
+function Preview({ id, storageKey }: { id: string; storageKey: string }) {
+  const container = useRef<HTMLDivElement>(null)
+  const viewer = useRef<HTMLDialogElement>(null)
+  const drag = useRef<{ x: number; width: number; pointer: number } | null>(null)
+  const [width, setWidth] = useState(() => savedWidth(storageKey))
+  const [available, setAvailable] = useState(initial)
+  const [visible, setVisible] = useState(false)
+  const [broken, setBroken] = useState(false)
+  useEffect(() => {
+    const el = container.current!
+    const resize = new ResizeObserver(([entry]) => {
+      if (entry) setAvailable(Math.max(minimum, Math.floor(entry.contentRect.width)))
+    })
+    resize.observe(el)
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setVisible(true)
+        observer.disconnect()
+      }
+    }, { rootMargin: '400px' })
+    observer.observe(el)
+    return () => { observer.disconnect(); resize.disconnect() }
+  }, [])
+
+  const query = useQuery({
+    queryKey: ['task-image', storageKey], enabled: visible, staleTime: 300000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('project_task_images').select('image').eq('task_id', id).single()
+      if (error) throw error
+      return data.image as string
+    },
+  })
+
+  const shown = Math.min(width, available)
+  function change(next: number, commit = false) {
+    const size = Math.max(minimum, Math.min(available, Math.round(next)))
+    setWidth(size)
+    if (commit) {
+      try { localStorage.setItem(storageKey, String(size)) } catch { /* Keep session size. */ }
+    }
+  }
+
+  return <div ref={container} className="task-photo">
+    {query.isError || broken ? <button type="button" className="focus-ring underline" onClick={() => {
+      setBroken(false)
+      void query.refetch()
+    }}>Retry image</button> : !query.data ? <div role="status" aria-label="Loading image" className="task-photo-loading" /> :
+      <div className="task-photo-frame" style={{ width: shown }}>
+        <button type="button" className="task-photo-open focus-ring" aria-label="Enlarge task image"
+          onClick={() => viewer.current?.showModal()}>
+          <img alt="Task attachment" src={query.data} draggable={false} onError={() => setBroken(true)} />
+          <Maximize2 size={24} aria-hidden />
+        </button>
+        <div role="slider" tabIndex={0} className="task-photo-grip focus-ring"
+          aria-label="Resize task image" title="Drag to resize" aria-valuemin={minimum} aria-valuemax={available}
+          aria-valuenow={shown} aria-valuetext={shown + ' pixels'}
+          onPointerDown={e => {
+            if (e.button !== 0 || !e.isPrimary) return
+            e.stopPropagation()
+            e.currentTarget.setPointerCapture(e.pointerId)
+            drag.current = { x: e.clientX, width: shown, pointer: e.pointerId }
+          }}
+          onPointerMove={e => {
+            const start = drag.current
+            if (start?.pointer === e.pointerId) change(start.width + e.clientX - start.x)
+          }}
+          onPointerUp={e => {
+            const start = drag.current
+            if (start?.pointer !== e.pointerId) return
+            drag.current = null
+            change(start.width + e.clientX - start.x, true)
+          }}
+          onLostPointerCapture={() => { drag.current = null }}
+          onKeyDown={e => {
+            const sizes: Record<string, number> = { ArrowRight: shown+16, ArrowUp: shown+16, ArrowLeft: shown-16, ArrowDown: shown-16, Home: minimum, End: available }
+            const next = sizes[e.key]
+            if (typeof next !== 'number') return
+            e.preventDefault()
+            e.stopPropagation()
+            change(next, true)
+          }}>
+          <MoveDiagonal2 size={16} aria-hidden />
+        </div>
+        {createPortal(<dialog className="task-photo-viewer" ref={viewer} aria-label="Task image"
+          onClick={e => { if (e.target === e.currentTarget) viewer.current?.close() }}>
+          <img alt="Enlarged task attachment" src={query.data} />
+          <button type="button" aria-label="Close image" onClick={() => viewer.current?.close()}><X size={20} /></button>
+        </dialog>, document.body)}
+      </div>}
   </div>
 }

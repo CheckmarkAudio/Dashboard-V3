@@ -52,6 +52,8 @@ for (const thread of sampleThreads) {
 
 Object.assign(sampleTables.media_submissions![0]!, { drive_view_url: sampleAudio, size_bytes: 16044 })
 Object.assign(sampleTables.media_submissions![2]!, { original_filename: 'AfterHours_Cover03.svg', content_type: 'image/svg+xml', drive_view_url: sampleArtwork, size_bytes: 706 })
+Object.assign(sampleTasks[0]!, { project_task_images: [{ task_id: sampleTasks[0]!.id }] })
+sampleTables.project_task_images = [{ task_id: sampleTasks[0]!.id, image: sampleArtwork }]
 const objectiveDone = [0, 1, 2, 1, 3, 0]
 sampleTables.project_objectives = sampleProjects.flatMap((project,index) => ['Prepare','Review','Deliver'].map((title,step) => {
   const is_completed = step < objectiveDone[index]!
