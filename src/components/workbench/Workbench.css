@@ -21,8 +21,6 @@
 .workbench-navigation nav {display:flex;gap:5px;flex:none}
 .workbench-navigation nav a {display:flex;align-items:center;justify-content:center;gap:7px;min-height:32px;padding:5px 12px;border-radius:6px;color:#fff8e9;font-size:13px;font-weight:600;white-space:nowrap;text-decoration:none;text-shadow:0 1px 2px #171a1466}
 .workbench-navigation nav a[aria-current=page] {background:#c7dbe8eb;color:#172a35;text-shadow:none}
-.workbench-navigation nav a.workbench-messages {background:#e7c6cc;color:#30202a;text-shadow:none;box-shadow:inset 0 0 0 1px #fff3f1b3}
-.workbench-navigation nav a.workbench-messages[aria-current=page] {box-shadow:inset 0 0 0 2px #996d7d}
 .workbench-messages b {padding:1px 5px;border-radius:10px;background:#fff4f1;font-size:10px}
 .workbench-quick-send {display:flex;align-items:center;gap:7px;min-width:150px;width:340px;height:31px;padding-left:9px;background:#f7f3eceb;border:1px solid #ffffff6b;border-radius:6px;color:#52616a}
 :root:root:root .workbench-quick-send input {width:100%;min-width:0;min-height:0;border:0;background:transparent;box-shadow:none;padding:4px 0;font-size:12px;color:#26343d;outline:none}
@@ -208,3 +206,15 @@
 .workbench-shell .task-pane-layout > aside {height:fit-content}
 .workbench-banner .workspace-top-shortcut {height:30px;min-width:32px;padding:4px 8px;background:#355c62;border-color:#ffffff44;white-space:nowrap}
 .workbench-project-tools .project-stat-chip:hover {text-decoration:underline}
+.workbench-messages b {background:transparent;color:inherit;border:1px solid currentColor}
+.workbench-navigation .workbench-quick-send {width:min(48%,560px);height:36px;padding-left:10px;gap:8px;background:#fffaf1}
+.workbench-quick-send strong {font-size:12px;white-space:nowrap;color:#294e53}
+.workbench-quick-send select {flex:0 1 auto;min-width:96px;max-width:35%;font-size:12px;background:#e0ebee;color:#172a35;border:0;border-radius:5px;padding:5px}
+.workbench-quick-send:focus-within {outline:2px solid #c7dbe8}
+.workbench-quick-send textarea {flex:1;min-width:0;padding:5px 0;height:30px;resize:none;font-size:12px;line-height:20px;background:transparent;color:#172a35;border:0}
+@media(max-width:1150px){
+ .workbench-navigation {flex-wrap:wrap}
+ .workbench-navigation .workbench-quick-send {width:100%}
+ .workbench-navigation nav {max-width:100%;overflow-x:auto}
+}
+@media(max-width:560px){.workbench-quick-send strong{display:none}.workbench-navigation nav a{flex-shrink:0}}

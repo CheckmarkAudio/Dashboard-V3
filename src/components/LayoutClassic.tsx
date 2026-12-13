@@ -23,7 +23,6 @@ import DmDock from './messages/DmDock'
 import FlywheelDemoBadge from './flywheel/FlywheelDemoBadge'
 import ForcePasswordChangeModal from './auth/ForcePasswordChangeModal'
 import MemberAvatar from './members/MemberAvatar'
-import TroubleshootingButton from './TroubleshootingButton'
 import checkmarkLogo from '../assets/checkmark-audio-logo.png'
 import { fetchTeamSiteBranding, teamSiteBrandingKeys } from '../lib/queries/teamSiteBranding'
 import type { LucideProps } from 'lucide-react'
@@ -699,7 +698,6 @@ export default function Layout() {
       {/* Lean 8 — global Troubleshooting button. Floats bottom-right
           on every signed-in page. The inline form on /content was
           retired in the same PR. */}
-      <TroubleshootingButton />
 
       {/* Messenger-style floating chat dock. Lives outside the routed
           <Outlet/> so open conversations follow the user page to page. */}

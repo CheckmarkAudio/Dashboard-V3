@@ -1,3 +1,4 @@
+import TroubleshootingButton from '../components/TroubleshootingButton'
 import { isSampleMode } from '../preview/sampleMode'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -38,5 +39,6 @@ export default function Appearance() {
     </section>
     {import.meta.env.DEV && <div className="flex flex-wrap items-center gap-3"><a className="appearance-mode focus-ring" href={isSampleMode() ? "/appearance?sample=0" : "/appearance?sample=1"}>{isSampleMode() ? "Exit sample preview" : "Open sample preview"}</a><span className="text-xs text-text-muted">Local sample data · read-only</span></div>}
     <section aria-labelledby="preview-pages"><h2 id="preview-pages" className="text-xl mb-4">Pages</h2><div className="appearance-pages">{[...memberPages, ...(profile ? [['My profile', `/profile/${profile.id}`] as [string, string]] : []), ...(canAccessAdmin ? adminPages : [])].map(([label, path]) => <Link key={path} to={path} className="appearance-page-link focus-ring">{label}<ArrowUpRight size={16} aria-hidden="true" /></Link>)}</div></section>
+    <TroubleshootingButton />
   </div>
 }

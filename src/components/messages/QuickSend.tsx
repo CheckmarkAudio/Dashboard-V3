@@ -1,6 +1,6 @@
 import { useAutoUpdateBlocker } from '../app/useAutoUpdateBlocker'
 import { hasMessageDrafts } from '../app/autoUpdateBlockers'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Send } from 'lucide-react'
@@ -31,8 +31,12 @@ export default function QuickSend({ compact = false }: { compact?: boolean }) {
   const sending = useRef(false)
   const [error, setError] = useState('')
   const [shareDraft, setShareDraft] = useState('')
-  const [picker, setPicker] = useState(false)
-  const [search, setSearch] = useState('')
+  const storageKey = 'quick-send.to.' + profile?.id
+  const [chosen, choose] = useState('')
+  useEffect(() => {
+    try { choose(localStorage.getItem(storageKey) || '') } catch { choose('') }
+  }, [storageKey])
+  const targetMember = coworkers.find(member => member.id === chosen)
   useAutoUpdateBlocker(hasMessageDrafts(drafts, shareDraft, busy))
   const draft = recipient ? drafts[recipient.id] ?? '' : ''
   const setDraft = (text: string) => {
@@ -59,10 +63,11 @@ export default function QuickSend({ compact = false }: { compact?: boolean }) {
       setDrafts(previous => ({ ...previous, [target.id]: '' }))
       toast(`Sent to ${target.display_name}`, 'success')
       setRecipient(null)
-      if (shared) { setShareDraft(''); setPicker(false); setSearch('') }
+      if (shared) setShareDraft('')
       void client.invalidateQueries({ queryKey: dmKeys.list() })
       openThread(channelId)
     } catch (err) {
+      if (shared) toast(err instanceof Error ? err.message : 'Could not confirm delivery. Check Messages before retrying.', 'error')
       setError(err instanceof Error ? err.message : 'Could not confirm delivery. Your draft is still here; check Messages before retrying.')
     } finally {
       sending.current = false
@@ -70,19 +75,24 @@ export default function QuickSend({ compact = false }: { compact?: boolean }) {
     }
   }
 
-  const openPicker = () => { if (shareDraft.trim()) { setError(''); setPicker(true) } }
   return <>
-    {compact ? <form className="workbench-quick-send" aria-label="Send a link or message" onSubmit={event => { event.preventDefault(); openPicker() }}>
-      <Link size={16} aria-hidden="true"/>
-      <input aria-label="Paste a link or write a message" placeholder="Paste a link or message…" maxLength={10000} value={shareDraft} onChange={event => setShareDraft(event.target.value)} onPaste={event => {
-        const text = event.clipboardData.getData('text')
-        if (!text.trim()) return
-        event.preventDefault()
-        const field = event.currentTarget
-        const next = `${shareDraft.slice(0, field.selectionStart ?? shareDraft.length)}${text}${shareDraft.slice(field.selectionEnd ?? shareDraft.length)}`
-        setShareDraft(next); setError(''); setPicker(true)
-      }}/>
-      <button type="submit" disabled={!shareDraft.trim()} aria-label="Choose who to send to"><Send size={17}/><span>Send</span></button>
+    {compact ? <form className="workbench-quick-send" aria-label="Quick Send" onSubmit={event => {
+      event.preventDefault()
+      if (targetMember && shareDraft.trim()) void send(targetMember, shareDraft, true)
+    }}>
+      <strong>Quick Send</strong>
+      <select aria-label="Send to" value={targetMember?.id ?? ''} disabled={busy} onChange={event => {
+        const id = event.target.value
+        choose(id)
+        try { localStorage.setItem(storageKey, id) } catch { /* Keep the selection for this session. */ }
+      }}>
+        <option value="">Send to…</option>
+        {coworkers.map(member => <option key={member.id} value={member.id}>{member.display_name}</option>)}
+      </select>
+      <textarea rows={1} disabled={busy} aria-label="Paste a link or write a message" placeholder="Message or link…" maxLength={10000} value={shareDraft}
+        onChange={event => setShareDraft(event.target.value)}
+        onKeyDown={event => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) event.currentTarget.form?.requestSubmit() }}/>
+      <button type="submit" disabled={busy || !targetMember || !shareDraft.trim()} aria-label={targetMember ? 'Send to ' + targetMember.display_name : 'Send'}><Send size={16}/><span>{busy ? 'Sending…' : 'Send'}</span></button>
     </form> : <section className="app-quick-send" aria-label="Send a link or message to a coworker">
       <div className="app-quick-send-heading"><Send size={20} aria-hidden="true"/><span>Send to coworker</span></div>
       <div className="app-coworkers">
@@ -96,18 +106,6 @@ export default function QuickSend({ compact = false }: { compact?: boolean }) {
       </div>
       <InstallApp />
     </section>}
-    {createPortal(<div className="app-global-dialog workbench-share-dialog"><Modal open={picker} title="Who’s it for?" onClose={() => setPicker(false)} locked={busy} size="md">
-      <Textarea label="Link or message" value={shareDraft} maxLength={10000} rows={3} disabled={busy} onChange={event => setShareDraft(event.target.value)}/>
-      <input className="workbench-person-search" aria-label="Find a coworker" placeholder="Find a coworker…" value={search} disabled={busy} onChange={event => setSearch(event.target.value)}/>
-      <p className="text-sm my-3">Choose a coworker to send this message.</p>
-      <div className="workbench-recipient-list">
-        {roster.isPending && <p role="status">Loading coworkers…</p>}
-        {roster.isError && <Button onClick={() => void roster.refetch()}>Reload coworkers</Button>}
-        {coworkers.filter(member => member.display_name.toLowerCase().includes(search.toLowerCase())).map(member => <button type="button" key={member.id} disabled={busy || !shareDraft.trim()} onClick={() => void send(member, shareDraft, true)} aria-label={`Send to ${member.display_name}`}><MemberAvatar member={member} size="sm"/><strong>{member.display_name}</strong><span>{busy ? 'Sending…' : 'Send'} <Send size={16}/></span></button>)}
-        {!roster.isPending && !roster.isError && !coworkers.some(member => member.display_name.toLowerCase().includes(search.toLowerCase())) && <p>No matching coworkers.</p>}
-      </div>
-      {error && <p role="alert" className="text-sm text-red-400 mt-3">{error}</p>}
-    </Modal></div>, document.body)}
     {createPortal(<div className="app-global-dialog"><Modal open={Boolean(recipient)} title={`Send to ${recipient?.display_name ?? 'coworker'}`} onClose={() => setRecipient(null)} locked={busy} hideCloseButton size="lg">
       <form onSubmit={event => { event.preventDefault(); void send() }} className="space-y-4">
         <Textarea label="Paste a link or write a message" placeholder="Paste a YouTube link here…" rows={4} maxLength={10000} value={draft} onChange={event => setDraft(event.target.value)} disabled={busy}/>
