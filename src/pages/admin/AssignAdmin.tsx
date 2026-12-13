@@ -460,7 +460,7 @@ export default function AssignAdmin() {
           inside the Members section folds ONLY the member name list
           (accordion-style). Studio / Templates / Other tabs remain
           full-size regardless. */}
-      <div className="grid gap-6 items-stretch grid-cols-[260px_1fr]">
+      <div className="desk-assign grid gap-6 items-stretch grid-cols-[260px_1fr]">
         {/* ─── Sidebar ───────────────────────────────────────────── */}
         <aside className="rounded-xl border border-border bg-surface p-3">
           {/* Members section header doubles as the accordion toggle.

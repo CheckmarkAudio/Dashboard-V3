@@ -242,3 +242,59 @@
 :root:root:root .workbench-shell .workbench-route .portal-page-header h1 {
   font:400 clamp(25px,2.4vw,34px)/1.15 Georgia,serif;letter-spacing:-.5px;color:#26343d;
 }
+
+.desk-filters {display:none}
+.desk-counts {display:grid;gap:8px;font-size:12px;padding:10px 12px 16px;border-bottom:1px solid currentColor}
+.desk-counts span {display:flex;justify-content:space-between;gap:10px}
+.desk-counts progress {width:100%;height:5px;accent-color:#f4ce89}
+
+@media(min-width:1024px) {
+  :root:root:root .workbench-shell .workspace-content > .workbench-route:has(> .desk-filters,.portal-section-layout,.desk-assign,.forum-workspace) {
+    padding:0;background:transparent;border:0;box-shadow:none;
+  }
+  .workbench-route:has(> .desk-filters) {display:grid;grid-template-columns:188px minmax(0,1fr);align-items:start;gap:12px}
+  .workbench-route > .desk-filters {display:grid;gap:6px;position:sticky;top:0;padding:12px;align-content:start}
+  .desk-filters h2 {font:400 23px/1.2 Georgia,serif;margin:0 0 8px}
+  .desk-filters small {font-size:12px;padding:6px 0 12px}
+  .desk-filters button {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px;font-size:12px;border-radius:6px}
+  .desk-filters strong,.desk-counts strong {font-variant-numeric:tabular-nums}
+  .workbench-shell .desk-filters + :is(.media-workspace,.calendar-page),
+  .workbench-shell .workbench-route:has(.portal-section-layout,.desk-assign) > div > :not(.portal-section-layout,.desk-assign,[role=dialog],.fixed),
+  .workbench-shell .forum-page > :is(.studio-page-heading,.forum-filter-bar),
+  .workbench-shell .forum-chat {
+    background:#f5f6f3ed;border-radius:8px;padding:14px;min-width:0;
+  }
+  .workbench-shell .desk-filters + :is(.media-workspace,.calendar-page) {width:100%;max-width:none}
+  .workbench-shell .desk-filters + .media-workspace .studio-filter-tabs,
+  .workbench-shell .desk-filters + .calendar-page .calendar-filter-bar [role=tablist] {display:none}
+  .workbench-shell .desk-filters + :is(.media-workspace,.calendar-page) > .studio-page-heading {min-height:0;padding:8px 0 14px}
+  .workbench-shell .desk-filters + :is(.media-workspace,.calendar-page) h1 {font:400 32px/1.1 Georgia,serif;margin:0}
+  .workbench-shell :is(.task-pane-layout,.portal-section-layout,.desk-assign) {grid-template-columns:210px minmax(0,1fr);gap:14px}
+  :root:root:root .workbench-shell :is(.desk-filters,.forum-conversations,.portal-section-layout>aside,.task-pane-layout>aside,.desk-assign>aside) {
+    --color-text:#fff8e9;--color-text-muted:#f4ebde;--color-text-light:#e6dacb;--color-border:#fff8e935;
+    --color-surface-hover:#ffffff20;--color-surface-alt:#ffffff1c;--color-gold:#c7dbe8;
+    color:#fff8e9;background:transparent;border:0;border-right:1px solid #fff8e935;border-radius:0;box-shadow:none;
+  }
+  :root:root:root .workbench-shell :is(.task-pane-layout,.portal-section-layout) > aside button {padding:9px;gap:8px;border-radius:6px}
+  :root:root:root .workbench-shell :is(.task-pane-layout,.portal-section-layout) > aside button > span:first-child {background:none;width:20px;height:20px;color:inherit}
+  .workbench-shell :is(.task-pane-layout,.portal-section-layout) > aside .admin-section-subtitle {display:none}
+  :root:root:root .workbench-shell :is(.desk-filters button:hover,.forum-conversation-row:hover) {background:#ffffff20}
+  :root:root:root .workbench-shell :is(.desk-filters button[aria-pressed=true],.forum-conversation-row[aria-current=true],.task-pane-layout>aside button[aria-current],.portal-section-layout>aside button[aria-current]) {
+    --color-text:#172a35;--color-text-muted:#294e53;--color-text-light:#355c62;color:#172a35;background:#c7dbe8;box-shadow:none;
+  }
+  :root:root:root .workbench-shell .forum-workspace {background:none;border:none;box-shadow:none;gap:12px}
+  :root:root:root .workbench-shell .forum-conversations {width:clamp(236px,22vw,310px)}
+  .workbench-shell .forum-page .forum-find {padding:10px;min-height:0;background:transparent;position:static}
+  .workbench-shell .forum-find .studio-search {background:#fff8e9;color:#26343d;--color-text:#26343d;--color-text-muted:#52616a}
+  .workbench-shell .forum-page .forum-conversation-row {min-height:48px;padding:9px 6px;gap:8px;border-radius:6px}
+  .workbench-shell .forum-page .forum-conversation-row > svg {background:transparent;padding:0;border:0;color:inherit}
+  :root:root:root .workbench-shell .forum-conversations [class*='text-gold'] {color:#d8eaf5}
+  :root:root:root .workbench-shell .forum-conversations [aria-current=true] [class*='text-gold'] {color:#294e53}
+  .workbench-shell .forum-page > .studio-page-heading {min-height:0;margin-bottom:8px}
+  .workbench-shell .forum-page > .forum-filter-bar {padding:0 12px;margin-bottom:8px}
+  .workbench-shell .forum-chat {padding:0;overflow:hidden}
+}
+@media(min-width:1024px) {
+  .workbench-shell .forum-find .studio-search input::placeholder {color:#53636c;opacity:1}
+  .workbench-shell .forum-find .studio-search {border-radius:6px;padding-inline:10px}
+}

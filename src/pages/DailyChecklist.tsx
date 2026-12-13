@@ -1,3 +1,6 @@
+import { useSavedTab } from '../hooks/useSavedTab'
+import { useQuery } from '@tanstack/react-query'
+import { fetchMemberAssignedTasks } from '../lib/queries/assignments'
 import { useMemo, useState, type ReactNode } from 'react'
 import {
   ClipboardList,
@@ -74,10 +77,25 @@ function renderTaskPane(paneId: TaskPaneId): ReactNode {
   }
 }
 
+function TaskProgress({ id }: { id: string }) {
+  const { data } = useQuery({
+    queryKey: ['assigned-tasks', id],
+    queryFn: () => fetchMemberAssignedTasks(id, { includeCompleted:true }),
+    refetchInterval: 60000,
+  })
+  if (!data) return null
+  const done = data.filter(task => task.is_completed).length
+  return <div className="desk-counts">
+    <span>My tasks <strong>{done}/{data.length}</strong></span>
+    <progress aria-label="My tasks complete" max={data.length || 1} value={done}/>
+    <span>Open <strong>{data.length - done}</strong></span>
+  </div>
+}
+
 export default function DailyChecklist() {
   useDocumentTitle('Tasks - Checkmark Workspace')
   const { profile, appRole } = useAuth()
-  const [activePaneId, setActivePaneId] = useState<TaskPaneId>('my_tasks')
+  const [activePaneId, setActivePaneId] = useSavedTab<TaskPaneId>('daily','my_tasks',TASK_PANES.map(p=>p.key))
   const [viewMode, setViewMode] = useState<TaskViewMode>('focused')
   const activePane = useMemo(
     () => TASK_PANES.find((pane) => pane.key === activePaneId) ?? DEFAULT_TASK_PANE,
@@ -125,6 +143,7 @@ export default function DailyChecklist() {
             aria-label="Task sections"
           >
             <p className="px-3 pt-3 pb-2 text-label">Tasks</p>
+            {profile?.id && <TaskProgress id={profile.id} />}
             {TASK_PANES.map((pane) => (
               <AdminSectionNavItem
                 key={pane.key}

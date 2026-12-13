@@ -1,3 +1,4 @@
+import { useSavedTab } from '../../hooks/useSavedTab'
 import { useEffect, useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
@@ -136,7 +137,7 @@ export default function TeamManager() {
 
   // PR #58 — left-rail active section (Roster default; Clock Data is a
   // placeholder until PR #59 lands the shifts table).
-  const [activeSection, setActiveSection] = useState<MembersSectionKey>('roster')
+  const [activeSection, setActiveSection] = useSavedTab<MembersSectionKey>('members','roster',MEMBERS_SECTIONS.map(p=>p.key))
 
   // Member being removed — drives RemoveMemberModal (archive vs delete
   // forever, both via the admin-remove-member edge function so the login
@@ -822,6 +823,11 @@ export default function TeamManager() {
         {/* ── Left: section nav ── */}
         <aside className="bg-surface rounded-xl border border-border p-2 space-y-1" aria-label="Members sections">
           <p className="px-3 pt-3 pb-2 text-label">Members</p>
+          <div className="desk-counts">
+            <span>Active <strong>{activeCount}</strong></span>
+            <span>Pending <strong>{pendingCount}</strong></span>
+            <span>Inactive <strong>{inactiveCount}</strong></span>
+          </div>
           {MEMBERS_SECTIONS.map(section => (
             <AdminSectionNavItem
               key={section.key}

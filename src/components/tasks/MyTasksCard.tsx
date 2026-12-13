@@ -1,3 +1,4 @@
+import { useSavedTab } from '../../hooks/useSavedTab'
 import { copyText, useWorkspaceContextMenu } from '../WorkspaceContextMenu'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -97,14 +98,15 @@ export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {})
   const { profile } = useAuth()
   const queryClient = useQueryClient()
   const realtimeTopicRef = useRef(`my-tasks:${crypto.randomUUID()}`)
-  const [showCompleted, setShowCompleted] = useState(false)
+  const [completionView, setCompletionView] = useSavedTab<'open'|'all'>('task-completion','open',['open','all'])
+  const showCompleted = completionView === 'all'
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
   const [requestModalOpen, setRequestModalOpen] = useState(false)
   // PR #69 — replaces the stage filter (deferred to the flywheel-event-
   // ledger PR where stages will surface as real KPIs). Splits My Tasks
   // by who put the task in the queue: someone else (admin / approver)
   // vs the user themselves.
-  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all')
+  const [sourceFilter, setSourceFilter] = useSavedTab<SourceFilter>('task-source','all',['all','assigned','self'])
   // 2026-05-17 (Task tweaks PR) — Priority filter, per-session. When
   // on, only is_required tasks render. Stacks with sourceFilter.
   const [priorityOnly, setPriorityOnly] = useState(false)
@@ -564,7 +566,7 @@ export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {})
           fits comfortably in the narrow widget column. Due header
           uses `ml-auto` so it always anchors to the right edge. */}
       <div className="shrink-0 flex items-center gap-1.5 px-2 mb-1 flex-wrap">
-        <CompletedToggle show={showCompleted} onToggle={() => setShowCompleted((value) => !value)} />
+        <CompletedToggle show={showCompleted} onToggle={() => setCompletionView(showCompleted ? 'open' : 'all')} />
         <PriorityToggle
           active={priorityOnly}
           count={priorityVisibleCount}

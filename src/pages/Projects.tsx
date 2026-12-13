@@ -1,3 +1,5 @@
+import { useSavedTab } from '../hooks/useSavedTab'
+import { TaskOrder } from '../components/projects/TaskOrder'
 import { useWorkspaceContextMenu, copyText } from '../components/WorkspaceContextMenu'
 import { webLink } from '../domain/projectTools/links'
 import { TaskPad } from '../components/projects/TaskPad'
@@ -1030,9 +1032,10 @@ export function ProjectTasksPane() {
     {detail.isError ? <button onClick={() => void detail.refetch()}>Retry loading tasks</button> : !data ? <p>Loading tasks…</p> :
       <section key={id} className="space-y-3">
         <Link className="font-semibold text-gold focus-ring" to={projectDetailPath(id)}>{data.project.title} ↗</Link>
-        {member && <AddWorkspaceTask projectId={id} />}
+        <TaskOrder defaultTop composer={member && <AddWorkspaceTask projectId={id} />}>
         {!data.tasks.length && <p>No tasks yet.</p>}
         {data.tasks.map(task => <ProjectTaskRow key={task.id} projectId={id} task={task} canCompleteWork={Boolean(member)} embedded />)}
+        </TaskOrder>
       </section>}
   </div>
 }
@@ -1056,13 +1059,12 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
   }, [toolsDirty])
   const [addingObjective, setAddingObjective] = useState(false)
   const [editingProject, setEditingProject] = useState(false)
-  const [deckTab, setDeckTab] = useState<'list' | 'cards' | 'visual' | 'stats' | 'objectives'>(() => {
-    if (import.meta.env.DEV) {
-      const tab = new URLSearchParams(window.location.search).get('previewTab')
-      if (tab === 'visual' || tab === 'stats' || tab === 'cards') return tab
-    }
-    return 'list'
-  })
+  const params = new URLSearchParams(window.location.search)
+  const preview = import.meta.env.DEV ? params.get('previewTab') : null
+  const [deckTab, setDeckTab] = useSavedTab<'list'|'cards'|'visual'|'stats'|'objectives'>(
+    'project:'+projectId,'list',['list','cards','visual','stats','objectives'],
+    params.has('task') ? 'list' : preview === 'visual' || preview === 'stats' || preview === 'cards' ? preview : undefined,
+  )
   const [moreOpen, setMoreOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -1348,10 +1350,9 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
         canEdit={project.status !== 'archived' && (canCompleteWork || canManageMembers)} objectives={objectives}
         taskCount={tasks.length} completedTasks={tasks.filter(task => task.is_completed).length}
         state={boardState} onEditProject={() => setEditingProject(true)}
-        renderTasks={filter => <>
+        renderTasks={filter => <TaskOrder composer={project.status !== 'archived' && (canCompleteWork || canManageMembers) && <AddWorkspaceTask projectId={project.id} />}>
           {tasks.filter(task => filter === 'all' || (filter === 'done' ? task.is_completed : !task.is_completed)).map(task => <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} embedded />)}
-          {project.status !== 'archived' && (canCompleteWork || canManageMembers) && <AddWorkspaceTask projectId={project.id} />}
-        </>}
+        </TaskOrder>}
       />}
 
       {(deckTab === 'stats' || deckTab === 'cards' || deckTab === 'objectives') && (
@@ -1372,10 +1373,9 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
           onShowObjectives={() => setDeckTab('objectives')}
           objectivesActive={deckTab === 'objectives'}
           mode={deckTab === 'stats' ? 'stats' : 'cards'}
-          renderTasks={(objectiveId, taskId?: string) => <>
+          renderTasks={(objectiveId, taskId?: string) => <TaskOrder composer={objectiveId ? <AddSubtaskForm projectId={project.id} objectiveId={objectiveId} /> : <AddWorkspaceTask projectId={project.id} />}>
             {tasks.filter(task => taskId ? task.id === taskId : !objectiveId || task.project_objective_id === objectiveId).map(task => <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} embedded />)}
-            {objectiveId ? <AddSubtaskForm projectId={project.id} objectiveId={objectiveId} /> : <AddWorkspaceTask projectId={project.id} />}
-          </>}
+          </TaskOrder>}
         />
       )}
 
@@ -1439,8 +1439,9 @@ export default function Projects() {
   return <ProjectsGallery />
 }
 
-function ProjectCounts({ projects }: { projects: Project[] }) {
+function ProjectCounts({ projects, onChoose }: { projects: Project[]; onChoose?: (id: ProjectListFilter) => void }) {
   const [params] = useSearchParams()
+  const [lastFilter,choose] = useSavedTab<ProjectListFilter>('projects','all',PROJECT_LIST_FILTERS.map(f=>f.id))
   const [expanded, setExpanded] = useState(false)
   const ids = projects.map(p => p.id)
   const meta = useQuery({ queryKey: projectKeys.cardMeta(ids), queryFn: () => fetchProjectCardMeta(ids), enabled: !!ids.length })
@@ -1451,7 +1452,7 @@ function ProjectCounts({ projects }: { projects: Project[] }) {
       {PROJECT_LIST_FILTERS.map(({id, label}) => {
         const next = new URLSearchParams(params)
         next.set('filter', id)
-        return <Link key={id} className="project-stat-chip focus-ring" aria-current={(params.get('filter') ?? 'all') === id ? 'true' : undefined} to={projectsListPath(next)}>
+        return <Link key={id} className="project-stat-chip focus-ring" onClick={event => { if (!event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey) (onChoose ?? choose)(id) }} aria-current={(params.get('filter') ?? lastFilter) === id ? 'true' : undefined} to={projectsListPath(next)}>
           <strong>{!meta.data && id !== 'all' && id !== 'completed' ? '—' : projects.filter(p => matchesProjectFilter(p.status, id, meta.data?.[p.id])).length}</strong>{label}
         </Link>
       })}
@@ -1538,8 +1539,10 @@ function ProjectsGallery() {
   const [searchParams] = useSearchParams()
   const [creating, setCreating] = useState(false)
   const [, setParams] = useSearchParams()
-  const filter = searchParams.get('filter') === 'active' ? 'active' : PROJECT_LIST_FILTERS.find(item => item.id === searchParams.get('filter'))?.id ?? 'all'
+  const [lastFilter, rememberFilter] = useSavedTab<ProjectListFilter>('projects','all',PROJECT_LIST_FILTERS.map(f=>f.id))
+  const filter = PROJECT_LIST_FILTERS.find(item => item.id === searchParams.get('filter'))?.id ?? lastFilter
   function setFilter(value: ProjectListFilter) {
+    rememberFilter(value)
     const next = new URLSearchParams(searchParams)
     next.set('filter', value)
     setParams(next, { replace: true })
@@ -1574,7 +1577,7 @@ function ProjectsGallery() {
   }
 
   const controls = <>
-          <ProjectCounts projects={projects} />
+          <ProjectCounts key={filter} projects={projects} onChoose={rememberFilter} />
           <div className="project-grid-toolbar">
             <div className="project-view-toggle" role="group" aria-label="Project layout">
               {([['s', 'S'], ['m', 'M'], ['l', 'L'], ['list', 'List']] as const).filter(([id]) => !desktop || id !== 'list').map(([id, label]) => (

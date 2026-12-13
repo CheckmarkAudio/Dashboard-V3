@@ -1,3 +1,4 @@
+import { useSavedTab } from '../../hooks/useSavedTab'
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -114,8 +115,10 @@ export default function AdminSettings() {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
-  const activeSection = SECTIONS.find(section => section.key === searchParams.get('section'))?.key ?? 'account-access'
+  const [preferred,remember] = useSavedTab<SectionKey>('settings','account-access',SECTIONS.map(s=>s.key))
+  const activeSection = SECTIONS.find(section => section.key === searchParams.get('section'))?.key ?? preferred
   const setActiveSection = (section: SectionKey) => {
+    remember(section)
     setSearchParams(previous => {
       const next = new URLSearchParams(previous)
       next.set('section', section)
@@ -363,7 +366,7 @@ export default function AdminSettings() {
       <div className="portal-section-layout grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6 items-start">
         {/* ── Left: section nav ── */}
         <aside className="bg-surface rounded-xl border border-border p-2 space-y-1" aria-label="Settings sections">
-          <p className="px-3 pt-3 pb-2 text-label">Settings</p>
+          <p className="px-3 pt-3 pb-2 text-label">Settings · {SECTIONS.length}</p>
           {SECTIONS.map(section => (
             <AdminSectionNavItem
               key={section.key}

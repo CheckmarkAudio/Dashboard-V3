@@ -1,3 +1,4 @@
+import { useSavedTab } from '../../hooks/useSavedTab'
 import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { AdminOverviewProvider } from '../../contexts/AdminOverviewContext'
@@ -153,7 +154,7 @@ export default function AdminHub() {
   useDocumentTitle('Dashboard - Checkmark Workspace')
   const { isAdmin, appRole, profile } = useAuth()
   const [viewMode, setViewMode] = useState<DashboardViewMode>('command')
-  const [activePaneId, setActivePaneId] = useState<DashboardPaneId>('command')
+  const [activePaneId, setActivePaneId] = useSavedTab<DashboardPaneId>('dashboard','command',DASHBOARD_PANES.map(p=>p.key))
   const activePane =
     DASHBOARD_PANES.find((pane) => pane.key === activePaneId) ?? DEFAULT_DASHBOARD_PANE
   const ActiveIcon = activePane.icon
@@ -212,7 +213,7 @@ export default function AdminHub() {
               aria-label="Dashboard sections"
             >
               <div className="space-y-1">
-                <p className="px-3 pt-3 pb-2 text-label">Command</p>
+                <p className="px-3 pt-3 pb-2 text-label">Command · {DASHBOARD_PANES.length}</p>
                 {DASHBOARD_PANES.map((pane) => (
                   <AdminSectionNavItem
                     key={pane.key}

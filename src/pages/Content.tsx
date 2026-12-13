@@ -1,3 +1,4 @@
+import { useSavedTab } from '../hooks/useSavedTab'
 import { useWorkspaceContextMenu, copyText } from '../components/WorkspaceContextMenu'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -85,7 +86,7 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
   // Phones show either the conversation list or one full-screen chat. Desktop ignores this (split view).
   const [phoneChat, setPhoneChat] = useState(() => Boolean(searchParams.get('channel') || searchParams.get('dm')))
   const [conversationFilter, setConversationFilter] = useState('')
-  const [conversationView, setConversationView] = useState(messagesOnly ? 'Messages' : 'All')
+  const [conversationView, setConversationView] = useSavedTab<string>(messagesOnly ? 'messages' : 'forum',messagesOnly ? 'Messages' : 'All',messagesOnly ? ['Messages'] : ['All','Channels','Messages'])
   const dmThreadsQuery = useDmThreads()
   const dmThreads = dmThreadsQuery.data ?? []
   const [channels, setChannels] = useState<Channel[]>([])
@@ -833,7 +834,7 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
           {/* Channels */}
           <div className="forum-channel-section px-3 pt-4 pb-2" hidden={messagesOnly || conversationView === 'Messages'}>
             <div className="flex items-center justify-between mb-2">
-              <p className="text-[10px] font-semibold text-text-light uppercase tracking-wider">Channels</p>
+              <p className="text-[10px] font-semibold text-text-light uppercase tracking-wider">Channels · {visibleChannels.length}</p>
               {/* 2026-05-20 — Admin-only "+ New" trigger. Hidden
                   for members; RLS gates the actual INSERT, so this
                   is UX nicety, not a security boundary. */}
@@ -929,7 +930,7 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 text-[10px] font-bold text-text uppercase tracking-wider">
                   <MessageSquare size={11} className="text-gold" aria-hidden="true" />
-                  Direct Messages
+                  Direct Messages · {visibleDmThreads.length}
                 </p>
 
               </div>
