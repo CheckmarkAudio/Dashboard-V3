@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { MoveDiagonal2, X, Maximize2 } from 'lucide-react'
+import { MoveDiagonal2, X } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import './TaskImage.css'
 import { useQuery } from '@tanstack/react-query'
@@ -48,6 +48,7 @@ function Preview({ id, storageKey }: { id: string; storageKey: string }) {
   const [width, setWidth] = useState(() => savedWidth(storageKey))
   const [available, setAvailable] = useState(initial)
   const [visible, setVisible] = useState(false)
+  const grip = useRef<HTMLDivElement>(null)
   const [broken, setBroken] = useState(false)
   useEffect(() => {
     const el = container.current!
@@ -74,6 +75,19 @@ function Preview({ id, storageKey }: { id: string; storageKey: string }) {
     },
   })
 
+  useEffect(() => {
+    const handle = grip.current
+    if (!handle || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        handle.classList.add('hint-resize')
+        observer.disconnect()
+      }
+    })
+    observer.observe(handle)
+    return () => observer.disconnect()
+  }, [query.data, broken])
+
   const shown = Math.min(width, available)
   function change(next: number, commit = false) {
     const size = Math.max(minimum, Math.min(available, Math.round(next)))
@@ -92,14 +106,14 @@ function Preview({ id, storageKey }: { id: string; storageKey: string }) {
         <button type="button" className="task-photo-open focus-ring" aria-label="Enlarge task image"
           onClick={() => viewer.current?.showModal()}>
           <img alt="Task attachment" src={query.data} draggable={false} onError={() => setBroken(true)} />
-          <Maximize2 size={24} aria-hidden />
         </button>
-        <div role="slider" tabIndex={0} className="task-photo-grip focus-ring"
+        <div ref={grip} role="slider" tabIndex={0} className="task-photo-grip focus-ring"
           aria-label="Resize task image" title="Drag to resize" aria-valuemin={minimum} aria-valuemax={available}
           aria-valuenow={shown} aria-valuetext={shown + ' pixels'}
           onPointerDown={e => {
             if (e.button !== 0 || !e.isPrimary) return
             e.stopPropagation()
+            e.currentTarget.classList.remove('hint-resize')
             e.currentTarget.setPointerCapture(e.pointerId)
             drag.current = { x: e.clientX, width: shown, pointer: e.pointerId }
           }}
