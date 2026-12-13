@@ -1,3 +1,4 @@
+import { TaskPad } from '../components/projects/TaskPad'
 import { TaskImage, taskImage } from '../components/projects/TaskImage'
 import { projectSurfaceName, projectTone } from '../components/projects/projectPresentation'
 import { navigateWithTransition } from '../components/projects/navigateWithTransition'
@@ -1142,6 +1143,12 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
   const ungroupedTasks = tasks.filter((task) => !task.project_objective_id)
   const taskTitle = new Map(tasks.map((task) => [task.id, task.title]))
 
+  const taskPad = (objectiveId: string | null) => <TaskPad
+    tasks={objectiveId ? tasks.filter(task => task.project_objective_id === objectiveId) : tasks}
+    renderRow={task => <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} embedded />}
+    composer={editable && (objectiveId ? <AddSubtaskForm projectId={project.id} objectiveId={objectiveId} /> : <AddWorkspaceTask projectId={project.id} />)}
+  />
+
   return (
     <div className="project-detail-body space-y-4">
       {editingProject && (
@@ -1226,10 +1233,8 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
           canEdit={project.status !== 'archived' && (canCompleteWork || canManageMembers)}
           objectives={objectives}
           boardState={boardState}
-          renderTasks={(objectiveId, taskId?: string) => <>
-            {tasks.filter(task => taskId ? task.id === taskId : !objectiveId || task.project_objective_id === objectiveId).map(task => <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} embedded />)}
-            {objectiveId ? <AddSubtaskForm projectId={project.id} objectiveId={objectiveId} /> : <AddWorkspaceTask projectId={project.id} />}
-          </>}
+          padKey={`task-pad:${currentMemberId}:${project.id}`}
+          renderTasks={taskPad}
         />
       )}
 
@@ -1246,6 +1251,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
 
       {(deckTab === 'stats' || deckTab === 'cards') && (
         <ProjectExplorer
+          taskPad={taskPad(null)}
           projectId={project.id}
           teamId={project.team_id}
           userId={currentMemberId}
