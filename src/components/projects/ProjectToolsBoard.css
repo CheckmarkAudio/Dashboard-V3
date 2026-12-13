@@ -50,3 +50,9 @@
 .project-detail-actions>button{height:auto;min-height:40px;padding-top:8px;padding-bottom:8px;flex-shrink:0}
 @media(max-width:700px){.project-tools button[aria-label^="Move"],.project-tools button[aria-label^="Drag"]{min-width:44px}.project-detail-actions>button{min-height:44px}.project-detail-actions>div{padding:10px}}
 @container(max-width:340px){.project-tools .widget-frame-head{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}.project-tools .widget-frame-head>div:last-child{justify-self:end}.project-tools .widget-frame-head>div:first-child{width:100%}}
+
+/* A lone task pad can move into the other desktop column. */
+.pt-empty-slot { align-self:stretch; min-height:160px; border-radius:12px; }
+.pt-empty-slot[data-over] { outline:2px dashed #355c62; background:#355c6212; }
+@media(max-width:700px) { .pt-empty-slot { display:none } }
+.pt-grid:has(> .pt-empty-slot) > .pt-tool { transform:none !important; }

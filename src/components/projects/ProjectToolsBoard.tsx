@@ -43,6 +43,11 @@ function BoardGrid({children}: {children:ReactNode}) {
   return <div ref={setNodeRef} className={`pt-grid ${isOver?'pt-drop-active':''}`}>{children}</div>
 }
 const PAD = 'visual:task-pad'
+const EMPTY = 'visual:empty-slot'
+function EmptySlot() {
+  const {setNodeRef,isOver} = useDroppable({id:EMPTY})
+  return <div ref={setNodeRef} aria-hidden="true" className="pt-empty-slot" data-over={isOver || undefined} />
+}
 function PadWidget({children, index, count, move, disabled}: {
   children: ReactNode; index: number; count: number; move: (to:number)=>void; disabled:boolean
 }) {
@@ -71,6 +76,7 @@ export default function ProjectToolsBoard({boardState,canEdit,objectives,renderT
   // An existing all-tasks widget already has a saved position on the shared board.
   // Otherwise keep the default pad personal, outside the shared tool count.
   const ids = board.tools.map(t => t.id)
+  if (!ids.length && canEdit) ids.push(EMPTY)
   if (!board.tools.some(t => t.type === 'tasks' && !t.objectiveId)) ids.splice(position,0,PAD)
   function move(from:number,to:number) {
     if (!board || disabled || from === to || from < 0 || to < 0 || to >= ids.length) return
@@ -94,6 +100,7 @@ export default function ProjectToolsBoard({boardState,canEdit,objectives,renderT
       else drop(event)
       return
     }
+    if (target === 'project-tool-drop' && ids.includes(EMPTY)) return
     move(ids.indexOf(id),target === 'project-tool-drop' ? ids.length-1 : ids.indexOf(target))
   }
   const filtered=TOOL_CATALOG.filter(t=>`${t.title} ${t.keywords}`.toLowerCase().includes(search.toLowerCase()))
@@ -107,6 +114,7 @@ export default function ProjectToolsBoard({boardState,canEdit,objectives,renderT
       <SortableContext items={ids} strategy={rectSortingStrategy}><BoardGrid>
         {ids.map((id,index) => {
           const movement = { index, count:ids.length, disabled, move:(to:number)=>move(index,to) }
+          if (id === EMPTY) return <EmptySlot key={id} />
           if (id === PAD) return <PadWidget key={id} {...movement}>{renderTasks(null)}</PadWidget>
           const tool = board.tools.find(t => t.id === id)!
           return <ToolCard key={id} tool={tool} {...movement} change={changeTool} remove={()=>{
