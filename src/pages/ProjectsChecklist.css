@@ -32,3 +32,9 @@
   .checklist-task-head { padding: 8px; gap: 4px; }
   .checklist-actions-row { gap: 2px 8px; }
 }
+
+.task-progress-notes { flex: 1 0 100%; min-width: 0; border-left: 2px solid var(--color-gold); padding-left: 12px; margin: 4px 0; }
+.task-progress-notes button:first-child, .task-progress-notes time { display:flex; gap:6px; align-items:center; font-size:12px; color:inherit; font-weight:600; padding:4px 0; }
+.task-progress-notes p, .task-progress-notes .note-preview { white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; line-height:1.55; text-align:left; }
+.task-progress-notes .note-preview { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; max-width:100%; }
+.task-progress-notes div + div { margin-top:10px; border-top:1px solid var(--color-border); }

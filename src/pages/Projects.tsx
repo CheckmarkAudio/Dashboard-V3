@@ -76,6 +76,7 @@ import { emitFlywheelEvent, flywheelKeys } from '../lib/queries/flywheelEvents'
 
 const projectTaskCachePrefixes = ['assigned-tasks', 'admin-assigned-tasks', 'team-assigned-tasks', 'studio-assigned-tasks', 'assign-page-member-tasks']
 function refreshTaskSurfaces(client: QueryClient) {
+  void client.invalidateQueries({queryKey: projectKeys.cardMeta([])})
   for (const prefix of projectTaskCachePrefixes) void client.invalidateQueries({ queryKey: [prefix] })
 }
 
@@ -357,6 +358,8 @@ function ProjectTaskRow({
 }) {
   const queryClient = useQueryClient()
   const { toast } = useToast()
+  const [showNotes, setShowNotes] = useState(false)
+  const notes = task.progressNotes ?? []
   const [writing, setWriting] = useState(false)
   const [editing, setEditing] = useState(false)
   const [editTitle, setEditTitle] = useState(task.title)
@@ -375,12 +378,13 @@ function ProjectTaskRow({
     mutationFn: addProjectProgressNote,
     onSuccess: () => {
       setNote('')
+      setShowNotes(true)
       setWriting(false)
       void queryClient.invalidateQueries({ queryKey: projectKeys.detail(projectId) })
       refreshTaskSurfaces(queryClient)
       void queryClient.invalidateQueries({ queryKey: projectKeys.list() })
       void queryClient.invalidateQueries({ queryKey: memberActivityKeys.all })
-      toast('Progress recorded on the project timeline.', 'success')
+      toast('Progress saved.', 'success')
     },
     onError: (error: Error) => toast(error.message, 'error'),
   })
@@ -443,6 +447,16 @@ function ProjectTaskRow({
           <button type="button" className="checklist-note focus-ring" onClick={() => setWriting(value => !value)} aria-expanded={writing}>
             Add note
           </button>
+          {notes.length > 0 && <div className="task-progress-notes">
+            <button type="button" className="focus-ring" aria-expanded={showNotes} onClick={() => setShowNotes(!showNotes)}>
+              <ChevronDown size={14} className={showNotes ? 'rotate-180' : ''}/>
+              {notes.length} {notes.length === 1 ? 'note' : 'notes'} · {timeLabel(notes[0]!.created_at)}
+            </button>
+            {showNotes ? notes.map((item, index) => <div key={item.id}>
+              {index > 0 && <time dateTime={item.created_at}>{timeLabel(item.created_at)}</time>}
+              <p>{item.note}</p>
+            </div>) : <button type="button" className="focus-ring note-preview" onClick={() => setShowNotes(true)}>{notes[0]!.note}</button>}
+          </div>}
         </div>
         <ChecklistActions label={`Actions for subtask: ${task.title}`}>
           <button type="button" onClick={() => setEditing(true)}><Pencil size={14} aria-hidden="true" />Edit subtask</button>
@@ -464,7 +478,7 @@ function ProjectTaskRow({
             autoFocus
             label={`Progress on “${task.title}”`}
             rows={3}
-            placeholder="Progress note"
+            placeholder="Progress note" disabled={noteMutation.isPending}
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
@@ -1389,8 +1403,8 @@ function ProjectCounts({ projects }: { projects: Project[] }) {
       {PROJECT_LIST_FILTERS.map(({id, label}) => {
         const next = new URLSearchParams(params)
         next.set('filter', id)
-        return <Link key={id} className="project-stat-chip focus-ring" to={projectsListPath(next)}>
-          <strong>{projects.filter(p => matchesProjectFilter(p.status, id)).length}</strong>{id === 'all' ? 'Projects' : label}
+        return <Link key={id} className="project-stat-chip focus-ring" aria-current={(params.get('filter') ?? 'all') === id ? 'true' : undefined} to={projectsListPath(next)}>
+          <strong>{!meta.data && id !== 'all' && id !== 'completed' ? '—' : projects.filter(p => matchesProjectFilter(p.status, id, meta.data?.[p.id])).length}</strong>{label}
         </Link>
       })}
       <button type="button" className="project-stat-chip focus-ring" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
@@ -1469,7 +1483,7 @@ function ProjectsGallery() {
   const [searchParams] = useSearchParams()
   const [creating, setCreating] = useState(false)
   const [, setParams] = useSearchParams()
-  const filter = PROJECT_LIST_FILTERS.find(item => item.id === searchParams.get('filter'))?.id ?? 'all'
+  const filter = searchParams.get('filter') === 'active' ? 'active' : PROJECT_LIST_FILTERS.find(item => item.id === searchParams.get('filter'))?.id ?? 'all'
   function setFilter(value: ProjectListFilter) {
     const next = new URLSearchParams(searchParams)
     next.set('filter', value)
@@ -1498,7 +1512,7 @@ function ProjectsGallery() {
     queryFn: () => fetchProjectCardMeta(ids),
     enabled: ids.length > 0,
   })
-  const visible = projects.filter((project) => matchesProjectFilter(project.status, filter))
+  const visible = projects.filter((project) => matchesProjectFilter(project.status, filter, metaQuery.data?.[project.id]))
   function openCreateForm() {
     setCreating(true)
     window.setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
@@ -1507,19 +1521,6 @@ function ProjectsGallery() {
   const controls = <>
           <ProjectCounts projects={projects} />
           <div className="project-grid-toolbar">
-            <div className="project-filter" role="group" aria-label="Filter projects">
-              {PROJECT_LIST_FILTERS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="focus-ring"
-                  aria-pressed={filter === item.id}
-                  onClick={() => setFilter(item.id)}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
             <div className="project-view-toggle" role="group" aria-label="Project layout">
               {([['s', 'S'], ['m', 'M'], ['l', 'L'], ['list', 'List']] as const).filter(([id]) => !desktop || id !== 'list').map(([id, label]) => (
                 <button
@@ -1569,10 +1570,12 @@ function ProjectsGallery() {
       ) : (
         <div className="space-y-4">
           {!desktop && controls}
-          {visible.length === 0 ? (
+          {!metaQuery.data && !['all','completed','active'].includes(filter) ? (
+            metaQuery.isError ? <button onClick={() => void metaQuery.refetch()}>Retry loading progress</button> : <p role="status">Loading progress…</p>
+          ) : visible.length === 0 ? (
             <EmptyState
               icon={FolderKanban}
-              title={filter === 'completed' ? 'No completed projects' : 'No active projects'}
+              title="No matching projects"
               description="Try another filter, or start a new project."
               action={<Button size="sm" onClick={() => setFilter('all')}>Show all projects</Button>}
             />
