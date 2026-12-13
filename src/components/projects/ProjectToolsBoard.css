@@ -56,3 +56,5 @@
 .pt-empty-slot[data-over] { outline:2px dashed #355c62; background:#355c6212; }
 @media(max-width:700px) { .pt-empty-slot { display:none } }
 .pt-grid:has(> .pt-empty-slot) > .pt-tool { transform:none !important; }
+.pt-add-form:has(>a){flex-wrap:wrap}
+.pt-add-form>a{flex-basis:100%}

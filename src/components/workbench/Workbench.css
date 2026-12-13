@@ -222,3 +222,23 @@
 :root:root:root .workbench-project-tools .project-stat-chip { padding:8px 10px; border-radius:6px; min-height:34px }
 :root:root:root .workbench-project-tools .project-stat-chip:hover { background:#ffffff20 }
 :root:root:root .workbench-project-tools .project-stat-chip[aria-current] { background:#c7dbe8; color:#172a35 }
+
+/* Keep the desk visible around every desktop sheet. */
+:root:root:root .workbench-shell .workspace-content:not(:has(.workbench-gallery,.workbench-project-workspace)) {
+  padding:clamp(8px,1vw,12px);
+}
+:root:root:root .workbench-shell .workspace-content > .workbench-route:not(:has(.workbench-gallery,.workbench-project-workspace,.portal-task-page)),
+.workbench-shell .portal-task-page > div:first-child {
+  background:#f5f6f3de;
+  border:1px solid #fff8e9d9;
+  border-top:3px solid #d8eaf5;
+  border-radius:8px;
+  box-shadow:0 0 0 1px #171a14,0 6px 12px #171a1466;
+  padding:clamp(12px,1.5vw,18px);
+}
+:root:root:root .workbench-shell .workbench-route .portal-page-header {
+  padding-bottom:12px;border-bottom:1px solid #35465835;
+}
+:root:root:root .workbench-shell .workbench-route .portal-page-header h1 {
+  font:400 clamp(25px,2.4vw,34px)/1.15 Georgia,serif;letter-spacing:-.5px;color:#26343d;
+}

@@ -1,3 +1,5 @@
+import { useWorkspaceContextMenu, copyText } from '../components/WorkspaceContextMenu'
+import { webLink } from '../domain/projectTools/links'
 import { TaskPad } from '../components/projects/TaskPad'
 import { TaskImage, taskImage } from '../components/projects/TaskImage'
 import { projectSurfaceName, projectTone } from '../components/projects/projectPresentation'
@@ -363,6 +365,9 @@ function ProjectTaskRow({
   const notes = task.progressNotes ?? []
   const [writing, setWriting] = useState(false)
   const [editing, setEditing] = useState(false)
+  const openMenu = useWorkspaceContextMenu()
+  const link = webLink(task.title.split('\n').pop())
+  const displayTitle = link && task.title.includes('\n') ? task.title.slice(0,task.title.lastIndexOf('\n')) : task.title
   const [editTitle, setEditTitle] = useState(task.title)
   const [note, setNote] = useState('')
 
@@ -410,6 +415,9 @@ function ProjectTaskRow({
     onError: (error: Error) => toast(error.message, 'error'),
   })
 
+  function removeTask() {
+    if (window.confirm(`Delete subtask “${task.title}”? Its progress notes will remain in the project timeline.`)) deleteMutation.mutate(task.id)
+  }
   return (
     <div id={embedded ? undefined : `task-${task.id}`} className="border-b border-border last:border-b-0 scroll-mt-28">
       {editing ? (
@@ -420,8 +428,10 @@ function ProjectTaskRow({
             if (editTitle.trim()) editMutation.mutate({ taskId: task.id, title: editTitle.trim(), dueDate: task.due_date ?? undefined })
           }}
         >
-          <Input
+          <Textarea
+            rows={2}
             autoFocus
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit() } }}
             wrapperClassName="flex-1"
             aria-label={`Edit ${task.title}`}
             value={editTitle}
@@ -433,7 +443,15 @@ function ProjectTaskRow({
           </div>
         </form>
       ) : (
-      <div className="checklist-task-head">
+      <div className="checklist-task-head" onContextMenu={event => openMenu(event, [
+        {label:'Copy task', run:() => copyText(task.title)},
+        {label:'Add note', run:() => setWriting(true)},
+        ...(canCompleteWork ? [
+          {label:task.is_completed ? 'Undo completion' : 'Complete task', disabled:completeMutation.isPending, run:() => completeMutation.mutate(!task.is_completed)},
+          {label:'Edit task', run:() => { setEditTitle(task.title); setEditing(true) }},
+          {label:'Delete task…', disabled:deleteMutation.isPending, danger:true, run:removeTask},
+        ] : []),
+      ])}>
         <button type="button" role="checkbox" aria-checked={task.is_completed}
           onClick={() => completeMutation.mutate(!task.is_completed)}
           disabled={!canCompleteWork || completeMutation.isPending}
@@ -443,7 +461,8 @@ function ProjectTaskRow({
           {task.is_completed ? <CheckCircle2 size={17} aria-hidden="true" /> : <Circle size={17} aria-hidden="true" />}
         </button>
         <div className="checklist-task-content">
-          {embedded && canCompleteWork ? <button type="button" className="checklist-task-title checklist-inline-edit focus-ring" data-completed={task.is_completed || undefined} aria-label={`Edit task name: ${task.title}`} onClick={() => { setEditTitle(task.title); setEditing(true) }}>{task.title}</button> : <span className="checklist-task-title" data-completed={task.is_completed || undefined}>{task.title}</span>}
+          {embedded && canCompleteWork ? <button type="button" className="checklist-task-title checklist-inline-edit focus-ring" data-completed={task.is_completed || undefined} aria-label={`Edit task name: ${task.title}`} onClick={() => { setEditTitle(task.title); setEditing(true) }}>{displayTitle}</button> : <span className="checklist-task-title" data-completed={task.is_completed || undefined}>{displayTitle}</span>}
+          {link && <a href={link} rel="noreferrer" target="_blank" className="block text-sm underline break-all">{new URL(link).hostname} ↗</a>}
           <button type="button" className="checklist-note focus-ring" onClick={() => setWriting(value => !value)} aria-expanded={writing}>
             Add note
           </button>
@@ -461,9 +480,7 @@ function ProjectTaskRow({
         </div>
         <ChecklistActions label={`Actions for subtask: ${task.title}`}>
           <button type="button" onClick={() => setEditing(true)}><Pencil size={14} aria-hidden="true" />Edit subtask</button>
-          <button type="button" className="checklist-delete" disabled={deleteMutation.isPending} onClick={() => {
-            if (window.confirm(`Delete subtask “${task.title}”? Its progress notes will remain in the project timeline.`)) deleteMutation.mutate(task.id)
-          }}><Trash2 size={14} aria-hidden="true" />Delete subtask</button>
+          <button type="button" className="checklist-delete" disabled={deleteMutation.isPending} onClick={removeTask}><Trash2 size={14} aria-hidden="true" />Delete subtask</button>
         </ChecklistActions>
       </div>
       )}
@@ -948,6 +965,7 @@ function ProjectTeam({
 function AddWorkspaceTask({ projectId }: { projectId: string }) {
   const [title, setTitle] = useState('')
   const [image, setImage] = useState('')
+  const [dropping, setDropping] = useState(false)
   const [reading, setReading] = useState(false)
   const client = useQueryClient()
   const { toast } = useToast()
@@ -968,11 +986,13 @@ function AddWorkspaceTask({ projectId }: { projectId: string }) {
     catch (error) { toast(error instanceof Error ? error.message : 'Could not read image.', 'error') }
     finally { setReading(false) }
   }
-  return <form className="space-y-2 py-2" onDragOver={e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }}
-    onDrop={e => { if (e.dataTransfer.files.length) { e.preventDefault(); void attach(e.dataTransfer.files) } }}
+  return <form className={`space-y-2 py-2 ${dropping ? 'rounded-lg outline-2 outline-offset-4 outline-current bg-surface-hover' : ''}`}
+    onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect='copy'; setDropping(true) } }}
+    onDragLeave={e => { if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) setDropping(false) }}
+    onDrop={e => { setDropping(false); if (e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); void attach(e.dataTransfer.files) } }}
     onPaste={e => { if (e.clipboardData.files.length) { e.preventDefault(); void attach(e.clipboardData.files) } }}
     onSubmit={e => { e.preventDefault(); if (title.trim() && !busy) mutation.mutate() }}>
-    <Textarea label="New task" rows={3} value={title} disabled={mutation.isPending} placeholder="Type a task or drop a screenshot…"
+    <Textarea data-paste-image="" data-context-focus="Add task" label={dropping ? 'Drop image here' : 'New task'} rows={3} value={title} disabled={mutation.isPending} placeholder="Type a task or drop a screenshot…"
       onKeyDown={event => {
         if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return
         event.preventDefault()
