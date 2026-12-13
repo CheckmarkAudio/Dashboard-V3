@@ -1,3 +1,4 @@
+import type { WorkActivity } from '../../components/projects/projectListFilter'
 import { supabase } from '../supabase'
 
 export type ProjectStatus = 'planned' | 'active' | 'paused' | 'completed' | 'archived'
@@ -31,6 +32,7 @@ export interface ProjectTeamMember {
 }
 
 export interface ProjectTask {
+  progressNotes?: ProjectUpdate[]
   hasImage?: boolean
   id: string
   project_id: string
@@ -81,7 +83,7 @@ export async function fetchProjects(): Promise<Project[]> {
     .sort((a, b) => Number(Boolean(b.is_pinned)) - Number(Boolean(a.is_pinned)))
 }
 
-export interface ProjectCardMeta {
+export interface ProjectCardMeta extends WorkActivity {
   objectiveCount: number
   completedCount: number
   members: ProjectMember[]
@@ -96,21 +98,50 @@ function memberFromJoin(row: any): ProjectMember {
   }
 }
 
+// Read only dates and completion flags, never note text or board contents.
+async function activityRows(table: string, fields: string, ids: string[], key = 'id') {
+  const rows = []
+  for (let start = 0; ; start += 500) {
+    const {data, error} = await supabase.from(table).select('project_id,' + fields)
+      .in('project_id', ids).order(key).range(start, start + 499)
+    if (error) throw new Error(error.message)
+    rows.push(...(data ?? []) as unknown as Array<{project_id:string;created_at?:string;updated_at?:string;completed_at?:string;is_completed?:boolean}>)
+    if (!data || data.length < 500) return rows
+  }
+}
+
 export async function fetchProjectCardMeta(projectIds: string[]): Promise<Record<string, ProjectCardMeta>> {
   const meta: Record<string, ProjectCardMeta> = {}
-  for (const id of projectIds) meta[id] = { objectiveCount: 0, completedCount: 0, members: [] }
-  if (projectIds.length === 0) return meta
-  const [objectivesResult, membersResult] = await Promise.all([
-    supabase.from('project_objectives').select('project_id, is_completed').in('project_id', projectIds),
+  for (const id of projectIds) meta[id] = { assigned:0, progress:0, tasks:0, openTasks:0, objectiveCount:0, completedCount:0, members:[] }
+  if (!projectIds.length) return meta
+  const fields = 'created_at,completed_at,is_completed'
+  const [objectives, tasks, notes, boards, membersResult] = await Promise.all([
+    activityRows('project_objectives', fields, projectIds),
+    activityRows('assigned_tasks', fields, projectIds),
+    activityRows('project_updates', 'created_at', projectIds),
+    activityRows('project_toolboards', 'updated_at', projectIds, 'project_id'),
     supabase.from('project_members').select('project_id, member_id, member:team_members!project_members_member_id_fkey(display_name, avatar_url)').in('project_id', projectIds),
   ])
-  const error = objectivesResult.error ?? membersResult.error
-  if (error) throw new Error(error.message)
-  for (const row of objectivesResult.data ?? []) {
-    const entry = meta[row.project_id as string]
-    if (!entry) continue
-    entry.objectiveCount += 1
-    if (row.is_completed) entry.completedCount += 1
+  if (membersResult.error) throw new Error(membersResult.error.message)
+  for (const rows of [objectives, tasks]) {
+    for (const row of rows) {
+      const entry = meta[row.project_id]
+      if (!entry) continue
+      if (rows === objectives) {
+        entry.objectiveCount++
+        if (row.is_completed) entry.completedCount++
+      } else {
+        entry.tasks++
+        if (!row.is_completed) entry.openTasks++
+      }
+      if (!row.is_completed && row.created_at) entry.assigned = Math.max(entry.assigned, Date.parse(row.created_at))
+      if (row.completed_at) entry.progress = Math.max(entry.progress, Date.parse(row.completed_at))
+    }
+  }
+  for (const row of [...notes, ...boards]) {
+    const entry = meta[row.project_id]
+    const date = row.created_at ?? row.updated_at
+    if (entry && date) entry.progress = Math.max(entry.progress, Date.parse(date))
   }
   for (const row of membersResult.data ?? []) {
     const entry = meta[(row as { project_id: string }).project_id]
@@ -155,10 +186,16 @@ export async function fetchProjectDetail(projectId: string): Promise<{
   const error = projectResult.error ?? objectivesResult.error ?? tasksResult.error ?? updatesResult.error ?? membersResult.error ?? teamResult.error
   if (error) throw new Error(error.message)
   const members = (membersResult.data ?? []).map((row: any) => memberFromJoin(row))
+  const byTask = new Map<string, ProjectUpdate[]>()
+  for (const update of (updatesResult.data ?? []) as ProjectUpdate[]) {
+    if (!update.task_id) continue
+    if (!byTask.has(update.task_id)) byTask.set(update.task_id, [])
+    byTask.get(update.task_id)!.push(update)
+  }
   return {
     project: projectResult.data as Project,
     objectives: (objectivesResult.data ?? []) as ProjectObjective[],
-    tasks: (tasksResult.data ?? []).map(row => ({...row, hasImage: Array.isArray(row.project_task_images) ? row.project_task_images.length > 0 : Boolean(row.project_task_images)})) as ProjectTask[],
+    tasks: (tasksResult.data ?? []).map(row => ({...row, progressNotes: byTask.get(row.id), hasImage: Array.isArray(row.project_task_images) ? row.project_task_images.length > 0 : Boolean(row.project_task_images)})) as ProjectTask[],
     updates: (updatesResult.data ?? []) as ProjectUpdate[],
     members,
     teamMembers: (teamResult.data ?? []) as ProjectTeamMember[],

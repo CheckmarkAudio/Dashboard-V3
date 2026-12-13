@@ -218,3 +218,7 @@
  .workbench-navigation nav {max-width:100%;overflow-x:auto}
 }
 @media(max-width:560px){.workbench-quick-send strong{display:none}.workbench-navigation nav a{flex-shrink:0}}
+:root:root:root .workbench-project-tools .project-stats-strip { gap:3px }
+:root:root:root .workbench-project-tools .project-stat-chip { padding:8px 10px; border-radius:6px; min-height:34px }
+:root:root:root .workbench-project-tools .project-stat-chip:hover { background:#ffffff20 }
+:root:root:root .workbench-project-tools .project-stat-chip[aria-current] { background:#c7dbe8; color:#172a35 }

@@ -57,6 +57,7 @@ export function useProjectToolBoard(projectId: string, canEdit: boolean, onDirty
       const record = await saveProjectTools(projectId, base.revision, draft)
       await client.cancelQueries({ queryKey: projectToolKeys.board(projectId), exact: true })
       client.setQueryData(projectToolKeys.board(projectId), record)
+      void client.invalidateQueries({ queryKey: ['projects', 'card-meta'] })
       // Keep edits made while the request was in flight on the new revision.
       if (latest.current && latest.current !== draft) {
         client.setQueryData(draftKey, { draft: latest.current, base: record })
