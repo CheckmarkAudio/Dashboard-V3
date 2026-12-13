@@ -1,3 +1,4 @@
+import { eraseStrokes } from '../../domain/projectTools/erase'
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Button, Input, Textarea } from '../ui'
 import { convertMeasurement, type Measurement, type ProjectTool, type Stroke } from '../../domain/projectTools/model'
@@ -46,39 +47,74 @@ function Shopping({ tool, measurements, change }: { tool: Extract<ProjectTool, {
 }
 function Sketchpad({ tool, change, disabled }: { tool: Extract<ProjectTool,{type:'sketch'}>; change:(tool:ProjectTool)=>void; disabled:boolean }) {
   const [finger,setFinger] = useState(false), [width,setWidth] = useState(4)
-  const [active,setActive] = useState<Stroke | null>(null)
-  const stroke = useRef<Stroke | null>(null), pointer = useRef<number | null>(null)
+  const [erasing,setErasing] = useState(false)
+  const [preview,setPreview] = useState<Stroke[] | null>(null)
+  const history = useRef<{before:Stroke[]; after:Stroke[]}[]>([])
+  const gesture = useRef<{id:number; last:[number,number]; strokes:Stroke[]; erase:boolean} | null>(null)
   function position(event: PointerEvent<SVGSVGElement>): [number,number] {
     const rect = event.currentTarget.getBoundingClientRect()
     return [Math.round(Math.max(0,Math.min(1000,(event.clientX-rect.left)/rect.width*1000))*100)/100, Math.round(Math.max(0,Math.min(600,(event.clientY-rect.top)/rect.height*600))*100)/100]
   }
-  function finish(event: PointerEvent<SVGSVGElement>, cancelled = false) {
-    if (pointer.current !== event.pointerId) return
-    const next = stroke.current
-    pointer.current = null; stroke.current = null; setActive(null)
-    if (!cancelled && next) change({ ...tool, strokes:[...tool.strokes,next] })
+  function extend(event: PointerEvent<SVGSVGElement>) {
+    const drag = gesture.current
+    if (!drag || drag.id !== event.pointerId) return
+    const point = position(event)
+    if (Math.hypot(point[0]-drag.last[0],point[1]-drag.last[1]) < 1) return
+    if (drag.erase) {
+      drag.strokes = eraseStrokes(drag.strokes,drag.last,point,10000/event.currentTarget.getBoundingClientRect().width)
+    } else {
+      const line = drag.strokes[drag.strokes.length-1]!
+      if (line.points.length >= 1500) return
+      drag.strokes = [...drag.strokes.slice(0,-1),{...line,points:[...line.points,point]}]
+    }
+    drag.last = point
+    setPreview(drag.strokes)
   }
-  const strokes = active ? [...tool.strokes,active] : tool.strokes
+  function finish(event: PointerEvent<SVGSVGElement>) {
+    const drag = gesture.current
+    if (!drag || drag.id !== event.pointerId) return
+    if (event.type === 'pointerup') extend(event)
+    gesture.current = null
+    setPreview(null)
+    if (disabled || drag.strokes === tool.strokes) return
+    history.current = [...history.current.slice(-29),{before:tool.strokes,after:drag.strokes}]
+    change({...tool,strokes:drag.strokes})
+  }
+  function undo() {
+    const previous = history.current.pop()
+    if (previous && JSON.stringify(previous.after) === JSON.stringify(tool.strokes)) {
+      change({...tool, strokes:previous.before})
+    } else {
+      history.current = []
+      change({...tool,strokes:tool.strokes.slice(0,-1)})
+    }
+  }
+  const strokes = preview ?? tool.strokes
   return <>
     <div className="pt-inline">
       <label>Pen<select aria-label="Pen width" value={width} onChange={e => setWidth(Number(e.target.value))}><option value="2">Fine</option><option value="4">Medium</option><option value="8">Bold</option></select></label>
       <label className="pt-check"><input type="checkbox" checked={finger} onChange={e => setFinger(e.target.checked)} />Draw with finger</label>
-      <Button variant="secondary" size="sm" disabled={!tool.strokes.length} onClick={() => change({ ...tool, strokes:tool.strokes.slice(0,-1) })}>Undo stroke</Button>
+      <Button variant={erasing ? 'secondary' : 'primary'} size="sm" aria-pressed={!erasing} onClick={() => setErasing(false)}>Draw</Button>
+      <Button variant={erasing ? 'primary' : 'secondary'} size="sm" aria-pressed={erasing} title="Erase entire strokes" onClick={() => setErasing(true)}>Eraser</Button>
+      <Button variant="secondary" size="sm" disabled={!tool.strokes.length && !history.current.length} onClick={undo}>Undo</Button>
     </div>
-    <svg className="pt-sketch" viewBox="0 0 1000 600" role="img" aria-label="Hand-drawn note. Use a pen or mouse; enable Draw with finger for touch. A typed description is available below."
-      style={{touchAction:'none'}}
+    <svg className="pt-sketch" viewBox="0 0 1000 600" role="img" aria-label="Sketchpad"
+      style={{touchAction:'none',cursor:erasing?'cell':'crosshair'}}
       onPointerDown={event => {
-        if (disabled || pointer.current !== null || (event.pointerType === 'touch' && !finger) || event.button !== 0 || tool.strokes.length >= 300) return
-        event.preventDefault(); pointer.current = event.pointerId; event.currentTarget.setPointerCapture(event.pointerId)
-        stroke.current = { width, points:[position(event)] }; setActive(stroke.current)
+        if (disabled || gesture.current || (event.pointerType === 'touch' && !finger) || event.button !== 0 || (!erasing && tool.strokes.length >= 300)) return
+        event.preventDefault()
+        event.stopPropagation()
+        event.currentTarget.setPointerCapture(event.pointerId)
+        const point = position(event)
+        const next = erasing ? eraseStrokes(tool.strokes,point,point,10000/event.currentTarget.getBoundingClientRect().width)
+          : [...tool.strokes,{width,points:[point]}]
+        gesture.current = {id:event.pointerId,last:point,strokes:next,erase:erasing}
+        setPreview(next)
       }}
-      onPointerMove={event => {
-        if (pointer.current !== event.pointerId || !stroke.current || stroke.current.points.length >= 1500) return
-        const point = position(event), last = stroke.current.points[stroke.current.points.length-1]!
-        if (Math.hypot(point[0]-last[0],point[1]-last[1]) < 1) return
-        stroke.current = {...stroke.current,points:[...stroke.current.points,point]}; setActive(stroke.current)
-      }} onPointerUp={event => finish(event)} onPointerCancel={event => finish(event,true)} onLostPointerCapture={event => finish(event,true)}>
+      onPointerMove={extend} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}>
+      <g pointerEvents="none">
       {strokes.map((s,i) => s.points.length === 1 ? <circle key={i} cx={s.points[0]![0]} cy={s.points[0]![1]} r={s.width/2} fill="currentColor" /> : <polyline key={i} points={s.points.map(p=>p.join(',')).join(' ')} fill="none" stroke="currentColor" strokeWidth={s.width} strokeLinecap="round" strokeLinejoin="round" />)}
+      </g>
     </svg>
     {tool.strokes.length >= 300 && <p role="status">This sketchpad is full. Add another to keep drawing.</p>}
     <Textarea label="Caption / typed notes" value={tool.text} maxLength={20000} rows={2} onChange={e => change({...tool,text:e.target.value})} />

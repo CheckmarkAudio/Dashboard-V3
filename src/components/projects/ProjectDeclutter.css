@@ -224,3 +224,14 @@ a.project-back.is-compact { min-height: 40px; padding: 0 12px 0 8px; border-radi
 @media (min-width: 768px) {
   .project-actions-menu { max-height: min(60vh,420px); overflow-y:auto; }
 }
+
+.objective-progress-link {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline;
+  gap:8px 12px; padding:12px 10px; color:inherit; font-size:12px; line-height:1.4;
+}
+.objective-progress-link:hover { background:color-mix(in srgb,currentColor 8%,transparent) }
+.objective-progress-link > span { overflow-wrap:anywhere; text-wrap:pretty; font-weight:500 }
+.objective-progress-link > strong { white-space:nowrap; font-variant-numeric:tabular-nums }
+.objective-progress-link > div { grid-column:1/-1; height:5px; border-radius:8px; background:color-mix(in srgb,currentColor 20%,transparent) }
+.objective-progress-link i { display:block; height:100%; background:var(--color-gold); border-radius:inherit }
+.workbench-project-tools .objective-progress-link i { background:#f4ce89 }
