@@ -1,3 +1,4 @@
+import { ShoppingLink, useLinkDetails } from './ShoppingLink'
 import { useFocusTrap } from '../../hooks/useFocusTrap'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -483,6 +484,8 @@ function ExplorerDetail({
         <div className="project-panel-art"><Icon size={48} strokeWidth={1.5} /></div>
         <div className="project-panel-body">
           <h3>{row.name}</h3>
+          <ShoppingLink item={row} />
+          {!disabled && <ProductUrl key={row.id} value={row.url} apply={details => changeTool({...tool, items: tool.items.map(i => i.id === row.id ? {...i,...details} : i)})} />}
           <Input label="Item" value={row.name} maxLength={160} disabled={disabled} onChange={(event) => changeTool({ ...tool, items: tool.items.map((entry) => entry.id === row.id ? { ...entry, name: event.target.value } : entry) })} />
           <label className="pt-check">
             <input type="checkbox" checked={row.done} disabled={disabled} onChange={(event) => changeTool({ ...tool, items: tool.items.map((entry) => entry.id === row.id ? { ...entry, done: event.target.checked } : entry) })} />
@@ -519,4 +522,14 @@ function ExplorerDetail({
       {item.subtitle && <p>{item.subtitle}</p>}
     </div>
   )
+}
+
+
+function ProductUrl({ value, apply }: { value?: string; apply: (details: { name: string; url: string; image?: string }) => void }) {
+  const [url,setUrl] = useState('')
+  const { details, loading } = useLinkDetails(url)
+  return <div className="grid gap-2">
+    <Input label={value ? 'Replace link' : 'Product link'} type="url" placeholder="https://" value={url} onChange={e => setUrl(e.target.value)} />
+    {details && <><ShoppingLink item={details} /><Button disabled={loading} onClick={() => { apply(details); setUrl('') }}>Use link</Button></>}
+  </div>
 }

@@ -9,7 +9,7 @@ export const TOOL_CATALOG = [
 ] as const
 export type ToolType = typeof TOOL_CATALOG[number]['type']
 export interface Measurement { id: string; name: string; width: string; depth: string; height: string; unit: 'in' | 'cm'; notes: string }
-export interface ShoppingItem { id: string; name: string; done: boolean; measurementId: string | null }
+export interface ShoppingItem { url?: string; image?: string; id: string; name: string; done: boolean; measurementId: string | null }
 export interface Stroke { points: [number, number][]; width: number }
 interface ToolBase { id: string; title: string; wide: boolean }
 export type ProjectTool = ToolBase & (

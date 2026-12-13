@@ -1,3 +1,4 @@
+import { ShoppingLink, useLinkDetails } from './ShoppingLink'
 import { eraseStrokes } from '../../domain/projectTools/erase'
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Button, Input, Textarea } from '../ui'
@@ -33,15 +34,18 @@ function Measurements({ tool, change, expanded = false }: {expanded?: boolean; t
 }
 function Shopping({ tool, measurements, change }: { tool: Extract<ProjectTool, {type:'shopping'}>; measurements: Measurement[]; change: (tool: ProjectTool) => void }) {
   const [name,setName] = useState('')
+  const { details, loading } = useLinkDetails(name)
   return <>
     {tool.items.map(item => { const entry = measurements.find(e => e.id === item.measurementId); return <div className="pt-shopping-item" key={item.id}>
-      <label className="pt-check"><input type="checkbox" checked={item.done} onChange={e => change({ ...tool, items: tool.items.map(i => i.id === item.id ? { ...i, done:e.target.checked } : i) })} /><span className={item.done ? 'line-through text-text-muted' : ''}>{item.name}</span></label>
+      <label className="pt-check"><input type="checkbox" aria-label={item.name} checked={item.done} onChange={e => change({ ...tool, items: tool.items.map(i => i.id === item.id ? { ...i, done:e.target.checked } : i) })} />{item.url ? <span>{item.done ? 'Bought' : 'Mark as bought'}</span> : <span className={item.done ? 'line-through text-text-muted' : ''}>{item.name}</span>}</label>
+      <ShoppingLink item={item} />
       <label className="pt-link-label">Measurements<select aria-label={`Measurements for ${item.name}`} value={item.measurementId ?? ''} onChange={e => change({ ...tool, items: tool.items.map(i => i.id === item.id ? { ...i, measurementId:e.target.value || null } : i) })}><option value="">None</option>{measurements.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
       {entry && <div className="pt-linked-measure"><MeasurementValues entry={entry} />{entry.notes && <p>{entry.notes}</p>}</div>}
       <Button size="sm" variant="ghost" onClick={() => { if (window.confirm(`Remove “${item.name}” from this shopping list?`)) change({ ...tool, items: tool.items.filter(i => i.id !== item.id) }) }}>Remove item</Button>
     </div> })}
-    <form className="pt-add-form" onSubmit={e => { e.preventDefault(); if (!name.trim() || tool.items.length >= 200) return; change({ ...tool, items:[...tool.items,{id:crypto.randomUUID(),name:name.trim(),done:false,measurementId:null}] }); setName('') }}>
-      <Input label="Shopping item" value={name} maxLength={160} onChange={e => setName(e.target.value)} /><Button type="submit" disabled={!name.trim() || tool.items.length >= 200}>Add</Button>
+    <form className="pt-add-form" onSubmit={e => { e.preventDefault(); if (loading || !name.trim() || (!details && name.trim().length > 160) || tool.items.length >= 200) return; change({ ...tool, items:[...tool.items,{id:crypto.randomUUID(),...(details ?? {name:name.trim()}),done:false,measurementId:null}] }); setName('') }}>
+      {details && <ShoppingLink item={details} />}
+      <Input label="Item or link" value={name} maxLength={4096} onChange={e => setName(e.target.value)} /><Button type="submit" disabled={loading || !name.trim() || (!details && name.trim().length > 160) || tool.items.length >= 200}>{loading ? 'Loading…' : 'Add'}</Button>
     </form>
   </>
 }

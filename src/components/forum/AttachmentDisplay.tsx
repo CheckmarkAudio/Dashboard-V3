@@ -1,3 +1,4 @@
+import AddLinkToList from './AddLinkToList'
 import { useState } from 'react'
 import { Download, ExternalLink, Link2, Music } from 'lucide-react'
 import { detectLinkEmbed, type ChatAttachment } from '../../lib/forum/attachments'
@@ -27,7 +28,10 @@ export default function AttachmentDisplay({
   return (
     <div className="space-y-2 mt-1.5">
       {attachments.map((a, idx) => (
-        <AttachmentItem key={`${a.kind}-${idx}-${a.url}`} attachment={a} ownBubble={ownBubble} lazy={lazy} />
+        <div key={`${a.kind}-${idx}-${a.url}`}>
+          <AttachmentItem attachment={a} ownBubble={ownBubble} lazy={lazy} />
+          {a.kind === 'link' && <AddLinkToList url={a.url} />}
+        </div>
       ))}
     </div>
   )

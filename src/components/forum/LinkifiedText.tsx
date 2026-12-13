@@ -1,3 +1,4 @@
+import AddLinkToList from './AddLinkToList'
 // 2026-05-20 — Render plain forum message text with URLs as
 // clickable anchors. Replaces the previous `{message.content}`
 // approach which left pasted URLs as inert strings (user
@@ -81,15 +82,14 @@ export default function LinkifiedText({ text, mentionNames, mentionHref }: Linki
       {segments.map((seg, i) => {
         if (seg.type === 'link') {
           return (
-            <a
-              key={i}
+            <Fragment key={i}><a
               href={seg.href}
               target="_blank"
               rel="noopener noreferrer"
               className="text-gold underline underline-offset-2 decoration-gold/40 hover:decoration-gold transition-colors break-all"
             >
               {seg.value}
-            </a>
+            </a><AddLinkToList url={seg.href} /></Fragment>
           )
         }
         return (
