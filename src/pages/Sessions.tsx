@@ -1,3 +1,4 @@
+import { useSavedTab } from '../hooks/useSavedTab'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -81,8 +82,8 @@ export default function Sessions() {
   // standalone /admin/clients page (which the user asked to retire).
   // URL hash drives the initial state so a deep link (or the booking-
   // modal "Manage clients" hint) can jump straight to the Clients view.
-  const [view, setView] = useState<ViewTab>(() =>
-    typeof window !== 'undefined' && window.location.hash === '#clients' ? 'clients' : 'bookings',
+  const [view, setView] = useSavedTab<ViewTab>('bookings','bookings',['bookings','clients'],
+    window.location.hash === '#clients' ? 'clients' : undefined,
   )
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -92,7 +93,7 @@ export default function Sessions() {
     }
   }, [view])
 
-  const [activeCategory, setActiveCategory] = useState<CategoryTab>('All')
+  const [activeCategory, setActiveCategory] = useSavedTab<CategoryTab>('booking-category','All',CATEGORIES)
   const [showBooking, setShowBooking] = useState(false)
   // PR #158 — Reschedule from the BookingStatusPopover opens
   // CreateBookingModal in edit mode (mirror of Calendar.tsx).

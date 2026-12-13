@@ -1,3 +1,4 @@
+import { useSavedTab } from '../../hooks/useSavedTab'
 import { useState, type ReactNode, type ChangeEvent } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { DndContext, DragOverlay, closestCenter, type DragEndEvent } from '@dnd-kit/core'
@@ -26,7 +27,7 @@ export default function ProjectInlineWorkspace({projectId,teamId,userId,summary,
  renderTasks:(filter:'all'|'open'|'done')=>ReactNode;state:ReturnType<typeof useProjectToolBoard>;onEditProject:()=>void
 }) {
  const {board,query,disabled,dirty,saving,saved,error,stale}=state
- const [filter,setFilter]=useState<'all'|'open'|'done'>('all')
+ const [filter,setFilter]=useSavedTab<'all'|'open'|'done'>('tasks:'+projectId,'all',['all','open','done'])
  const [dragging,setDragging]=useState<ProjectSectionId|null>(null)
  const client=useQueryClient(),{toast}=useToast()
  const inspo=useQuery({queryKey:projectMediaKeys.inspo(projectId),queryFn:()=>fetchProjectInspo(projectId)})

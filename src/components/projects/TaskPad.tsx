@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useSavedTab } from '../../hooks/useSavedTab'
+import { TaskOrder } from './TaskOrder'
+import { type ReactNode } from 'react'
 import type { ProjectTask } from '../../lib/queries/projects'
 import './TaskPad.css'
 
@@ -7,7 +9,7 @@ export function TaskPad({ tasks, renderRow, composer }: {
   renderRow: (task: ProjectTask) => ReactNode
   composer: ReactNode
 }) {
-  const [filter, setFilter] = useState<'Open' | 'Completed' | 'All'>('Open')
+  const [filter, setFilter] = useSavedTab<'Open'|'Completed'|'All'>('task-pad','Open',['Open','Completed','All'])
   const open = tasks.filter(t => !t.is_completed).length
   const visible = tasks.filter(t => filter === 'All' || t.is_completed === (filter === 'Completed'))
   return <section className="task-pad" aria-label="Task notepad">
@@ -17,10 +19,11 @@ export function TaskPad({ tasks, renderRow, composer }: {
           {f} <span>{f === 'All' ? tasks.length : f === 'Open' ? open : tasks.length-open}</span>
         </button>)}
     </div>
+    <TaskOrder composer={composer && <div className="task-pad-compose">{composer}</div>}>
     <div className="task-pad-paper">
       {visible.map(renderRow)}
       {!visible.length && <p className="task-pad-empty">{filter === 'Completed' ? 'No completed tasks' : open === 0 && tasks.length ? 'All caught up' : 'No tasks yet'}</p>}
     </div>
-    {composer && <div className="task-pad-compose">{composer}</div>}
+    </TaskOrder>
   </section>
 }

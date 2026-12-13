@@ -45,3 +45,6 @@
 .pt-notepad .task-pad { border:none; border-radius:0; box-shadow:none; }
 .pt-notepad .task-pad-bar { border-radius:0; padding:6px 10px 10px; }
 .pt-notepad .task-pad-paper { border-radius:0; }
+.task-order-editor { min-width:0; display:flow-root }
+.task-order-editor > button { display:flex; gap:5px; align-items:center; margin:4px 0 0 auto; padding:6px 8px; border-radius:6px; font-size:12px; color:var(--color-text-muted) }
+.task-order-editor > button:hover { background:var(--color-surface-hover);color:var(--color-text) }

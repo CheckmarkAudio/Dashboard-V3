@@ -1,3 +1,4 @@
+import { useSavedTab } from '../hooks/useSavedTab'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 // Add Media page — `/add-media`
 //
@@ -214,9 +215,9 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
   const { profile } = useAuth()
   const queryClient = useQueryClient()
 
-  const [view, setView] = useState<'grid' | 'list'>('grid')
+  const [view, setView] = useSavedTab<'grid'|'list'>('media-layout','grid',['grid','list'])
   const [filter, setFilter] = useState('')
-  const [mediaKind, setMediaKind] = useState('All')
+  const [mediaKind, setMediaKind] = useSavedTab<string>(compact ? 'recent-media' : 'media','All',['All','Audio','Video','Images','Documents'])
   const [showFilters, setShowFilters] = useState(false)
   const uploadInputRef = useRef<HTMLInputElement>(null)
   const [dragOver, setDragOver] = useState(false)
@@ -416,6 +417,15 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
   )
 
   return (
+    <>
+    {!compact && <aside className="desk-filters" aria-label="Media types">
+      <h2>Media</h2>
+      {['All','Audio','Video','Images','Documents'].map(kind =>
+        <button key={kind} type="button" aria-pressed={mediaKind === kind} onClick={() => setMediaKind(kind)}>
+          {kind}<strong>{history.data ? history.data.filter(row => kind === 'All' || getMediaKind(row) === kind).length : '—'}</strong>
+        </button>)}
+      {history.data && <small>{formatBytes(history.data.reduce((total,row) => total + row.size_bytes,0))} · Latest 200</small>}
+    </aside>}
     <div className={compact ? "overview-submissions" : "media-workspace mx-auto animate-fade-in"}>
       {!compact && <>
         <header className="media-page-heading studio-page-heading">
@@ -645,6 +655,7 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
         </div>
       )}
     </div>
+    </>
   )
 }
 

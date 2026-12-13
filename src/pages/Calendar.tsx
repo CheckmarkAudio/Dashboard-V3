@@ -1,3 +1,4 @@
+import { useSavedTab } from '../hooks/useSavedTab'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -352,7 +353,7 @@ export default function Calendar() {
     return () => { cancelled = true }
   }, [isPhone, phoneView, monthStart, monthTick])
 
-  const [activeTab, setActiveTab] = useState<'bookings' | 'schedule'>('bookings')
+  const [activeTab, setActiveTab] = useSavedTab<'bookings'|'schedule'>('calendar','bookings',['bookings','schedule'])
   const showMonthGrid = isPhone && activeTab === 'bookings' && phoneView === 'month'
   const [selectedStudio, setSelectedStudio] = useState<string | null>(null)
   const studioFilterActive = selectedStudio !== null
@@ -586,6 +587,15 @@ export default function Calendar() {
   const HOUR_PX = 76
 
   return (
+    <>
+    <aside className="desk-filters" aria-label="Calendar sections">
+      <h2>Calendar</h2>
+      <small>{WEEK[0]?.date} – {WEEK[6]?.date}</small>
+      <button type="button" aria-pressed={activeTab === 'bookings'} onClick={() => setActiveTab('bookings')}>Bookings<strong>{loading || error ? '—' : bookings.length}</strong></button>
+      <button type="button" aria-pressed={activeTab === 'schedule'} onClick={() => setActiveTab('schedule')}>Team schedule<strong>{loading || error ? '—' : filteredScheduleExpanded.length}</strong></button>
+      {activeTab === 'bookings' && <button type="button" aria-pressed={showWeekends} onClick={() => setShowWeekends(!showWeekends)}>Weekends<strong>{loading || error ? '—' : weekendBookings}</strong></button>}
+      {weekOffset !== 0 && <button type="button" onClick={() => setWeekOffset(0)}>This week</button>}
+    </aside>
     <div className="calendar-page max-w-6xl mx-auto animate-fade-in">
       {showBooking && (
         <CreateBookingModal
@@ -1246,5 +1256,6 @@ export default function Calendar() {
       </div>
       )}
     </div>
+    </>
   )
 }
