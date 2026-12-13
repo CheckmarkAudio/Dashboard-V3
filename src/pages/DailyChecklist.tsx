@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import {
   ClipboardList,
+  FolderKanban,
   LayoutGrid,
   ListChecks,
   MonitorCog,
@@ -9,6 +10,7 @@ import {
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useAuth } from '../contexts/AuthContext'
 import { Button, PageHeader } from '../components/ui'
+import { ProjectTasksPane } from './Projects'
 import MyTasksCard from '../components/tasks/MyTasksCard'
 import {
   StudioAssignedTasksCard,
@@ -29,7 +31,7 @@ import { AdminSectionNavItem, type AdminSection } from '../components/admin/Admi
  * File name stays `DailyChecklist` for backward compat with route
  * mapping; the page title stays 'Tasks'.
  */
-type TaskPaneId = 'my_tasks' | 'team_tasks' | 'studio_tasks'
+type TaskPaneId = 'projects' | 'my_tasks' | 'team_tasks' | 'studio_tasks'
 type TaskViewMode = 'focused' | 'widgets'
 
 type TaskPane = AdminSection<TaskPaneId>
@@ -40,6 +42,9 @@ const TASK_PANES: TaskPane[] = [
     title: 'My Tasks',
     subtitle: 'Your personal queue',
     icon: ListChecks,
+  },
+  {
+    key: 'projects', title: 'Project Tasks', subtitle: '', icon: FolderKanban,
   },
   {
     key: 'team_tasks',
@@ -58,6 +63,7 @@ const DEFAULT_TASK_PANE = TASK_PANES[0]!
 
 function renderTaskPane(paneId: TaskPaneId): ReactNode {
   switch (paneId) {
+    case 'projects': return <ProjectTasksPane />
     case 'team_tasks':
       return <TeamAssignedTasksCard />
     case 'studio_tasks':

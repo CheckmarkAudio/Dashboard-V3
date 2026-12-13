@@ -58,10 +58,13 @@ export default function ProjectExplorer({
   tasks,
   stats,
   renderTasks,
-  onDirtyChange,
+  boardState,
   onEditProject,
   previewSelect,
+  listView,
   mode = 'cards',
+  onShowCards,
+  onShowObjectives,
 }: {
   projectId: string
   teamId: string
@@ -71,13 +74,15 @@ export default function ProjectExplorer({
   objectives: { id: string; title: string }[]
   tasks: ExplorerTask[]
   stats: { objectivesDone: number; objectivesTotal: number }
-  renderTasks: (objectiveId: string | null) => ReactNode
-  onDirtyChange: (dirty: boolean) => void
+  renderTasks: (objectiveId: string | null, taskId?: string) => ReactNode
+  boardState: ReturnType<typeof useProjectToolBoard>
   onEditProject?: () => void
   previewSelect?: string | null
+  listView?: boolean
   mode?: 'cards' | 'stats'
+  onShowCards?: () => void
+  onShowObjectives?: () => void
 }) {
-  const boardState = useProjectToolBoard(projectId, canEdit, onDirtyChange)
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const inspoQuery = useQuery({
@@ -111,6 +116,13 @@ export default function ProjectExplorer({
     (section === 'all' || section === entry.id)
     && (items.some((item) => item.section === entry.id) || canEdit)
   ))
+
+  function exploreSection(next: ExplorerSectionId | 'all') {
+    setSection(next)
+    const first = next === 'all' ? null : items.find(item => item.section === next && !item.done) ?? items.find(item => item.section === next)
+    setSelectedId(first?.id ?? null)
+    onShowCards?.()
+  }
 
   function closePanel() { setSelectedId(null) }
   useEffect(() => {
@@ -197,12 +209,12 @@ export default function ProjectExplorer({
   const selectedRecord = selected?.inspoId ? inspoQuery.data?.images.find((image: ProjectInspoImage) => image.id === selected.inspoId) : undefined
 
   return (
-    <div className="project-deck">
+    <div className={listView ? "project-deck project-list-view" : "project-deck"}>
       <div className="project-stat-row" aria-label="Project stats">
-        <div className="project-stat-block"><strong>{counts.objectivesDone}/{counts.objectivesTotal}</strong><span>Objectives done</span></div>
-        <div className="project-stat-block"><strong>{counts.tasksOpen}</strong><span>Tasks open</span></div>
-        <div className="project-stat-block"><strong>{counts.shoppingTotal ? `${counts.shoppingDone}/${counts.shoppingTotal}` : '—'}</strong><span>Shopping</span></div>
-        <div className="project-stat-block"><strong>{counts.itemCount}</strong><span>Items</span></div>
+        <button type="button" className="project-stat-block focus-ring" onClick={() => onShowObjectives?.()}><strong>{counts.objectivesDone}/{counts.objectivesTotal}</strong><span>Objectives done</span></button>
+        <button type="button" className="project-stat-block focus-ring" onClick={() => exploreSection('tasks')}><strong>{counts.tasksOpen}</strong><span>Tasks open</span></button>
+        <button type="button" className="project-stat-block focus-ring" onClick={() => exploreSection('shopping')}><strong>{counts.shoppingTotal ? `${counts.shoppingDone}/${counts.shoppingTotal}` : '—'}</strong><span>Shopping</span></button>
+        <button type="button" className="project-stat-block focus-ring" onClick={() => exploreSection('all')}><strong>{counts.itemCount}</strong><span>Items</span></button>
       </div>
 
       {(error || query.error) && (
@@ -221,10 +233,10 @@ export default function ProjectExplorer({
       {tab === 'stats' && (
         <div className="project-stats-page">
           <div className="project-stat-row">
-            <div className="project-stat-block"><strong>{counts.objectivesDone}/{counts.objectivesTotal}</strong><span>Objectives complete</span></div>
-            <div className="project-stat-block"><strong>{counts.tasksOpen}/{counts.tasksTotal}</strong><span>Tasks still open</span></div>
-            <div className="project-stat-block"><strong>{counts.shoppingDone}/{counts.shoppingTotal}</strong><span>Shopping checked off</span></div>
-            <div className="project-stat-block"><strong>{counts.itemCount}</strong><span>Explorable items</span></div>
+            <button type="button" className="project-stat-block focus-ring" onClick={() => onShowObjectives?.()}><strong>{counts.objectivesDone}/{counts.objectivesTotal}</strong><span>Objectives complete</span></button>
+            <button type="button" className="project-stat-block focus-ring" onClick={() => exploreSection('tasks')}><strong>{counts.tasksOpen}/{counts.tasksTotal}</strong><span>Tasks still open</span></button>
+            <button type="button" className="project-stat-block focus-ring" onClick={() => exploreSection('shopping')}><strong>{counts.shoppingDone}/{counts.shoppingTotal}</strong><span>Shopping checked off</span></button>
+            <button type="button" className="project-stat-block focus-ring" onClick={() => exploreSection('all')}><strong>{counts.itemCount}</strong><span>Explorable items</span></button>
           </div>
           <p className="text-caption text-text-muted">Shopping has no price field yet, so this view uses item counts instead of a budget total.</p>
         </div>
@@ -236,7 +248,7 @@ export default function ProjectExplorer({
             <div className="project-section-filters" role="group" aria-label="Filter items">
               <button type="button" className="focus-ring" aria-pressed={section === 'all'} onClick={() => setSection('all')}>All</button>
               {EXPLORER_SECTIONS.map((entry) => (
-                <button key={entry.id} type="button" className="focus-ring" aria-pressed={section === entry.id} onClick={() => setSection(entry.id)}>
+                <button key={entry.id} type="button" className="focus-ring" aria-pressed={section === entry.id} onClick={() => exploreSection(entry.id)}>
                   {entry.title}
                 </button>
               ))}
@@ -344,7 +356,7 @@ export default function ProjectExplorer({
                     const count = items.filter((item) => item.section === entry.id).length
                     return (
                       <li key={entry.id}>
-                        <button type="button" className="focus-ring" onClick={() => setSection(entry.id)}>
+                        <button type="button" className="focus-ring" onClick={() => exploreSection(entry.id)}>
                           <span>{entry.title}</span>
                           <span className="project-panel-count">{count}</span>
                         </button>
@@ -375,7 +387,7 @@ function ExplorerDetail({
   inspo: InspoImage[]
   disabled: boolean
   changeTool: (tool: ProjectTool) => void
-  renderTasks: (objectiveId: string | null) => ReactNode
+  renderTasks: (objectiveId: string | null, taskId?: string) => ReactNode
   objectives: { id: string; title: string }[]
   canEdit: boolean
   inspoRecord?: ProjectInspoImage
@@ -419,7 +431,7 @@ function ExplorerDetail({
         <div className="project-panel-art"><Icon size={48} strokeWidth={1.5} /></div>
         <div className="project-panel-body">
           <h3>{item.title}</h3>
-          {renderTasks(null)}
+          {renderTasks(null, item.taskId)}
         </div>
       </>
     )

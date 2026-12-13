@@ -1,3 +1,4 @@
+import MediaShortcut from './media/MediaShortcut'
 import SamplePreviewBadge from './SamplePreviewBadge'
 import AppearanceLink from './AppearanceLink'
 import { Suspense, useState, useRef, useEffect, useLayoutEffect, useMemo, type ComponentType } from 'react'
@@ -640,6 +641,7 @@ export default function Layout() {
                 notifications bell). */}
             <SamplePreviewBadge />
             <AppearanceLink />
+            <MediaShortcut />
             <MessagesBell />
             <NotificationsBell />
           </div>

@@ -87,9 +87,9 @@ export function useChannelChat(channelId: string | null) {
 
   const deleteMessage = useCallback(
     async (id: string) => {
-      // Optimistic: remove immediately so the UI feels instant.
+      const { error } = await supabase.from('chat_messages').delete().eq('id', id)
+      if (error) throw error
       setMessages((prev) => prev.filter((m) => m.id !== id))
-      await supabase.from('chat_messages').delete().eq('id', id)
       // Realtime DELETE event will also fire but deduplication is harmless.
     },
     [],

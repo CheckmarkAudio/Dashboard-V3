@@ -292,3 +292,15 @@
 .project-tool-editor{display:grid;gap:14px;min-width:0}
 .project-panel-body select{display:block;max-width:100%;min-height:44px;margin-top:6px;padding:8px 10px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-surface);color:var(--color-text);font-size:16px}
 .project-panel.is-sheet .project-panel-art:has(>svg){min-height:72px;padding:12px}
+button.project-stat-block { text-align: left; cursor: pointer; transition: border-color 150ms, box-shadow 150ms; }
+button.project-stat-block:hover { border-color: var(--color-gold); box-shadow: 0 3px 12px #0002; }
+.project-panel-list button:hover { background: var(--color-surface-hover); }
+
+.project-list-view .project-tile-grid { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.project-list-view .project-tile { flex-direction: row; align-items: center; min-height: 46px; gap: 10px; padding: 6px 10px; }
+.project-list-view .project-tile-thumb { flex: 0 0 36px; height: 36px; min-height: 0; border-radius: 7px; }
+.project-list-view .project-tile-thumb svg, .project-list-view .is-add svg { width: 20px; height: 20px; }
+.project-list-view .project-tile-body { padding: 4px 0; overflow-wrap: anywhere; }
+.project-list-view .project-tile-body strong { display: block; }
+.project-list-view .project-tile.is-add { min-height: 40px; justify-content: flex-start; }
+.project-stat-chip:hover, .project-stat-chip[aria-expanded=true] { border-color: var(--color-gold); color: var(--color-gold); }
