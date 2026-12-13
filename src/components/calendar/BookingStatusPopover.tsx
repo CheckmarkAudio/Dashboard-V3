@@ -176,7 +176,7 @@ export default function BookingStatusPopover({
       ref={popoverRef}
       role="menu"
       aria-label={`Booking status actions for ${status}`}
-      className="fixed z-[60] min-w-[180px] rounded-xl border border-border bg-surface shadow-2xl overflow-hidden"
+      className="app-phone-sheet fixed z-[60] min-w-[180px] rounded-xl border border-border bg-surface shadow-2xl overflow-hidden"
       style={{
         top: pos.top,
         left: pos.left,
@@ -262,7 +262,7 @@ export default function BookingStatusPopover({
           (clipped by the Sessions table's outer rounded-lg wrapper),
           which reads as "the dropdown isn't responsive." */}
       {typeof document !== 'undefined' && popoverContent
-        ? createPortal(popoverContent, document.body)
+        ? createPortal(<><div className="app-phone-scrim" role="presentation" onClick={() => { setOpen(false); setConfirmingCancel(false) }} />{popoverContent}</>, document.body)
         : null}
     </span>
   )

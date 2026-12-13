@@ -1,0 +1,63 @@
+/*
+ * Forum on phones (<= 759px, same breakpoint as the bottom nav): a Discord-style two-step flow.
+ *   list view  -> search on top, compact "# name" rows, unread DMs bold with a dot, Direct messages section
+ *   chat view  -> full-screen chat with a back arrow, composer pinned to the bottom (keyboard-safe)
+ * Desktop and tablets keep the split view untouched: everything is inside the media query except the hidden back arrow.
+ */
+.forum-back { display: none; }
+
+@media (max-width: 759px) {
+  .forum-page { animation: none !important; transform: none !important; display: block; height: auto; min-height: 0; }
+  .forum-page > .studio-page-heading { padding: 4px 0 10px; min-height: 0; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+  .forum-page > .studio-page-heading h1 { font-size: 30px; margin: 0; }
+  .forum-page > .studio-page-heading .studio-secondary { display: none; }
+  .forum-page > .studio-page-heading .studio-primary { min-height: 44px; padding: 0 14px; }
+  .forum-filter-bar { display: none; }
+
+  .forum-workspace { display: block; height: auto; border-radius: 14px; overflow: visible; }
+  .forum-conversations { width: 100%; max-width: none; min-width: 0; max-height: none; overflow: visible; border: 0; }
+  .forum-find { position: sticky; top: 0; min-height: 0; padding: 10px 12px; border-radius: 14px 14px 0 0; }
+  .forum-find .studio-search { min-height: 44px; }
+  .forum-members { display: none; }
+
+  .forum-channel-section > div:first-child, .forum-dm-section > div:first-child { padding: 12px 14px 4px; align-items: center; }
+  .forum-channel-section > div:first-child button, .forum-dm-section > div:first-child button { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .forum-channel-section > div:last-child, .forum-dm-section > div:last-child { padding: 0 6px 8px; }
+
+  /* "# name" rows: no circled icon, no description line */
+  .forum-conversation-row { min-height: 48px; padding: 8px 12px; gap: 10px; border-bottom: 0; border-radius: 10px; }
+  .forum-conversation-row > svg { padding: 0; border: 0; border-radius: 0; background: none; width: 18px; height: 18px; color: var(--color-text-light); }
+  .forum-conversation-row[aria-current='true'] { background: none; box-shadow: none; }
+  .forum-channel-section .forum-conversation-label small { display: none; }
+  .forum-conversation-label strong { font-size: 16px; font-weight: 500; color: var(--color-text); }
+  .forum-conversation-label small { margin-top: 2px; font-size: 13px; }
+  .forum-conversation-time { font-size: 11px; }
+
+  .forum-dm-section .forum-conversation-row { min-height: 60px; }
+  .forum-dm-section .forum-conversation-row.is-unread .forum-conversation-label strong { font-weight: 800; }
+  .forum-dm-section .forum-conversation-row.is-unread .forum-conversation-label small { color: var(--color-text); font-weight: 600; }
+  .forum-dm-section .forum-conversation-row.is-unread .forum-conversation-time { color: var(--color-text); font-weight: 700; }
+
+  /* list view hides the chat; chat view hides the list */
+  .forum-page[data-phone-view='list'] .forum-chat { display: none; }
+  .forum-page[data-phone-view='chat'] > .studio-page-heading,
+  .forum-page[data-phone-view='chat'] .forum-conversations { display: none; }
+
+  .forum-page[data-phone-view='chat'] .forum-workspace {
+    position: fixed; left: 0; right: 0; top: var(--app-vv-top, 0px); height: var(--app-vh, 100dvh);
+    z-index: 48; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--color-surface-alt);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .forum-page[data-phone-view='chat'] .forum-chat { display: flex; flex: 1; height: auto; min-height: 0; }
+  body:has(.forum-page[data-phone-view='chat']) .app-help-button { display: none; }
+
+  .forum-chat-heading { min-height: 56px; padding: 6px 12px 6px 4px; gap: 8px; padding-top: max(6px, env(safe-area-inset-top)); justify-content: flex-start; }
+  .forum-chat-heading > .flex-1 { flex: 1; }
+  .forum-chat-heading > span:last-child { display: none; }
+  .forum-chat-heading .forum-thread-avatar { display: none; }
+  .forum-back { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--color-text); }
+  .forum-message-stream { padding: 12px; }
+  .forum-composer { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--color-surface); }
+  .forum-composer :is(input[type='text']) { min-height: 44px; }
+  .forum-composer button { min-width: 44px; min-height: 44px; }
+}

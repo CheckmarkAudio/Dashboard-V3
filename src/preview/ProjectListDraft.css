@@ -1,0 +1,33 @@
+:root:root:root .project-list-draft {display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.45}
+.project-list-draft * {box-sizing:border-box}
+.project-list-draft button,.project-list-draft input,.project-list-draft textarea {font:inherit}
+.project-list-draft button {cursor:pointer}
+.project-list-draft button:disabled {opacity:.5;cursor:default}
+.pld-draftbar {display:flex;align-items:center;gap:12px;padding:7px 18px;background:#c7dbe8;color:#172a35;font-size:11px}
+.pld-draftbar strong {letter-spacing:1px;font-size:10px}
+.pld-draftbar button {margin-left:auto;text-decoration:underline}
+.pld-header {display:flex;align-items:center;gap:12px;padding:10px 18px;color:#fff8e9;border-bottom:1px solid #fff8e933}
+.pld-header img {width:34px;height:34px;border-radius:5px;background:white}
+.pld-header strong {font:22px Georgia,serif;display:block}.pld-header small {font-size:9px;letter-spacing:2px;display:block}
+.pld-header>a {display:flex;gap:7px;margin-left:auto;padding:7px 12px;border-radius:5px;background:#c7dbe8;color:#172a35;text-decoration:none}
+.pld-header>button {display:none}
+.pld-comparison {display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 16px;color:#fff8e9;background:#19242c66;border-bottom:1px solid #fff8e933;font-size:12px}
+.pld-comparison>div {display:flex;gap:6px}.pld-comparison button {padding:8px 16px;border:1px solid #fff8e977;border-radius:5px}
+.pld-comparison button[aria-pressed=true] {background:#f5dce1;color:#332c35;border-color:#fff8e9}
+.pld-body {display:flex;flex:1;min-height:0}.pld-sidebar {flex:0 0 188px}
+.pld-sidebar .workbench-new-project {text-decoration:none}.pld-sidebar .workbench-project-switcher>span {padding:10px 8px;font-size:12px;border-radius:5px}
+.pld-sidebar .pld-current {background:#c7dbe8;color:#172a35}.pld-sidebar-note {font-size:11px;color:#fff8e999;margin-top:36px;line-height:1.8}
+.pld-canvas {flex:1;min-width:0;padding:12px;overflow:hidden}.pld-project {padding:22px 30px 30px!important}
+.pld-project-heading {display:flex;gap:20px;align-items:center;justify-content:space-between}.pld-project-heading small {font-size:10px;letter-spacing:1px;color:#52616a}
+.pld-project h1 {font:30px/1.2 Georgia,serif;margin:6px 0 0}.pld-status {font-size:11px;color:#355c62;border:1px solid #355c6255;padding:4px 10px;border-radius:20px}
+.pld-summary {width:100%;background:transparent;border:1px solid transparent;resize:vertical;color:#425661;margin:12px 0 23px;padding:4px 0;font-size:13px!important;line-height:1.6!important}
+.pld-task-section {max-width:1100px;margin:0 auto 28px}
+.pld-list-heading {display:flex;justify-content:space-between;gap:12px;align-items:center;padding:15px 20px}.pld-list-heading>div {display:flex;gap:10px;align-items:center}.pld-list-heading h2 {font:22px Georgia,serif;margin:0}.pld-list-heading>span {font-size:12px;color:#425661}
+.pld-list-controls {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 20px;font-size:11px;color:#52616a}.pld-list-controls>div {display:flex;gap:3px}.pld-list-controls button {padding:4px 9px;border-radius:4px}.pld-list-controls button[aria-pressed=true] {background:#c7dbe8;color:#172a35}
+.pld-tasks {list-style:none;padding:0;margin:0}.pld-tasks>li {display:flex;gap:13px;align-items:flex-start;padding:12px 20px;border-bottom:1px solid #35465824;min-height:51px}.pld-tasks>li>div {flex:1;min-width:0}.pld-tasks textarea {width:100%;field-sizing:content;resize:none;display:block;overflow:hidden;min-height:22px;background:transparent;border:0;padding:0;line-height:1.5;color:#26343d}.pld-tasks small {display:block;font-size:11px;color:#52616a;margin-top:2px}.pld-tasks input[type=checkbox],.pld-supporting input {width:19px;height:19px;flex:none;margin-top:2px;accent-color:#355c62;cursor:pointer}.pld-tasks .is-done textarea {text-decoration:line-through;color:#64716e}.pld-tasks .is-done>svg {color:#355c62;margin-top:5px}
+.pld-add {display:flex;align-items:center;gap:10px;padding:15px 20px}.pld-add input {flex:1;min-width:0;background:transparent;padding:6px;border:0;color:#26343d}.pld-add button {background:#c7dbe8;border:1px solid #8faab977;border-radius:5px;padding:7px 12px;color:#172a35;font-size:12px}
+.pld-module .pld-task-section {background:#fff9eea8;border:1px solid #fff8e9;border-radius:7px;box-shadow:0 4px 12px #172a351a;overflow:hidden}.pld-module .pld-list-heading {background:#c7dbe8c9;border-bottom:1px solid #8faab977}.pld-module .pld-tasks {background:linear-gradient(90deg,transparent 49px,#c5939377 49px,#c5939377 50px,transparent 50px)}
+.pld-plain .pld-task-section {background:transparent}.pld-plain .pld-list-heading {padding:0 0 10px;border-bottom:2px solid #355c6244}.pld-plain .pld-list-controls {padding:10px 0}.pld-plain .pld-tasks>li {padding:12px 0}.pld-plain .pld-add {padding:15px 0}
+.pld-supporting {max-width:1100px;margin:auto;display:grid;grid-template-columns:1.4fr 1fr;gap:28px}.pld-supporting h2 {font:21px Georgia,serif;margin:0 0 12px}.pld-supporting textarea {width:100%;resize:vertical;background:#fff9ee77;border:1px solid #fff8e999;border-radius:5px;padding:12px;font-size:12px;line-height:1.8;color:#26343d}.pld-supporting label {display:flex;gap:10px;align-items:flex-start;margin-bottom:13px;font-size:13px}.pld-footer,.pld-empty {font-size:11px;color:#52616a;margin:24px 0 0;text-align:center}
+@media(max-width:1099px){.pld-sidebar{display:none}.pld-header>button{display:block}.pld-sidebar.is-open{display:block;position:absolute;z-index:20;top:105px;bottom:0;background:#354658;width:220px}.pld-project{padding:20px!important}}
+@media(max-width:700px){.pld-draftbar{gap:6px;font-size:9px;padding:6px 10px}.pld-draftbar strong{font-size:9px}.pld-header{padding:9px 12px}.pld-header strong{font-size:18px}.pld-comparison{flex-direction:column;gap:6px;padding:8px}.pld-comparison button{padding:6px 10px}.pld-project h1{font-size:24px}.pld-project{padding:16px!important}.pld-status{display:none}.pld-list-controls>span{display:none}.pld-list-heading{padding:12px}.pld-list-heading h2{font-size:20px}.pld-list-heading>span{font-size:10px}.pld-list-controls,.pld-tasks>li,.pld-add{padding-left:12px;padding-right:12px}.pld-module .pld-tasks{background:none}.pld-supporting{grid-template-columns:1fr}.pld-summary{margin-bottom:14px}.pld-canvas{padding:8px}.pld-tasks textarea{font-size:13px}}

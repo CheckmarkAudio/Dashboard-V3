@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { Button, Input } from '../components/ui'
+import InstallApp from '../components/app/InstallApp'
 import { ArrowLeft, CheckCircle, Eye, EyeOff, KeyRound, LogIn, Mail, Music } from 'lucide-react'
 
 /**
@@ -349,6 +350,8 @@ export default function Login() {
             <h1 className="text-2xl font-bold text-text">Checkmark Audio</h1>
             <p className="text-gold font-semibold mt-1">Workspace</p>
           </div>
+
+          <div className="flex justify-center mb-6"><InstallApp /></div>
 
           {/* ── Mode: login ── */}
           {mode === 'login' && (

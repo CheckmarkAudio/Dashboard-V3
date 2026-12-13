@@ -1,3 +1,4 @@
+import QuickKeys from './QuickKeys'
 import MediaShortcut from './media/MediaShortcut'
 import SamplePreviewBadge from './SamplePreviewBadge'
 import AppearanceLink from './AppearanceLink'
@@ -641,7 +642,7 @@ export default function Layout() {
                 notifications bell). */}
             <SamplePreviewBadge />
             <AppearanceLink />
-            <MediaShortcut />
+            <QuickKeys/><MediaShortcut />
             <MessagesBell />
             <NotificationsBell />
           </div>

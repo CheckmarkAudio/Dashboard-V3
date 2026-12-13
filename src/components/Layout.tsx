@@ -1,6 +1,10 @@
+import QuickKeys from './QuickKeys'
 import MediaShortcut from './media/MediaShortcut'
+import { useDesktopWorkspace } from '../hooks/useDesktopWorkspace'
+import WorkbenchHeader from './workbench/WorkbenchHeader'
+import './workbench/Workbench.css'
 import AppNavigation, { ConnectionStatus } from './app/AppNavigation'
-import InstallApp from './app/InstallApp'
+import QuickSend from './messages/QuickSend'
 import SamplePreviewBadge from './SamplePreviewBadge'
 import AppearanceLink from './AppearanceLink'
 import { Suspense, useState, useRef, useEffect, type ComponentType } from 'react'
@@ -138,6 +142,7 @@ const settingsLink: NavLinkDef = { to: APP_ROUTES.admin.settings, icon: Settings
 
 export default function Layout() {
   const { profile, canAccessAdmin, appRole } = useAuth()
+  const desktop = useDesktopWorkspace()
   const { resolved: resolvedTheme, toggle: toggleTheme } = useTheme()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [adminExpanded, setAdminExpanded] = useState(true)
@@ -225,7 +230,6 @@ export default function Layout() {
             )}
           </>
         )}
-        <InstallApp />
       </nav>
     </div>
   )
@@ -233,11 +237,11 @@ export default function Layout() {
   return (
     <DmDockProvider>
     <div
-      className="dashboard-shell workspace-shell"
+      className={desktop ? "workbench-shell" : "dashboard-shell workspace-shell"}
     >
       <a href="#main-content" className="skip-link">Skip to main content</a>
 
-      <aside className="workspace-sidebar hidden lg:flex" aria-label="Workspace sidebar">
+      {!desktop && <aside className="workspace-sidebar hidden lg:flex" aria-label="Workspace sidebar">
         <NavLink to="/" className="workspace-brand focus-ring">
           {/* Preserve the original headphones-and-microphone logo and brand name. */}
           <img src={checkmarkLogo} alt="Checkmark Audio logo" className="logo-themed h-10 w-10 shrink-0 object-contain" />
@@ -248,10 +252,10 @@ export default function Layout() {
           <MemberAvatar member={profile} size="sm" />
           <span><strong>{profile?.display_name ?? 'Your profile'}</strong><small>{appRole} · Account</small></span>
         </button>
-      </aside>
+      </aside>}
       <div className="workspace-body">
       {/* Workspace tools and the existing configurable site banner. */}
-      <header className="workspace-header relative border-b border-border shrink-0 z-40 bg-surface">
+      {desktop ? <WorkbenchHeader openMenu={() => setSidebarOpen(true)} links={[...mainLinks, { to: '/messages', icon: MessageSquare, label: 'Messages' }, appearanceLink, ...(canAccessAdmin ? [...adminLinks, settingsLink] : [])]} /> : <header className="workspace-header relative border-b border-border shrink-0 z-40 bg-surface">
         <div className="workspace-header-banner relative">
         <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
           {siteBranding?.site_banner_url ? (
@@ -359,7 +363,7 @@ export default function Layout() {
             {/* Communication shortcuts stay together beside the account control. */}
             <SamplePreviewBadge />
             <AppearanceLink />
-            <MediaShortcut />
+            <QuickKeys/><MediaShortcut />
             <MessagesBell />
             <NotificationsBell />
 
@@ -398,11 +402,11 @@ export default function Layout() {
             <div className="workspace-activity"><HeaderActivityBar /></div>
           </div>
         </div>
-      </header>
+      </header>}
 
       {/* ── Mobile drawer (unchanged — uses vertical sidebar JSX) ── */}
       {sidebarOpen && (
-        <div className="workspace-mobile-drawer fixed inset-0 z-50 lg:hidden" ref={drawerRef} role="dialog" aria-modal="true" aria-label="Navigation menu">
+        <div className="workspace-mobile-drawer fixed inset-0 z-50" ref={drawerRef} role="dialog" aria-modal="true" aria-label="Navigation menu">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" role="presentation" onClick={() => setSidebarOpen(false)} />
           <aside className="relative w-[220px] bg-surface h-full shadow-2xl animate-slide-in">
             <button
@@ -413,15 +417,18 @@ export default function Layout() {
               <X size={18} aria-hidden="true" />
             </button>
             {renderSidebar('mobile-admin-nav')}
+            <NavItem link={appearanceLink} onNavigate={closeDrawer} />
+            <button type="button" className="p-3 focus-ring" onClick={toggleTheme}>{resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
           </aside>
         </div>
       )}
 
       <ConnectionStatus />
+      {!desktop && <QuickSend />}
       {/* Routed pages retain their existing state, permissions, and actions. */}
       <main ref={mainRef} id="main-content" className="workspace-main flex-1 flex flex-col min-w-0" tabIndex={-1}>
         <div className="workspace-content flex-1 p-4 lg:p-7">
-          <div className="workspace-page-surface">
+          <div className={desktop ? "workbench-route" : "workspace-page-surface"}>
           <ErrorBoundary key={location.pathname} label="This page">
             <Suspense fallback={<RouteLoadingFallback />}>
               <Outlet />
@@ -430,7 +437,7 @@ export default function Layout() {
           </div>
         </div>
       </main>
-      <AppNavigation openMenu={() => setSidebarOpen(true)} />
+      {!desktop && <AppNavigation openMenu={() => setSidebarOpen(true)} />}
       </div>
 
       <ForcePasswordChangeModal />

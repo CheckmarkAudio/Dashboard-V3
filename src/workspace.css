@@ -490,7 +490,7 @@ body, :root[data-theme='light'] body {
 .media-preview-fallback { display: grid; justify-items: center; gap: 12px; padding: 28px; color: #f1eadc; font-size: 14px; }
 
 /* One continuous studio canvas, with a visible surround on every route. */
-.workspace-main {
+.workspace-shell .workspace-main {
   background:
     radial-gradient(ellipse at 12% 8%, color-mix(in srgb, var(--color-gold) 18%, transparent), transparent 55%),
     radial-gradient(ellipse at 92% 65%, color-mix(in srgb, var(--color-gold-muted) 10%, transparent), transparent 60%),
@@ -518,3 +518,6 @@ body, :root[data-theme='light'] body {
   .workspace-toolbar .workspace-utilities { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; width: 100%; }
   .workspace-toolbar .workspace-jump { grid-row: 3; }
 }
+
+.workspace-page-surface:has(.portal-task-page) {padding:0;border:none;background:transparent;box-shadow:none}
+@media(max-width:480px){.workspace-header-banner .workspace-utilities{gap:0;flex-wrap:wrap}}

@@ -1,3 +1,8 @@
+import { TaskImage, taskImage } from '../components/projects/TaskImage'
+import { projectSurfaceName, projectTone } from '../components/projects/projectPresentation'
+import { navigateWithTransition } from '../components/projects/navigateWithTransition'
+import { useDesktopWorkspace } from '../hooks/useDesktopWorkspace'
+import ProjectGalleryTools from '../components/workbench/ProjectGalleryTools'
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent, type ReactNode, useId } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -56,7 +61,11 @@ import './ProjectsChecklist.css'
 import { useProjectToolBoard } from '../components/projects/useProjectToolBoard'
 import ProjectToolsBoard from '../components/projects/ProjectToolsBoard'
 import ProjectExplorer from '../components/projects/ProjectExplorer'
+import ProjectInlineWorkspace from '../components/projects/ProjectInlineWorkspace'
 import { fetchProjectInspo, projectMediaKeys, setProjectCover } from '../lib/queries/projectMedia'
+import { ProjectArtPicker, type ArtPick } from '../components/projects/ProjectArtPicker'
+import { setStoredProjectArt } from '../lib/projectArtStore'
+import { useStoredProjectArt } from '../components/projects/useStoredProjectArt'
 import { NewProjectTile, ProjectCard, ProjectGridSkeleton, ProjectHero, type ProjectCardModel } from '../components/projects/ProjectCard'
 import { PROJECT_LIST_FILTERS, matchesProjectFilter, type ProjectListFilter } from '../components/projects/projectListFilter'
 import { legacyProjectSearchRedirect, projectDetailPath, projectsListPath } from '../app/projectPaths'
@@ -89,10 +98,12 @@ function CreateProjectForm({ onClose }: { onClose: () => void }) {
   const [description, setDescription] = useState('')
   const [objectives, setObjectives] = useState([''])
   const [targetDate, setTargetDate] = useState('')
+  const [artPick, setArtPick] = useState<ArtPick>('auto')
 
   const mutation = useMutation({
     mutationFn: createProject,
     onSuccess: (project) => {
+      if (artPick !== 'auto') setStoredProjectArt(project.id, artPick)
       void queryClient.invalidateQueries({ queryKey: projectKeys.all })
       navigate(projectDetailPath(project.id, searchParams))
       toast('Project created — add the first next task.', 'success')
@@ -139,6 +150,7 @@ function CreateProjectForm({ onClose }: { onClose: () => void }) {
         value={description}
         onChange={(event) => setDescription(event.target.value)}
       />
+      <ProjectArtPicker value={artPick} title={title} description={description} onChange={setArtPick} />
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium text-text-muted">Objective checklist</legend>
         <p className="text-xs text-text-light">Each objective becomes a checkable umbrella for its own subtasks.</p>
@@ -426,7 +438,8 @@ function ProjectTaskRow({
           {task.is_completed ? <CheckCircle2 size={17} aria-hidden="true" /> : <Circle size={17} aria-hidden="true" />}
         </button>
         <div className="checklist-task-content">
-          <span className="checklist-task-title" data-completed={task.is_completed || undefined}>{task.title}</span>
+          {task.hasImage && <TaskImage id={task.id} />}
+          {embedded && canCompleteWork ? <button type="button" className="checklist-task-title checklist-inline-edit focus-ring" data-completed={task.is_completed || undefined} aria-label={`Edit task name: ${task.title}`} onClick={() => { setEditTitle(task.title); setEditing(true) }}>{task.title}</button> : <span className="checklist-task-title" data-completed={task.is_completed || undefined}>{task.title}</span>}
           <button type="button" className="checklist-note focus-ring" onClick={() => setWriting(value => !value)} aria-expanded={writing}>
             Add note
           </button>
@@ -634,7 +647,8 @@ function ProjectCoverEditor({
     queryKey: projectMediaKeys.inspo(project.id),
     queryFn: () => fetchProjectInspo(project.id),
   })
-  const available = inspoQuery.data?.available === true
+  // Uploads are only offered when the media tables exist AND the projects.cover_url column came back from select('*').
+  const available = inspoQuery.data?.available === true && 'cover_url' in project
   const mutation = useMutation({
     mutationFn: (file: File | null) => setProjectCover({
       projectId: project.id,
@@ -686,10 +700,12 @@ function ProjectCoverButton({
   project,
   teamId,
   userId,
+  menuItem = false,
 }: {
   project: Project
   teamId: string
   userId: string
+  menuItem?: boolean
 }) {
   const queryClient = useQueryClient()
   const { toast } = useToast()
@@ -697,7 +713,8 @@ function ProjectCoverButton({
     queryKey: projectMediaKeys.inspo(project.id),
     queryFn: () => fetchProjectInspo(project.id),
   })
-  const available = inspoQuery.data?.available === true
+  // Uploads are only offered when the media tables exist AND the projects.cover_url column came back from select('*').
+  const available = inspoQuery.data?.available === true && 'cover_url' in project
   const mutation = useMutation({
     mutationFn: (file: File) => setProjectCover({
       projectId: project.id,
@@ -728,9 +745,15 @@ function ProjectCoverButton({
           if (file) mutation.mutate(file)
         }}
       />
-      <Button variant="secondary" size="sm" iconLeft={<ImagePlus size={14} />} loading={mutation.isPending} onClick={() => inputRef.current?.click()}>
-        Change cover
-      </Button>
+      {menuItem ? (
+        <button type="button" role="menuitem" disabled={mutation.isPending} onClick={() => inputRef.current?.click()}>
+          <ImagePlus size={16} aria-hidden="true" />Change cover
+        </button>
+      ) : (
+        <Button variant="secondary" size="sm" iconLeft={<ImagePlus size={14} />} loading={mutation.isPending} onClick={() => inputRef.current?.click()}>
+          Change cover
+        </Button>
+      )}
     </>
   )
 }
@@ -751,6 +774,8 @@ function EditProjectForm({
   const [title, setTitle] = useState(project.title)
   const [description, setDescription] = useState(project.objective ?? '')
   const [targetDate, setTargetDate] = useState(project.target_date ?? '')
+  const { storedId, setArtId } = useStoredProjectArt(project.id)
+  const [artPick, setArtPick] = useState<ArtPick>(storedId ?? 'auto')
   const editMutation = useMutation({
     mutationFn: updateProjectDetails,
     onSuccess: () => {
@@ -776,6 +801,7 @@ function EditProjectForm({
       onSubmit={(event) => {
         event.preventDefault()
         if (title.trim()) {
+          setArtId(artPick)
           editMutation.mutate({
             projectId: project.id,
             title: title.trim(),
@@ -803,6 +829,7 @@ function EditProjectForm({
         onChange={(event) => setDescription(event.target.value)}
       />
       <Input label="Target date (optional)" type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} />
+      <ProjectArtPicker value={artPick} title={title} description={description} onChange={setArtPick} />
       {userId && (
         <ProjectCoverEditor project={project} teamId={project.team_id} userId={userId} />
       )}
@@ -891,19 +918,37 @@ function ProjectTeam({
 
 function AddWorkspaceTask({ projectId }: { projectId: string }) {
   const [title, setTitle] = useState('')
+  const [image, setImage] = useState('')
+  const [reading, setReading] = useState(false)
   const client = useQueryClient()
   const { toast } = useToast()
   const mutation = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc('add_project_task', { p_project_id: projectId, p_title: title.trim() })
+      const { error } = await supabase.rpc(image ? 'add_project_task_with_image' : 'add_project_task', { p_project_id: projectId, p_title: title.trim(), ...(image ? {p_image:image} : {}) })
       if (error) throw new Error(error.message)
     },
-    onSuccess: () => { setTitle(''); void client.invalidateQueries({ queryKey: projectKeys.all }); refreshTaskSurfaces(client) },
+    onSuccess: () => { setTitle(''); setImage(''); void client.invalidateQueries({ queryKey: projectKeys.all }); refreshTaskSurfaces(client) },
     onError: (error: Error) => toast(error.message, 'error'),
   })
-  return <form className="pt-add-form" onSubmit={e => { e.preventDefault(); if (title.trim() && !mutation.isPending) mutation.mutate() }}>
-    <Textarea label="New task" rows={3} value={title} onChange={e => setTitle(e.target.value)} />
-    <Button type="submit" disabled={!title.trim()} loading={mutation.isPending}>Add</Button>
+  const busy = reading || mutation.isPending
+  async function attach(files: FileList) {
+    if (busy || !files.length) return
+    if (files.length > 1 || image) { toast('Attach one image per task.', 'error'); return }
+    setReading(true)
+    try { setImage(await taskImage(files[0]!)) }
+    catch (error) { toast(error instanceof Error ? error.message : 'Could not read image.', 'error') }
+    finally { setReading(false) }
+  }
+  return <form className="space-y-2 py-2" onDragOver={e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }}
+    onDrop={e => { if (e.dataTransfer.files.length) { e.preventDefault(); void attach(e.dataTransfer.files) } }}
+    onPaste={e => { if (e.clipboardData.files.length) { e.preventDefault(); void attach(e.clipboardData.files) } }}
+    onSubmit={e => { e.preventDefault(); if (title.trim() && !busy) mutation.mutate() }}>
+    <Textarea label="New task" rows={3} value={title} disabled={mutation.isPending} placeholder="Type a task or drop a screenshot…" onChange={e => setTitle(e.target.value)} />
+    <div className="flex items-center gap-3">
+      {image ? <><img className="h-16 w-24 object-contain" src={image} alt="Attached screenshot"/><button type="button" disabled={busy} onClick={() => setImage('')}>Remove image</button></> :
+      <label className="cursor-pointer text-sm focus-within:underline">{reading ? 'Reading…' : '+ Image'}<input className="sr-only" type="file" disabled={busy} accept="image/png,image/jpeg,image/webp" onChange={e => { if (e.target.files) void attach(e.target.files); e.target.value = '' }} /></label>}
+      <Button className="ml-auto" type="submit" disabled={!title.trim() || busy} loading={mutation.isPending}>Add</Button>
+    </div>
   </form>
 }
 
@@ -964,6 +1009,15 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
     return 'list'
   })
   const [moreOpen, setMoreOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!moreOpen) return
+    const onDown = (event: MouseEvent) => { if (!menuRef.current?.contains(event.target as Node)) setMoreOpen(false) }
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setMoreOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [moreOpen])
   const [draggedObjectiveId, setDraggedObjectiveId] = useState<string | null>(null)
   const objectiveComposerRef = useRef<HTMLDivElement>(null)
   const queryClient = useQueryClient()
@@ -1075,9 +1129,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
   const taskTitle = new Map(tasks.map((task) => [task.id, task.title]))
 
   return (
-    <div className="space-y-4">
-
-
+    <div className="project-detail-body space-y-4">
       {editingProject && (
         <EditProjectForm
           project={project}
@@ -1090,57 +1142,56 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
       <ProjectHero
         project={project}
         progress={progress}
-        eyebrow={(() => {
-          const owner = teamMembers.find((member) => member.id === project.owner_id)?.display_name
-            ?? members.find((member) => member.member_id === project.owner_id)?.display_name
-            ?? 'Project owner'
-          const updated = project.updated_at
-            ? new Date(project.updated_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
-            : null
-          return `${owner}${updated ? ` · Updated ${updated}` : ''}`
-        })()}
+        onAddDetails={() => setEditingProject(true)}
         actions={
-          <div className="project-detail-actions flex flex-wrap items-center gap-2">
-            <Button variant="secondary" size="sm" iconLeft={<Pencil size={14} />} onClick={() => setEditingProject(true)}>
-              Edit
-            </Button>
-            {canManageMembers && currentMemberId && (
-              <ProjectCoverButton
-                project={project}
-                teamId={project.team_id}
-                userId={currentMemberId}
-              />
-            )}
-            <Button
-              variant="secondary"
-              size="sm"
-              iconLeft={<Share2 size={14} />}
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(window.location.href)
-                  toast('Project link copied.', 'success')
-                } catch {
-                  toast('Could not copy the link.', 'error')
-                }
-              }}
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              className="project-actions-trigger focus-ring"
+              aria-label="Project actions"
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((open) => !open)}
             >
-              Share
-            </Button>
-            <div className="relative">
-              <Button variant="secondary" size="sm" iconLeft={<Ellipsis size={14} />} aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
-                More
-              </Button>
-              {moreOpen && (
-                <div className="absolute right-0 z-10 mt-2 min-w-44 rounded-xl border border-border bg-surface p-1 shadow-lg">
-                  {project.status === 'completed' ? (
-                    <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => { setMoreOpen(false); projectCompletionMutation.mutate(false) }}>Reopen project</Button>
-                  ) : (
-                    <Button variant="ghost" size="sm" className="w-full justify-start" disabled={!canCompleteWork || !canCompleteProject} onClick={() => { setMoreOpen(false); projectCompletionMutation.mutate(true) }}>Complete project</Button>
+              <Ellipsis size={20} aria-hidden="true" />
+            </button>
+            {moreOpen && (
+              <>
+                <div className="app-phone-scrim" role="presentation" onClick={() => setMoreOpen(false)} />
+                <div className="project-actions-menu app-phone-sheet" role="menu" aria-label="Project actions">
+                  <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); setEditingProject(true) }}>
+                    <Pencil size={16} aria-hidden="true" />Edit details
+                  </button>
+                  {canManageMembers && currentMemberId && (
+                    <ProjectCoverButton project={project} teamId={project.team_id} userId={currentMemberId} menuItem />
                   )}
-                  <Button variant="ghost" size="sm" className="w-full justify-start" iconLeft={<Pencil size={14} />} onClick={() => { setMoreOpen(false); setEditingProject(true) }}>Edit details</Button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={async () => {
+                      setMoreOpen(false)
+                      try {
+                        await navigator.clipboard.writeText(window.location.href)
+                        toast('Project link copied.', 'success')
+                      } catch {
+                        toast('Could not copy the link.', 'error')
+                      }
+                    }}
+                  >
+                    <Share2 size={16} aria-hidden="true" />Copy link
+                  </button>
+                  {project.status === 'completed' ? (
+                    <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); projectCompletionMutation.mutate(false) }}>
+                      <CheckCircle2 size={16} aria-hidden="true" />Reopen project
+                    </button>
+                  ) : (
+                    <button type="button" role="menuitem" disabled={!canCompleteWork || !canCompleteProject} onClick={() => { setMoreOpen(false); projectCompletionMutation.mutate(true) }}>
+                      <CheckCircle2 size={16} aria-hidden="true" />Complete project
+                    </button>
+                  )}
                 </div>
-              )}
-            </div>
+              </>
+            )}
           </div>
         }
       />
@@ -1152,7 +1203,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
         ))}
       </div>
 
-      {editable && <Button size="sm" iconLeft={<Plus size={16} />} aria-expanded={deckTab === 'visual' && boardState.bank}
+      {editable && <Button size="sm" iconLeft={<Plus size={16} />} data-context-add="Add a tool" aria-expanded={deckTab === 'visual' && boardState.bank}
         onClick={() => { boardState.setBank(deckTab !== 'visual' || !boardState.bank); setDeckTab('visual') }}>Add a tool</Button>}
       </div>
       {deckTab === 'visual' && (
@@ -1168,7 +1219,18 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
         />
       )}
 
-      {deckTab !== 'visual' && (
+      {deckTab === 'list' && <ProjectInlineWorkspace
+        projectId={project.id} teamId={project.team_id} userId={currentMemberId} summary={project.objective}
+        canEdit={project.status !== 'archived' && (canCompleteWork || canManageMembers)} objectives={objectives}
+        taskCount={tasks.length} completedTasks={tasks.filter(task => task.is_completed).length}
+        state={boardState} onEditProject={() => setEditingProject(true)}
+        renderTasks={filter => <>
+          {tasks.filter(task => filter === 'all' || (filter === 'done' ? task.is_completed : !task.is_completed)).map(task => <ProjectTaskRow key={task.id} projectId={project.id} task={task} canCompleteWork={canCompleteWork} embedded />)}
+          {project.status !== 'archived' && (canCompleteWork || canManageMembers) && <AddWorkspaceTask projectId={project.id} />}
+        </>}
+      />}
+
+      {(deckTab === 'stats' || deckTab === 'cards') && (
         <ProjectExplorer
           projectId={project.id}
           teamId={project.team_id}
@@ -1181,8 +1243,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
           stats={{ objectivesDone: completedObjectives, objectivesTotal: objectives.length }}
           boardState={boardState}
           previewSelect={import.meta.env.DEV ? new URLSearchParams(window.location.search).get('previewSelect') : null}
-          onShowCards={() => { if (deckTab === 'stats') setDeckTab('list') }}
-          listView={deckTab === 'list'}
+          onShowCards={() => { if (deckTab === 'stats') setDeckTab('cards') }}
           onShowObjectives={() => {
             const checklist = document.getElementById(`project-objectives-${project.id}`) as HTMLDetailsElement | null
             if (checklist) { checklist.open = true; checklist.scrollIntoView({ block: 'start' }); checklist.querySelector('summary')?.focus() }
@@ -1346,6 +1407,7 @@ function ProjectCounts({ projects }: { projects: Project[] }) {
 }
 
 function ProjectWorkspace({ projectId }: { projectId: string }) {
+  const desktop = useDesktopWorkspace()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const listPath = projectsListPath(searchParams)
@@ -1355,20 +1417,44 @@ function ProjectWorkspace({ projectId }: { projectId: string }) {
 
   function goBack() {
     if (!window.dispatchEvent(new Event('project-tools-leave', { cancelable: true }))) return
-    navigate(listPath)
+    navigateWithTransition(navigate, listPath)
   }
+
+  if (desktop) return <div className="workbench-project-workspace">
+    <ProjectGalleryTools onBack={goBack}>
+      <ProjectCounts projects={projectsQuery.data ?? []} />
+      <nav className="workbench-project-switcher" aria-label="Switch projects">
+        <p>Your projects</p>
+        {projectsQuery.isPending && <span role="status">Loading projects…</span>}
+        {projectsQuery.isError && <button type="button" onClick={() => void projectsQuery.refetch()}>Reload projects</button>}
+        {(projectsQuery.data ?? []).map(project => <Link
+          key={project.id}
+          to={projectDetailPath(project.id, searchParams)}
+          aria-current={project.id === projectId ? 'page' : undefined}
+          className="focus-ring"
+          onClick={event => {
+            if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+            event.preventDefault()
+            if (project.id !== projectId) navigateWithTransition(navigate, projectDetailPath(project.id, searchParams))
+          }}
+        ><span className="workbench-project-dot" data-workbench-tone={projectTone(project.id)} aria-hidden="true"/><span>{project.title}</span></Link>)}
+      </nav>
+    </ProjectGalleryTools>
+    <div className="workbench-detail-canvas">
+      <article className="workbench-expanded-project" aria-label={title ?? 'Project'} style={{ viewTransitionName: projectSurfaceName(projectId) }} data-workbench-tone={projectTone(projectId)}>
+        <div className="workbench-expanded-toolbar"><span>Projects / {title ?? 'Project'}</span><button type="button" className="focus-ring" onClick={goBack} aria-label="Close project and return to all projects"><X size={18}/> Close project</button></div>
+        <ProjectDetail key={projectId} projectId={projectId} onBack={goBack} />
+      </article>
+    </div>
+  </div>
 
   return (
     <div className="project-grid-page mx-auto animate-fade-in space-y-5">
       <nav className="project-workspace-nav" aria-label="Project">
-        <Link to={listPath} className="project-back focus-ring">
+        <Link to={listPath} className="project-back is-compact focus-ring" aria-label="Back to all projects">
           <ArrowLeft size={16} aria-hidden="true" />
-          All projects
+          Projects
         </Link>
-        <ol className="project-breadcrumb">
-          <li><Link to={listPath} className="focus-ring">Projects</Link></li>
-          <li aria-current="page">{title ?? 'Project'}</li>
-        </ol>
       </nav>
       <ProjectCounts projects={projectsQuery.data ?? []} />
       <ProjectDetail key={projectId} projectId={projectId} onBack={goBack} />
@@ -1379,6 +1465,7 @@ function ProjectWorkspace({ projectId }: { projectId: string }) {
 type ProjectViewSize = 's' | 'm' | 'l' | 'list'
 function ProjectsGallery() {
   useDocumentTitle('Projects - Checkmark Workspace')
+  const desktop = useDesktopWorkspace()
   const [searchParams] = useSearchParams()
   const [creating, setCreating] = useState(false)
   const [, setParams] = useSearchParams()
@@ -1389,7 +1476,7 @@ function ProjectsGallery() {
     setParams(next, { replace: true })
   }
   const previewView = import.meta.env.DEV ? searchParams.get('previewView') : null
-  const [view, setView] = useState<ProjectViewSize>(() => {
+  const [savedView, setView] = useState<ProjectViewSize>(() => {
     if (previewView === 's' || previewView === 'm' || previewView === 'l' || previewView === 'list') return previewView
     try {
       const stored = sessionStorage.getItem('checkmark-projects-view')
@@ -1397,6 +1484,7 @@ function ProjectsGallery() {
     } catch { /* Browser-only preference. */ }
     return 'l'
   })
+  const view = desktop && savedView === 'list' ? 'l' : savedView
   function chooseView(next: ProjectViewSize) {
     setView(next)
     try { sessionStorage.setItem('checkmark-projects-view', next) } catch { /* Browser-only preference. */ }
@@ -1416,9 +1504,44 @@ function ProjectsGallery() {
     window.setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   }
 
+  const controls = <>
+          <ProjectCounts projects={projects} />
+          <div className="project-grid-toolbar">
+            <div className="project-filter" role="group" aria-label="Filter projects">
+              {PROJECT_LIST_FILTERS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="focus-ring"
+                  aria-pressed={filter === item.id}
+                  onClick={() => setFilter(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <div className="project-view-toggle" role="group" aria-label="Project layout">
+              {([['s', 'S'], ['m', 'M'], ['l', 'L'], ['list', 'List']] as const).filter(([id]) => !desktop || id !== 'list').map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="focus-ring"
+                  aria-pressed={view === id}
+                  aria-label={id === 'list' ? 'List view' : `${label} grid`}
+                  onClick={() => chooseView(id)}
+                >
+                  {id === 'list' ? <Rows3 size={16} /> : id === 's' ? 'S' : id === 'm' ? 'M' : <LayoutGrid size={16} />}
+                </button>
+              ))}
+            </div>
+          </div>
+  </>
+
   return (
-    <div className="project-grid-page animate-fade-in space-y-6">
-      <PageHeader
+    <div className={desktop ? "project-grid-page workbench-gallery" : "project-grid-page animate-fade-in space-y-6"}>
+      {desktop && <ProjectGalleryTools onCreate={openCreateForm}>{controls}</ProjectGalleryTools>}
+      <div className={desktop ? "workbench-project-canvas" : "space-y-6"}>
+      {!desktop && <PageHeader
         icon={FolderKanban}
         title="Projects"
         actions={
@@ -1426,7 +1549,7 @@ function ProjectsGallery() {
             New project
           </Button>
         }
-      />
+      />}
 
       <div ref={formRef}>{creating && <CreateProjectForm onClose={() => setCreating(false)} />}</div>
 
@@ -1445,36 +1568,7 @@ function ProjectsGallery() {
         />
       ) : (
         <div className="space-y-4">
-          <ProjectCounts projects={projects} />
-          <div className="project-grid-toolbar">
-            <div className="project-filter" role="group" aria-label="Filter projects">
-              {PROJECT_LIST_FILTERS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="focus-ring"
-                  aria-pressed={filter === item.id}
-                  onClick={() => setFilter(item.id)}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            <div className="project-view-toggle" role="group" aria-label="Project layout">
-              {([['s', 'S'], ['m', 'M'], ['l', 'L'], ['list', 'List']] as const).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="focus-ring"
-                  aria-pressed={view === id}
-                  aria-label={id === 'list' ? 'List view' : `${label} grid`}
-                  onClick={() => chooseView(id)}
-                >
-                  {id === 'list' ? <Rows3 size={16} /> : id === 's' ? 'S' : id === 'm' ? 'M' : <LayoutGrid size={16} />}
-                </button>
-              ))}
-            </div>
-          </div>
+          {!desktop && controls}
           {visible.length === 0 ? (
             <EmptyState
               icon={FolderKanban}
@@ -1494,11 +1588,12 @@ function ProjectsGallery() {
                 }
                 return <ProjectCard key={project.id} project={card} href={projectDetailPath(project.id, searchParams)} layout={view === 'list' ? 'row' : 'tile'} previewHover={import.meta.env.DEV && searchParams.get('previewHover') === project.id} />
               })}
-              <NewProjectTile data-context-add="New project" onClick={openCreateForm} />
+              {!desktop && <NewProjectTile data-context-add="New project" onClick={openCreateForm} />}
             </div>
           )}
         </div>
       )}
+      </div>
     </div>
   )
 }

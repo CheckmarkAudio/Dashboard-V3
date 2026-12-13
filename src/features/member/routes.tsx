@@ -1,4 +1,5 @@
 import { lazy, type ReactElement } from 'react'
+import { useDesktopWorkspace } from '../../hooks/useDesktopWorkspace'
 import { useAppearance } from '../../contexts/AppearanceContext'
 import { APP_ROUTES } from '../../app/routes'
 
@@ -26,8 +27,9 @@ const classicPages = {
 }
 function StyledPage({ name, children }: { name: keyof typeof classicPages; children: ReactElement }) {
   const { style } = useAppearance()
+  const desktop = useDesktopWorkspace()
   const Classic = classicPages[name]
-  return style === 'classic' ? <Classic /> : children
+  return !desktop && style === 'classic' ? <Classic /> : children
 }
 
 export interface FeatureRouteDef {
@@ -46,5 +48,6 @@ export const MEMBER_ROUTES: FeatureRouteDef[] = [
   { path: APP_ROUTES.member.booking,  element: <Sessions /> },
   { path: APP_ROUTES.member.calendar, element: <StyledPage name="Calendar"><Calendar /></StyledPage> },
   { path: APP_ROUTES.member.content,  element: <StyledPage name="Content"><Content /></StyledPage> },
+  { path: APP_ROUTES.member.messages, element: <Content key="messages" messagesOnly /> },
   { path: APP_ROUTES.member.addMedia, element: <StyledPage name="AddMedia"><AddMedia /></StyledPage> },
 ]

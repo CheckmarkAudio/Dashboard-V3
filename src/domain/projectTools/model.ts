@@ -1,3 +1,4 @@
+import { PROJECT_SECTIONS, type ProjectSectionId } from './sections.ts'
 // Versioned, JSON-only project tools. The registry is the extension point for new tools.
 export const TOOL_CATALOG = [
   { type: 'measurements', title: 'Measurements', keywords: 'furniture dimensions room width depth height sizes' },
@@ -18,7 +19,7 @@ export type ProjectTool = ToolBase & (
   | { type: 'note'; text: string }
   | { type: 'sketch'; strokes: Stroke[]; text: string }
 )
-export interface ToolBoard { version: 1; tools: ProjectTool[] }
+export interface ToolBoard { version: 1; tools: ProjectTool[]; sectionOrder?: ProjectSectionId[] }
 export interface BoardRecord { project_id: string; revision: number; content: ToolBoard; updated_at: string }
 export const emptyBoard = (): ToolBoard => ({ version: 1, tools: [] })
 export function createTool(type: ToolType): ProjectTool {
@@ -58,6 +59,7 @@ const size = (v: unknown) => v === '' || (text(v, 24) && /^[0-9]+([.][0-9]+)?([e
 export function validateBoard(value: unknown): asserts value is ToolBoard {
   const fail = (message = 'This workspace contains invalid or oversized tool content.') => { throw new Error(message) }
   if (!object(value) || value.version !== 1 || !Array.isArray(value.tools) || value.tools.length > 40 || JSON.stringify(value).length > 750000) return fail()
+  if (value.sectionOrder !== undefined && (!Array.isArray(value.sectionOrder) || value.sectionOrder.length > PROJECT_SECTIONS.length || new Set(value.sectionOrder).size !== value.sectionOrder.length || value.sectionOrder.some(id => !PROJECT_SECTIONS.some(section => section.id === id)))) return fail('Invalid project section order.')
   const ids = new Set<string>(), measurementIds = new Set<string>(), links: string[] = []
   for (const t of value.tools) {
     if (object(t) && !name(t.title)) return fail('Give every tool a name before saving (up to 160 characters).')

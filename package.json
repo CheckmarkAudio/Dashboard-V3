@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "node scripts/check-preview-env.mjs && tsc -b && vite build",
     "preview": "vite preview",
-    "test": "node --test 'src/**/*.test.ts' 'scripts/*.test.mjs'",
+    "test": "node --test 'src/**/*.test.ts' 'scripts/*.test.mjs' 'desktop/*.test.cjs'",
     "deploy": "npm run build",
     "check:release": "node scripts/check-release-bundle.mjs"
   },

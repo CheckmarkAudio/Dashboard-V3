@@ -33,8 +33,9 @@ import {
 import { useToast } from '../components/Toast'
 import { OWNER_EMAIL } from '../domain/permissions'
 import type { ChatAttachment } from '../lib/forum/attachments'
-import { AlertCircle, AtSign, Check, Clock, Edit2, Hash, MessageSquare, MoreHorizontal, Search, Pin, PinOff, Plus, Send, Smile, Trash2, Users } from 'lucide-react'
+import { AlertCircle, AtSign, Check, Clock, Edit2, Hash, MessageSquare, MoreHorizontal, Search, Pin, PinOff, Plus, Send, Smile, Trash2, Users, ArrowLeft } from 'lucide-react'
 import type { TeamMember } from '../types'
+import '../components/forum/ForumPhone.css'
 
 type Channel = {
   id: string
@@ -69,8 +70,8 @@ type Message = {
   _optimistic?: boolean
 }
 
-export default function Content() {
-  useDocumentTitle('Forum - Checkmark Workspace')
+export default function Content({ messagesOnly = false }: { messagesOnly?: boolean }) {
+  useDocumentTitle(`${messagesOnly ? 'Messages' : 'Forum'} - Checkmark Workspace`)
   const { profile, isAdmin } = useAuth()
   const { isOnline } = usePresence()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -81,8 +82,10 @@ export default function Content() {
   // a synthetic active channel from the DM thread list (below).
   const requestedDm = searchParams.get('dm')
   const [showNewMessage, setShowNewMessage] = useState(false)
+  // Phones show either the conversation list or one full-screen chat. Desktop ignores this (split view).
+  const [phoneChat, setPhoneChat] = useState(() => Boolean(searchParams.get('channel') || searchParams.get('dm')))
   const [conversationFilter, setConversationFilter] = useState('')
-  const [conversationView, setConversationView] = useState('All')
+  const [conversationView, setConversationView] = useState(messagesOnly ? 'Messages' : 'All')
   const dmThreadsQuery = useDmThreads()
   const dmThreads = dmThreadsQuery.data ?? []
   const [channels, setChannels] = useState<Channel[]>([])
@@ -158,10 +161,11 @@ export default function Content() {
   }, [])
 
   useEffect(() => {
+    if (messagesOnly) { setLoading(false); return }
     void loadChannels().then(() => {
       setLoading(false)
     })
-  }, [loadChannels])
+  }, [loadChannels, messagesOnly])
 
   const setChannelParam = useCallback(
     (channel: Channel, replace = false) => {
@@ -176,13 +180,14 @@ export default function Content() {
     (channel: Channel, replace = false) => {
       setActiveChannel(channel)
       setChannelParam(channel, replace)
+      setPhoneChat(true)
     },
     [setChannelParam],
   )
 
   useEffect(() => {
     // A DM is being deep-linked — don't auto-snap to a public channel.
-    if (requestedDm) return
+    if (requestedDm || messagesOnly) return
     if (channels.length === 0) return
     const requested = requestedChannel?.trim().toLowerCase()
     const target = requested
@@ -191,7 +196,7 @@ export default function Content() {
     if (!target) return
     if (activeChannel?.id !== target.id) setActiveChannel(target)
     if (!requestedChannel) setChannelParam(target, true)
-  }, [activeChannel?.id, channels, requestedChannel, requestedDm, setChannelParam])
+  }, [activeChannel?.id, channels, requestedChannel, requestedDm, setChannelParam, messagesOnly])
 
   // Navigate to a DM thread — sets the `?dm=` param; the effect below
   // hydrates the active channel + marks it read.
@@ -201,6 +206,7 @@ export default function Content() {
       next.delete('channel')
       next.set('dm', channelId)
       setSearchParams(next)
+      setPhoneChat(true)
     },
     [searchParams, setSearchParams],
   )
@@ -231,6 +237,16 @@ export default function Content() {
       .then(() => queryClient.invalidateQueries({ queryKey: dmKeys.list() }))
       .catch(() => {})
   }, [requestedDm, queryClient])
+
+  // Phone back arrow: return to the list. Leaving a DM clears `?dm=` so its row can show new unreads again.
+  const backToList = useCallback(() => {
+    setPhoneChat(false)
+    if (searchParams.get('dm')) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('dm')
+      setSearchParams(next, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
 
   const activeIsDm = Boolean(activeChannel) && dmThreads.some((t) => t.channel_id === activeChannel?.id)
 
@@ -265,7 +281,7 @@ export default function Content() {
       return
     }
     void loadChannels().then(setChannels)
-  }, [loadChannels])
+  }, [loadChannels, messagesOnly])
 
   const startRenameChannel = useCallback((channel: Channel) => {
     setRenamingChannelId(channel.id)
@@ -739,16 +755,16 @@ export default function Content() {
   }
 
   return (
-    <div className="forum-page mx-auto animate-fade-in" data-conversation-kind={activeIsDm ? 'dm' : 'channel'}>
+    <div className="forum-page mx-auto animate-fade-in" data-conversation-kind={activeIsDm ? 'dm' : 'channel'} data-phone-view={phoneChat ? 'chat' : 'list'}>
       <header className="studio-page-heading">
-        <div><h1>Forum</h1>
+        <div><h1>{messagesOnly ? 'Messages' : 'Forum'}</h1>
           </div>
         <div className="studio-page-actions">
-          {isAdmin && <button type="button" data-context-add="New channel" onClick={() => setShowCreateChannel(true)} className="studio-secondary focus-ring"><Hash size={15} /> New channel</button>}
+          {isAdmin && !messagesOnly && <button type="button" data-context-add="New channel" onClick={() => setShowCreateChannel(true)} className="studio-secondary focus-ring"><Hash size={15} /> New channel</button>}
           <button type="button" data-context-add="New message" onClick={() => setShowNewMessage(true)} className="studio-primary focus-ring"><Plus size={16} /> New message</button>
         </div>
       </header>
-      <div className="forum-filter-bar">            <div className="studio-filter-tabs" aria-label="Conversation filters">
+      <div className="forum-filter-bar" hidden={messagesOnly}>            <div className="studio-filter-tabs" aria-label="Conversation filters">
               {['All', 'Channels', 'Messages'].map(view => <button key={view} type="button" aria-pressed={conversationView === view} onClick={() => setConversationView(view)} className="focus-ring">{view}</button>)}
             </div>
 </div>
@@ -811,11 +827,11 @@ export default function Content() {
         {/* Sidebar: Channels + Members */}
         <div className="forum-conversations">
           <div className="forum-find">
-            <label className="studio-search"><Search size={15} aria-hidden="true" /><input value={conversationFilter} onChange={event => setConversationFilter(event.target.value)} placeholder="Find a conversation…" aria-label="Search channels and direct messages" /></label>
+            <label className="studio-search"><Search size={15} aria-hidden="true" /><input value={conversationFilter} onChange={event => setConversationFilter(event.target.value)} placeholder="Find a conversation…" aria-label={messagesOnly ? "Search direct messages" : "Search channels and direct messages"} /></label>
             <p className="sr-only" role="status">{visibleChannels.length} matching channels, {visibleDmThreads.length} matching messages</p>
           </div>
           {/* Channels */}
-          <div className="forum-channel-section px-3 pt-4 pb-2" hidden={conversationView === 'Messages'}>
+          <div className="forum-channel-section px-3 pt-4 pb-2" hidden={messagesOnly || conversationView === 'Messages'}>
             <div className="flex items-center justify-between mb-2">
               <p className="text-[10px] font-semibold text-text-light uppercase tracking-wider">Channels</p>
               {/* 2026-05-20 — Admin-only "+ New" trigger. Hidden
@@ -929,7 +945,9 @@ export default function Content() {
               </button>
             </div>
             <div className="space-y-0.5">
-              {dmThreads.length === 0 && !dmThreadsQuery.isLoading && (
+              {dmThreadsQuery.isLoading && <p role="status">Loading messages…</p>}
+              {dmThreadsQuery.isError && <button type="button" onClick={() => void dmThreadsQuery.refetch()}>Could not load messages. Try again</button>}
+              {dmThreads.length === 0 && !dmThreadsQuery.isLoading && !dmThreadsQuery.isError && (
                 <div className="rounded-xl border border-border/70 bg-surface-alt/35 px-2.5 py-2">
                   <p className="text-[11px] font-semibold text-text">No direct messages yet.</p>
 
@@ -956,7 +974,7 @@ export default function Content() {
                     onClick={() => goToDm(t.channel_id)}
                     aria-label={`Open direct message with ${label}${unread ? `, ${t.unread_count} unread` : ''}`}
                     aria-current={isActive ? 'true' : undefined}
-                    className={`forum-conversation-row w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition-all ${
+                    className={`forum-conversation-row${unread && !isActive ? ' is-unread' : ''} w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition-all ${
                       isActive ? 'bg-gold/10 text-gold' : 'text-text-muted hover:text-text hover:bg-white/[0.03]'
                     }`}
                   >
@@ -982,7 +1000,7 @@ export default function Content() {
           {/* Members — Lean 8 presence dots replace the always-green
               static dot. Online = currently has the app open in any
               tab (PresenceContext). Members sort online-first. */}
-          <div className="px-3 pt-3 pb-4 mt-auto border-t border-border/50 overflow-y-auto">
+          <div className="forum-members px-3 pt-3 pb-4 mt-auto border-t border-border/50 overflow-y-auto">
             <p className="text-[10px] font-semibold text-text-light uppercase tracking-wider mb-2 flex items-center gap-1">
               <Users size={10} /> Members
             </p>
@@ -1028,15 +1046,16 @@ export default function Content() {
 
           {/* Channel header */}
           <div className="forum-chat-heading px-5 py-3 border-b border-border flex items-center justify-between shrink-0">
-            <span className="forum-thread-avatar">{activeIsDm ? <MemberAvatar member={dmThreads.find(t => t.channel_id === activeChannel?.id)?.members[0] ?? null} displayName={activeChannel?.name} size="lg" /> : <Hash size={24} aria-hidden="true" />}</span>
+            <button type="button" className="forum-back focus-ring" aria-label="Back to conversations" onClick={backToList}><ArrowLeft size={22} aria-hidden="true" /></button>
+            <span className="forum-thread-avatar">{activeIsDm ? <MemberAvatar member={dmThreads.find(t => t.channel_id === activeChannel?.id)?.members[0] ?? null} displayName={activeChannel?.name} size="lg" /> : messagesOnly ? <MessageSquare size={24} aria-hidden="true" /> : <Hash size={24} aria-hidden="true" />}</span>
             <div className="flex-1">
               <h2 className="text-[15px] font-bold text-text tracking-tight flex items-center gap-1.5">
-                {activeIsDm ? (
+                {activeIsDm || messagesOnly ? (
                   <Users size={14} className="text-gold" aria-hidden="true" />
                 ) : (
                   <Hash size={14} className="text-gold" aria-hidden="true" />
                 )}
-                {activeChannel?.name ?? 'Select a channel'}
+                {activeChannel?.name ?? (messagesOnly ? 'Choose a coworker' : 'Select a channel')}
               </h2>
               {activeChannel?.description && (
                 <p className="text-[11px] text-text-light mt-0.5">{activeChannel.description}</p>
@@ -1048,7 +1067,7 @@ export default function Content() {
           {/* Messages */}
           <div ref={messagesScrollRef} className="forum-message-stream flex-1 overflow-y-auto px-5 py-4 space-y-3 min-h-0">
             {messages.length === 0 && (
-              <p className="text-[13px] text-text-light text-center py-8">No messages yet. Start the conversation!</p>
+              <p className="text-[13px] text-text-light text-center py-8">{!activeChannel && messagesOnly ? 'Choose a conversation or click New message to get started.' : 'No messages yet. Start the conversation!'}</p>
             )}
             {messages.map((msg, index) => {
               const isMe = profile?.id === msg.sender_id

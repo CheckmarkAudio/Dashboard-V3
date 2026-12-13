@@ -21,7 +21,7 @@ test('collectExplorerItems groups tools, tasks, and inspo as clickable tiles', (
     summary: 'Mix and master the record.',
     tasks: [{ id: 'task-1', title: 'Review the latest mix', is_completed: false }],
     tools,
-    inspo: [{ id: 'mood', title: 'Gold tone', src: '/project-art/gold-mic.svg' }],
+    inspo: [{ id: 'mood', title: 'Gold tone', src: '/project-art/mic.png' }],
   })
   assert.equal(items.find((item) => item.section === 'summary')?.title, 'Project summary')
   assert.equal(items.filter((item) => item.section === 'tasks').length, 1)

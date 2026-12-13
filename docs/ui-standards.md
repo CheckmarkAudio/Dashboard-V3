@@ -199,3 +199,22 @@ When a visual mismatch appears in multiple places:
 5. Document the new standard if it changes product-wide behavior.
 
 This is how we avoid format drift.
+
+
+## Desktop Workbench — approved December 10, 2026
+
+The director-approved computer layout supersedes the older global chrome/color guidance above at widths of 760px and up. Use `src/components/workbench/Workbench.css` as the shared desktop skin, retaining the existing phone layout. The continuous overhead walnut table is `src/assets/workbench-overhead.png` (proposal B: connected audio controller at the upper left, coffee on the right, empty center). Keep its darker wood unchanged; increase tile brightness independently.
+
+The six project colors are blue, copper, slate, rose, teal, and linen, with brighter fills for readability. Projects, My tasks, Calendar, Forum, and Messages stay in the top navigation. The global menu uses the hamburger. Project controls dock at 1100px and above and collapse into a rail below that, with manual collapse available. Hide the unfinished activity display and the bottom navigation on desktop. Download stays on the website and disappears in installed display modes.
+
+Quick sharing: focus the field, paste a link, choose the coworker's Send button. The recipient dialog clearly identifies the destination; success requires the existing backend confirmation. Keep unfinished text in memory after failure or cancellation.
+
+Project details expand inside the gallery canvas, preserving the continuous walnut background, transparent Projects dock, and soft blue controls. The selected card and expanded surface share a view-transition identity; reduced-motion preferences disable the transition. Keep the detail surface and nested cards translucent, with a visible Close project action and a project switcher in the same responsive dock. Preserve the user's dock collapse preference during navigation.
+
+Narrow mouse/trackpad windows also keep the desktop workbench (`hover: hover` and `pointer: fine`), even below 760px. Wrap the top navigation and quick-send field to fit. Width alone must not make a computer window revert to the phone skin. Touch-only phones retain their existing layout.
+
+Project contents use the approved direct-page list (draft B). Sections have drag handles, keyboard dragging, and up/down controls. Their shared order lives in optional `ToolBoard.sectionOrder` metadata and saves through the existing revision-checked workspace RPC; older boards keep their tool content. Tasks remain directly checkable through existing task mutations. Notes, shopping, measurements, sketches, and inspiration remain visible inline.
+
+Installed apps and browser tabs check the public build metadata every minute and on focus/reconnect. New builds apply automatically only after 30 seconds without interaction, with no focused or unfinished fields, no pending project-tool drafts, and no active mutations. Updates never reinstall or sign out users. A detailed release prompt is optional: set `APP_RELEASE.announce` to true and update its message only when the director requests an announcement; set false for silent future releases. Every build still updates automatically. Older pre-updater installs need one normal refresh/reopen to receive this feature.
+
+December 10 brightness adjustment: project detail surfaces use translucent light gray `#f5f6f3de`, and other desktop page surfaces use `#f5f6f3eb`. Keep the darker wood asset and filter unchanged.

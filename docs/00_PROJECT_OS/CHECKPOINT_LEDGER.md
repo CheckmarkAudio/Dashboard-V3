@@ -1061,3 +1061,40 @@ Verification: 66 tests passed; production TypeScript/Vite build and release-mark
 
 Release: preparing codex/app-priority-one through normal PR checks; deployment status must be recorded after release. Unrelated priority queue public-site entry, CLI temp change and website handoff preserved.
 Signature: CODEX:
+
+
+## 2026-12-10 — CODEX — Approved desktop workbench release preparation
+
+- Implemented the approved desktop draft in the real project gallery and application shell; real Projects/My tasks/Calendar/Forum/Messages routes retain their existing data and permissions.
+- Added responsive project tools, top navigation, paste-to-recipient quick send, and standalone-only hiding of the install button.
+- Selected top-down background proposal B. The director requested brighter project boxes while keeping the darker wood unchanged.
+- Validation: TypeScript, production build, release-bundle guard, and 95 automated tests pass. Browser checks cover expanded/collapsed project controls, filters, the dedicated Messages route, paste-to-recipient selection, and draft preservation on navigation. No real coworker message was sent during QA.
+- Publication is pending merge/deployment verification; do not treat this checkpoint as proof of live deployment. Preview deployments retain the existing separate-backend guard.
+
+
+## 2026-12-10 — CODEX — Project workbench expansion
+
+- Preserved the approved wood background, transparent Projects sidebar, and soft blue controls inside project details. The selected card expands into a translucent detail surface with nested items, Close project, and a sidebar project switcher.
+- Shared card/surface transition names animate navigation; OS and explicit saved reduced-motion settings bypass animation. Existing project data operations and unsaved-change guards remain in place.
+- Sidebar collapse preference survives gallery/detail navigation. Compact windows use the project switcher drawer; phone layout stays intact.
+- Validation: 95 tests, TypeScript, production build, and release-bundle guard pass. Browser checks covered 1366px desktop, 980px switching drawer, 390px phone, nested detail selection, switching, closing, and collapse persistence. No production data was modified during QA.
+- Publication pending PR checks and production deployment verification. Existing preview-backend isolation guard remains unchanged.
+
+
+## 2026-12-10 — CODEX — Narrow desktop fix and task-list drafts
+
+- Diagnosed the apparently old in-app view: the under-760px breakpoint selected the phone skin. Mouse/trackpad windows now retain the wood workbench and wrap the top navigation and quick-send controls.
+- Added two development-only interactive task-list proposals at /project-list-draft: A, a notepad module; B, a list directly on the page. Both allow immediate checking, editing, adding, and filtering of synthetic tasks, with inline notes and shopping. No production task renderer or project data was changed. Awaiting director selection.
+- Validation: 95 tests, TypeScript, production build, and release guard passed; draft markers absent from production assets. Browser verified gallery/detail workbench at 660px without horizontal overflow and checked draft checkbox/add/filter/A-B interactions.
+- Release of the narrow-window correction pending deployment verification.
+
+
+## 2026-12-10 — CODEX — Direct project lists, movable sections, automatic updates
+
+- Implemented approved draft B: full task titles and immediate completion controls directly on the page, plus one-click inline task-name editing through existing mutations. Notes, shopping, measurements, sketches, and inspiration are visible inline.
+- Added pointer/keyboard section dragging and up/down controls. Optional sectionOrder metadata saves through the existing project toolboard RPC with revision conflict protection; legacy boards and existing tool content are preserved. Save workspace persists layout/notes; task completions retain their independent save behavior.
+- Per director follow-up, updates are automatic across builds. Public build metadata is uncached, checked each minute and on focus/reconnect. Reload waits for 30 seconds idle, no unfinished/focused inputs, no retained project draft, and no pending mutation. Detailed announcements remain optional. Pre-updater installations need one ordinary reopen/refresh, never a reinstall.
+- Validation: 102 tests passed, including legacy/serialized section order, invalid metadata, silent/announced build detection, and automatic-update safety gates. Browser verified pointer and keyboard dragging, up/down moves, save/revisit persistence, direct task edit, 660px layout, and Later. A two-production-build local test held build A while unfinished form text existed, then automatically reloaded build B after the field was cleared and idle elapsed. No production task data changed during QA.
+- Release pending normal PR and production checks. Preview backend isolation remains unchanged.
+
+- Director added a brighter-gray page request before release. Updated the page fills while preserving the wood, and included it in the release announcement.

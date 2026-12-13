@@ -11,6 +11,7 @@ export const APP_ROUTES = {
     booking: '/sessions',
     calendar: '/calendar',
     content: '/content',
+    messages: '/messages',
     addMedia: '/add-media',
   },
   admin: {
