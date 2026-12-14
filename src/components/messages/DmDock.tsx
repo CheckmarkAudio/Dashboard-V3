@@ -1,3 +1,4 @@
+import { quoteDraft } from '../../lib/forum/quote'
 import { copyText, useWorkspaceContextMenu } from '../WorkspaceContextMenu'
 import { fetchChatReactions, QUICK_REACTIONS, summarizeReactions, toggleChatReaction } from '../../lib/queries/chatInteractions'
 import { supabase } from '../../lib/supabase'
@@ -94,6 +95,7 @@ function DmChatWindow({
     if (!window.confirm('Delete this message? This cannot be undone.')) return
     try { await deleteMessage(id) } catch { toast('Could not delete message. Please try again.', 'error') }
   }
+  const composer = useRef<HTMLTextAreaElement>(null)
   const [input, setInput] = useState('')
   const [pending, setPending] = useState<ChatAttachment[]>([])
   const [dragDepth, setDragDepth] = useState(0)
@@ -299,8 +301,9 @@ function DmChatWindow({
                 key={m.id}
                 tabIndex={0}
                 onContextMenu={event => openContextMenu(event, [
-                  { label: 'Copy message', run: () => copyText(m.content) },
-                  ...(!m._status && profile ? QUICK_REACTIONS.map(emoji => ({ label: `React ${emoji}`, run: () => react(m.id, emoji, summaries.some(item => item.emoji === emoji && item.mine)) })) : []),
+                  { label:'Quote reply', run:() => { setInput(previous => quoteDraft(m.sender_name, m.content, previous)); composer.current?.focus() } },
+                  { label: 'Copy message', disabled:!m.content, run: () => copyText(m.content) },
+                  ...(!m._status && profile ? QUICK_REACTIONS.map(emoji => ({ label: `React ${emoji}`, emoji:true, run: () => react(m.id, emoji, summaries.some(item => item.emoji === emoji && item.mine)) })) : []),
                   ...(isMe && !m._status ? [
                     { label: 'Edit message', run: () => startEdit(m) },
                     { label: 'Delete message…', danger: true, run: () => removeMessage(m.id) },
@@ -351,7 +354,7 @@ function DmChatWindow({
                         value={editDraft}
                         onChange={(e) => setEditDraft(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveEdit() }
+                          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); saveEdit() }
                           if (e.key === 'Escape') cancelEdit()
                         }}
                         rows={2}
@@ -401,16 +404,15 @@ function DmChatWindow({
           onRemove={(idx) => setPending((prev) => prev.filter((_, i) => i !== idx))}
         />
         <div className="flex items-center gap-2">
-          <input
-            type="text"
-            value={input}
+          <textarea rows={1} ref={composer} value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                 e.preventDefault()
                 submit()
               }
             }}
+            aria-label="Write a direct message"
             placeholder={`Message ${label.split(' ')[0]}…`}
             className="flex-1 min-w-0 bg-surface-alt border border-border rounded-xl px-3 py-2 text-[13px] placeholder:text-text-light focus:border-gold focus:outline-none"
           />

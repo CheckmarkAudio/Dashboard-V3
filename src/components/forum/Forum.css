@@ -1,0 +1,87 @@
+.forum-page .studio-page-heading {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.forum-page .studio-page-heading .forum-filter-bar {
+  margin: 0 auto 0 0;
+  border: 0;
+}
+.forum-page .forum-filter-bar .studio-filter-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--color-surface-hover);
+}
+.forum-page .forum-filter-bar button {
+  padding: 8px 13px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.forum-page .forum-filter-bar button[aria-pressed=true] {
+  background: var(--color-surface);
+  box-shadow: 0 1px 4px #0002;
+}
+.forum-page .forum-chat-heading { min-height: 60px; padding-block: 9px; }
+.forum-page .forum-thread-avatar { width: 38px; height: 38px; }
+.forum-find-toggle, .forum-more {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--color-text-muted);
+}
+.forum-find-toggle:hover, .forum-find-toggle[aria-expanded=true], .forum-more:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+.forum-search-thread {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--color-surface);
+  font-size: 12px;
+}
+.forum-search-thread input {
+  min-width: 0;
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--color-surface-alt);
+  font-size: 16px;
+}
+.forum-page .forum-message-bubble { font: 400 14px/1.5 var(--font-sans); padding: 10px 14px; }
+.forum-page .forum-bubble-time { display: inline-block; padding: 0 0 0 10px; white-space: nowrap; }
+.forum-composer textarea, .app-dm-dock textarea[rows="1"] {
+  field-sizing: content;
+  min-height: 42px;
+  max-height: min(25dvh, 160px);
+  resize: none;
+}
+@media (min-width: 1024px) {
+  .workbench-shell .forum-page { gap: 8px; }
+  .workbench-shell .forum-page > header.studio-page-heading {
+    padding: 2px 0;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    gap: 16px;
+  }
+  .workbench-shell .forum-page > header h1 { color: white; font: 400 32px/1.2 Georgia,serif; margin: 0; }
+  .workbench-shell .forum-page .forum-filter-bar .studio-filter-tabs { background: #111b22a8; }
+  .workbench-shell .forum-page .forum-filter-bar button[aria-pressed=false] { color: #fff; }
+  .workbench-shell .forum-page .forum-filter-bar button:hover { box-shadow: inset 0 0 0 1px #aac9d7; }
+}
+@media (max-width: 759px) {
+  .forum-page .studio-page-heading .forum-filter-bar:not([hidden]) { display: block; order: 3; width: 100%; }
+  .forum-page .forum-filter-bar button { flex: 1; min-height: 40px; padding-inline: 4px; }
+  .forum-composer textarea { font-size: 16px; }
+}
+.forum-page .forum-message > span:first-child { margin-top: 18px; }
+@media (pointer: fine) {
+  .forum-message .forum-more { width: 28px; height: 26px; }
+}

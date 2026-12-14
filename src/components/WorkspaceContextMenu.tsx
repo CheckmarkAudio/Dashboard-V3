@@ -78,6 +78,7 @@ export default function WorkspaceContextMenu({ children }: { children: ReactNode
     }
     const actions: ContextAction[] = [
       {label:'Undo',run:() => command('undo')},
+      {label:'Redo',run:() => command('redo')},
       {label:'Cut',disabled:!text,run:() => command('cut')},
       {label:'Copy',disabled:!text,run:() => command('copy')},
       {label:'Paste',run:async () => {
@@ -145,12 +146,12 @@ export default function WorkspaceContextMenu({ children }: { children: ReactNode
           buttons[next]?.focus()
         }
       }}>
-      {menu.actions.map(action => <button key={action.label} type="button" role="menuitem" disabled={action.disabled}
-        className={`${action.emoji ? "inline-block w-9" : "block w-full"} rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-hover focus:bg-surface-hover focus:outline-none disabled:opacity-40 ${action.danger ? 'text-red-500' : ''}`}
+      {menu.actions.map(action => <button key={action.label} aria-label={action.label} type="button" role="menuitem" disabled={action.disabled}
+        className={`${action.emoji ? "inline-block w-9 text-center" : "block w-full px-3 text-left"} rounded-lg py-2 text-sm hover:bg-surface-hover focus:bg-surface-hover focus:outline-none disabled:opacity-40 ${action.danger ? 'text-red-500' : ''}`}
         onClick={() => {
           close(true)
           Promise.resolve().then(action.run).catch(() => toast('Action failed. Please try again.', 'error'))
-        }}>{action.label}</button>)}
+        }}>{action.emoji ? action.label.replace(/^React /, '') : action.label}</button>)}
     </div>, document.body)}
   </MenuContext.Provider>
 }

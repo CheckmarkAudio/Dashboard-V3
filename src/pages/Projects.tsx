@@ -3,7 +3,7 @@ import { TaskOrder } from '../components/projects/TaskOrder'
 import { useWorkspaceContextMenu, copyText } from '../components/WorkspaceContextMenu'
 import { webLink } from '../domain/projectTools/links'
 import { TaskPad } from '../components/projects/TaskPad'
-import { TaskImage, taskImage } from '../components/projects/TaskImage'
+import { TaskImage, taskImage, TASK_PHOTO, readDraggedPhoto } from '../components/projects/TaskImage'
 import { projectSurfaceName, projectTone } from '../components/projects/projectPresentation'
 import { navigateWithTransition } from '../components/projects/navigateWithTransition'
 import { useDesktopWorkspace } from '../hooks/useDesktopWorkspace'
@@ -989,9 +989,20 @@ function AddWorkspaceTask({ projectId }: { projectId: string }) {
     finally { setReading(false) }
   }
   return <form className={`space-y-2 py-2 ${dropping ? 'rounded-lg outline-2 outline-offset-4 outline-current bg-surface-hover' : ''}`}
-    onDragOver={e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect='copy'; setDropping(true) } }}
+    onDragOver={e => { if (e.dataTransfer.types.some(type => type === 'Files' || type === TASK_PHOTO)) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect='copy'; setDropping(true) } }}
     onDragLeave={e => { if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) setDropping(false) }}
-    onDrop={e => { setDropping(false); if (e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); void attach(e.dataTransfer.files) } }}
+    onDrop={e => {
+      setDropping(false)
+      const photo = readDraggedPhoto(e.dataTransfer)
+      if (!photo && !e.dataTransfer.files.length) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (busy) return
+      if (photo) {
+        if (image) toast('Attach one image per task.', 'error')
+        else setImage(photo)
+      } else void attach(e.dataTransfer.files)
+    }}
     onPaste={e => { if (e.clipboardData.files.length) { e.preventDefault(); void attach(e.clipboardData.files) } }}
     onSubmit={e => { e.preventDefault(); if (title.trim() && !busy) mutation.mutate() }}>
     <Textarea data-paste-image="" data-context-focus="Add task" label={dropping ? 'Drop image here' : 'New task'} rows={3} value={title} disabled={mutation.isPending} placeholder="Type a task or drop a screenshot…"
@@ -1452,7 +1463,7 @@ function ProjectCounts({ projects, onChoose }: { projects: Project[]; onChoose?:
       {PROJECT_LIST_FILTERS.map(({id, label}) => {
         const next = new URLSearchParams(params)
         next.set('filter', id)
-        return <Link key={id} className="project-stat-chip focus-ring" onClick={event => { if (!event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey) (onChoose ?? choose)(id) }} aria-current={(params.get('filter') ?? lastFilter) === id ? 'true' : undefined} to={projectsListPath(next)}>
+        return <Link key={id} className="project-stat-chip focus-ring" onClick={event => { if (!event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey) (onChoose ?? choose)(id) }} aria-current={(params.get('filter') === 'new' ? 'progress' : params.get('filter') ?? lastFilter) === id ? 'true' : undefined} to={projectsListPath(next)}>
           <strong>{!meta.data && id !== 'all' && id !== 'completed' ? '—' : projects.filter(p => matchesProjectFilter(p.status, id, meta.data?.[p.id])).length}</strong>{label}
         </Link>
       })}
@@ -1540,7 +1551,8 @@ function ProjectsGallery() {
   const [creating, setCreating] = useState(false)
   const [, setParams] = useSearchParams()
   const [lastFilter, rememberFilter] = useSavedTab<ProjectListFilter>('projects','all',PROJECT_LIST_FILTERS.map(f=>f.id))
-  const filter = PROJECT_LIST_FILTERS.find(item => item.id === searchParams.get('filter'))?.id ?? lastFilter
+  const requested = searchParams.get('filter')
+  const filter = requested === 'new' ? 'progress' : requested === 'active' ? 'active' : PROJECT_LIST_FILTERS.find(item => item.id === requested)?.id ?? lastFilter
   function setFilter(value: ProjectListFilter) {
     rememberFilter(value)
     const next = new URLSearchParams(searchParams)
