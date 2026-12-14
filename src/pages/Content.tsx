@@ -1,3 +1,4 @@
+import { quoteDraft } from '../lib/forum/quote'
 import { useSavedTab } from '../hooks/useSavedTab'
 import { useWorkspaceContextMenu, copyText } from '../components/WorkspaceContextMenu'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -34,9 +35,10 @@ import {
 import { useToast } from '../components/Toast'
 import { OWNER_EMAIL } from '../domain/permissions'
 import type { ChatAttachment } from '../lib/forum/attachments'
-import { AlertCircle, AtSign, Check, Clock, Edit2, Hash, MessageSquare, MoreHorizontal, Search, Pin, PinOff, Plus, Send, Smile, Trash2, Users, ArrowLeft } from 'lucide-react'
+import { AlertCircle, AtSign, Check, Clock, Hash, MessageSquare, MoreHorizontal, Search, Pin, X, Plus, Send, Smile, Trash2, Users, ArrowLeft } from 'lucide-react'
 import type { TeamMember } from '../types'
 import '../components/forum/ForumPhone.css'
+import '../components/forum/Forum.css'
 
 type Channel = {
   id: string
@@ -97,11 +99,10 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
   // hiding the trigger for non-admins is a UX nicety, not a
   // security boundary.
   const [showCreateChannel, setShowCreateChannel] = useState(false)
-  // 2026-05-24 — admin right-click context menu on channel rows.
-  // Tracks the targeted channel + screen coords so the menu floats
-  // wherever the user right-clicked. Closes on Escape / outside
-  // click. Non-admin right-clicks fall through to the native menu.
-  const [channelMenu, setChannelMenu] = useState<{ channel: Channel; x: number; y: number } | null>(null)
+  const openActions = useWorkspaceContextMenu()
+  const composer = useRef<HTMLTextAreaElement>(null)
+  const [find, setFind] = useState('')
+  const [searching, setSearching] = useState(false)
   // Inline rename state — when set to a channel id, that row's name
   // swaps into an editable input. Enter commits, Esc cancels.
   const [renamingChannelId, setRenamingChannelId] = useState<string | null>(null)
@@ -171,6 +172,7 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
   const setChannelParam = useCallback(
     (channel: Channel, replace = false) => {
       const next = new URLSearchParams(searchParams)
+      next.delete('dm')
       next.set('channel', channel.slug || channel.id)
       setSearchParams(next, { replace })
     },
@@ -250,22 +252,6 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
   }, [searchParams, setSearchParams])
 
   const activeIsDm = Boolean(activeChannel) && dmThreads.some((t) => t.channel_id === activeChannel?.id)
-
-  // 2026-05-24 — close the admin channel context menu on outside
-  // click / Escape. Mirrors the calendar booking context-menu pattern.
-  useEffect(() => {
-    if (!channelMenu) return
-    const onPointer = () => setChannelMenu(null)
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setChannelMenu(null)
-    }
-    window.addEventListener('pointerdown', onPointer)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('pointerdown', onPointer)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [channelMenu])
 
   // 2026-05-24 — admin pin/unpin + rename mutations. Both write to
   // chat_channels under the admin-only UPDATE RLS policy. Optimistic
@@ -394,6 +380,8 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
   useEffect(() => {
     setPendingAttachments([])
     setInput('')
+    setFind('')
+    setSearching(false)
   }, [activeChannel?.id])
 
   // 2026-05-21 (PR A — Discord-style instant sends).
@@ -748,6 +736,9 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
 
   const canSend = (input.trim().length > 0 || pendingAttachments.length > 0) && !sending
 
+  const term = find.trim().toLowerCase()
+  const visibleMessages = messages.filter(m => m.channel_id === activeChannel?.id &&
+    (!term || [m.sender_name, m.content, ...(m.attachments ?? []).map(a => a.name || a.url)].some(value => value?.toLowerCase().includes(term))))
   const visibleChannels = channels.filter(ch => ch.name.toLowerCase().includes(conversationFilter.trim().toLowerCase()))
   const visibleDmThreads = dmThreads.filter(t => dmThreadLabel(t).toLowerCase().includes(conversationFilter.trim().toLowerCase()))
 
@@ -760,70 +751,16 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
       <header className="studio-page-heading">
         <div><h1>{messagesOnly ? 'Messages' : 'Forum'}</h1>
           </div>
+        <div className="forum-filter-bar" hidden={messagesOnly}>
+            <div className="studio-filter-tabs" aria-label="Conversation filters">
+              {['All', 'Channels', 'Messages'].map(view => <button key={view} type="button" aria-pressed={conversationView === view} onClick={() => setConversationView(view)} className="focus-ring">{view}</button>)}
+            </div>
+        </div>
         <div className="studio-page-actions">
           {isAdmin && !messagesOnly && <button type="button" data-context-add="New channel" onClick={() => setShowCreateChannel(true)} className="studio-secondary focus-ring"><Hash size={15} /> New channel</button>}
           <button type="button" data-context-add="New message" onClick={() => setShowNewMessage(true)} className="studio-primary focus-ring"><Plus size={16} /> New message</button>
         </div>
       </header>
-      <div className="forum-filter-bar" hidden={messagesOnly}>            <div className="studio-filter-tabs" aria-label="Conversation filters">
-              {['All', 'Channels', 'Messages'].map(view => <button key={view} type="button" aria-pressed={conversationView === view} onClick={() => setConversationView(view)} className="focus-ring">{view}</button>)}
-            </div>
-</div>
-
-      {/* 2026-05-24 — Admin channel context menu (right-click on a
-          channel row in the sidebar). Two actions: Pin/Unpin + Rename.
-          Floats at the click coords, closes on outside-click or Esc
-          (handled by the useEffect above). */}
-      {channelMenu && isAdmin && (
-        <div
-          role="menu"
-          aria-label={`Actions for #${channelMenu.channel.name}`}
-          onPointerDown={(e) => e.stopPropagation()}
-          style={{ top: channelMenu.y, left: channelMenu.x }}
-          className="fixed z-50 min-w-[180px] bg-surface border border-border rounded-xl shadow-xl py-1 animate-fade-in"
-        >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              const ch = channelMenu.channel
-              setChannelMenu(null)
-              void togglePinChannel(ch)
-            }}
-            className="w-full flex items-center gap-2 px-3 py-2 text-[12px] font-medium text-text hover:bg-surface-hover transition-colors"
-          >
-            {channelMenu.channel.pinned_at ? (
-              <>
-                <PinOff size={12} className="text-text-muted" aria-hidden="true" />
-                Unpin from top
-              </>
-            ) : (
-              <>
-                <Pin size={12} className="text-gold" aria-hidden="true" />
-                Pin to top
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              const ch = channelMenu.channel
-              setChannelMenu(null)
-              startRenameChannel(ch)
-            }}
-            className="w-full flex items-center gap-2 px-3 py-2 text-[12px] font-medium text-text hover:bg-surface-hover transition-colors"
-          >
-            <Edit2 size={12} className="text-text-muted" aria-hidden="true" />
-            Rename channel
-          </button>
-        </div>
-      )}
-
-      {/* Lean 8 — chat fills the available height (was a hard
-          h-[500px] before). Min-height keeps it usable on tiny
-          screens. The Troubleshooting form moved to a global corner
-          button (see TroubleshootingButton.tsx mounted in Layout). */}
       <div className="forum-workspace">
         {/* Sidebar: Channels + Members */}
         <div className="forum-conversations">
@@ -889,16 +826,14 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
                   <button
                     key={ch.id}
                     onClick={() => selectChannel(ch)}
-                    // 2026-05-24 — admin right-click → action menu
-                    // (Pin/Unpin + Rename). Non-admins get the native
-                    // browser menu so right-click isn't hijacked.
-                    onContextMenu={(e) => {
-                      if (!isAdmin) return
-                      e.preventDefault()
-                      e.stopPropagation()
-                      setChannelMenu({ channel: ch, x: e.clientX, y: e.clientY })
-                    }}
-                    title={isAdmin ? 'Right-click for admin actions' : undefined}
+                    onContextMenu={event => openActions(event, [
+                      {label:'Open channel', run:() => selectChannel(ch)},
+                      {label:'Copy channel link', run:() => copyText(location.origin + '/content?channel=' + encodeURIComponent(ch.slug || ch.id))},
+                      ...(isAdmin ? [
+                        {label:ch.pinned_at ? 'Unpin from top' : 'Pin to top', run:() => togglePinChannel(ch)},
+                        {label:'Rename channel', run:() => startRenameChannel(ch)},
+                      ] : []),
+                    ])}
                     aria-current={activeChannel?.id === ch.id ? 'true' : undefined}
                     className={`forum-conversation-row w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition-all ${
                       activeChannel?.id === ch.id ? 'bg-gold/10 text-gold' : 'text-text-muted hover:text-text hover:bg-white/[0.03]'
@@ -973,6 +908,10 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
                   <button
                     key={t.channel_id}
                     onClick={() => goToDm(t.channel_id)}
+                    onContextMenu={event => openActions(event, [
+                      {label:'Open conversation', run:() => goToDm(t.channel_id)},
+                      {label:'Copy conversation link', run:() => copyText(location.origin + '/messages?dm=' + encodeURIComponent(t.channel_id))},
+                    ])}
                     aria-label={`Open direct message with ${label}${unread ? `, ${t.unread_count} unread` : ''}`}
                     aria-current={isActive ? 'true' : undefined}
                     className={`forum-conversation-row${unread && !isActive ? ' is-unread' : ''} w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition-all ${
@@ -1051,36 +990,44 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
             <span className="forum-thread-avatar">{activeIsDm ? <MemberAvatar member={dmThreads.find(t => t.channel_id === activeChannel?.id)?.members[0] ?? null} displayName={activeChannel?.name} size="lg" /> : messagesOnly ? <MessageSquare size={24} aria-hidden="true" /> : <Hash size={24} aria-hidden="true" />}</span>
             <div className="flex-1">
               <h2 className="text-[15px] font-bold text-text tracking-tight flex items-center gap-1.5">
-                {activeIsDm || messagesOnly ? (
-                  <Users size={14} className="text-gold" aria-hidden="true" />
-                ) : (
-                  <Hash size={14} className="text-gold" aria-hidden="true" />
-                )}
                 {activeChannel?.name ?? (messagesOnly ? 'Choose a coworker' : 'Select a channel')}
               </h2>
               {activeChannel?.description && (
                 <p className="text-[11px] text-text-light mt-0.5">{activeChannel.description}</p>
               )}
             </div>
+            {activeChannel && <button type="button" aria-label={searching ? 'Close message search' : 'Search messages'} aria-expanded={searching}
+              className="forum-find-toggle focus-ring" onClick={() => { setFind(''); setSearching(!searching) }}>
+              {searching ? <X size={18}/> : <Search size={18}/>}
+            </button>}
             <span className="text-[10px] text-text-light">{messages.length} messages</span>
           </div>
 
+          {searching && <div className="forum-search-thread">
+            <input autoFocus type="search" aria-label="Search this conversation" placeholder="Search this conversation" value={find}
+              onChange={e => setFind(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') { setFind(''); setSearching(false) } }} />
+            <span role="status">{visibleMessages.length} {visibleMessages.length === 1 ? 'result' : 'results'}</span>
+          </div>}
           {/* Messages */}
           <div ref={messagesScrollRef} className="forum-message-stream flex-1 overflow-y-auto px-5 py-4 space-y-3 min-h-0">
-            {messages.length === 0 && (
-              <p className="text-[13px] text-text-light text-center py-8">{!activeChannel && messagesOnly ? 'Choose a conversation or click New message to get started.' : 'No messages yet. Start the conversation!'}</p>
+            {visibleMessages.length === 0 && (
+              <p className="text-[13px] text-text-light text-center py-8">{term ? 'No matches' : !activeChannel ? 'Choose a conversation' : 'No messages yet'}</p>
             )}
-            {messages.map((msg, index) => {
+            {visibleMessages.map((msg, index) => {
               const isMe = profile?.id === msg.sender_id
               const member = memberById.get(msg.sender_id)
               const messageDate = new Date(msg.created_at).toLocaleDateString()
-              const previousMessage = messages[index - 1]
+              const previousMessage = visibleMessages[index - 1]
               const startsDay = !previousMessage || new Date(previousMessage.created_at).toLocaleDateString() !== messageDate
               return (
                 <Fragment key={msg.id}>
                 {startsDay && <p className="forum-day-label">{messageDate === new Date().toLocaleDateString() ? 'Today' : new Date(msg.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</p>}
                 <ChatBubble
                   message={msg}
+                  onQuote={() => {
+                    setInput(previous => quoteDraft(msg.sender_name, msg.content, previous))
+                    composer.current?.focus()
+                  }}
                   member={member}
                   isMe={isMe}
                   time={formatTime(msg.created_at)}
@@ -1136,12 +1083,10 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
                 </div>
               )}
               <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={input}
+                <textarea rows={1} ref={composer} value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                       e.preventDefault()
                       void sendMessage()
                     }
@@ -1212,6 +1157,7 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
  * Attachments render below the text via `<AttachmentDisplay>`.
  */
 function ChatBubble({
+  onQuote,
   message,
   member,
   isMe,
@@ -1224,6 +1170,7 @@ function ChatBubble({
   mentionNames,
   mentionHref,
 }: {
+  onQuote: () => void
   message: Message
   member: TeamMember | undefined
   isMe: boolean
@@ -1261,28 +1208,6 @@ function ChatBubble({
   const [draft, setDraft] = useState(message.content)
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
-
-  // Close the … menu on outside click / Escape.
-  useEffect(() => {
-    if (!menuOpen) return
-    const onClick = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false)
-      }
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false)
-    }
-    document.addEventListener('mousedown', onClick)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onClick)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [menuOpen])
-
   // Auto-clear delete confirm if the user walks away.
   useEffect(() => {
     if (!confirmDelete) return
@@ -1316,7 +1241,7 @@ function ChatBubble({
     // Realtime sub removes the row from every client.
   }
 
-  const showActions = !editing && (canEdit || canDelete)
+  const showActions = !editing && !message._optimistic
 
   // 2026-05-21 (PR A — instant sends) — Optimistic visual state.
   // `_status === 'sending'` fades the bubble to 70% + shows a clock
@@ -1328,17 +1253,19 @@ function ChatBubble({
   const reactionSummaries = summarizeReactions(reactions, currentUserId)
   const canReact = Boolean(currentUserId) && !message._optimistic
 
+  const actions = [
+        { label: 'Quote reply', run:onQuote },
+        { label: 'Copy message', disabled:!message.content, run: () => copyText(message.content) },
+        ...(canReact ? QUICK_REACTIONS.map(emoji => ({ label: `React ${emoji}`, emoji:true, run: () => onReact(message, emoji, reactionSummaries.some(reaction => reaction.emoji === emoji && reaction.mine)) })) : []),
+        ...(canEdit && !message._optimistic ? [{ label: 'Edit message', run: () => { setDraft(message.content); setEditing(true) } }] : []),
+        ...(canDelete && !message._optimistic ? [{ label: 'Delete message…', danger: true, run: () => { setConfirmDelete(true) } }] : []),
+      ]
   return (
     <div
       id={`message-${message.id}`}
       tabIndex={0}
-      onContextMenu={event => openContextMenu(event, [
-        { label: 'Copy message', run: () => copyText(message.content) },
-        ...(canReact ? QUICK_REACTIONS.map(emoji => ({ label: `React ${emoji}`, run: () => onReact(message, emoji, reactionSummaries.some(reaction => reaction.emoji === emoji && reaction.mine)) })) : []),
-        ...(canEdit && !message._optimistic ? [{ label: 'Edit message', run: () => { setDraft(message.content); setEditing(true) } }] : []),
-        ...(canDelete && !message._optimistic ? [{ label: 'Delete message…', danger: true, run: () => { setMenuOpen(false); setConfirmDelete(true) } }] : []),
-      ])}
-      className={`forum-message ${isMe ? 'forum-message-own' : ''} group/msg flex items-end gap-2 ${isMe ? 'flex-row-reverse' : 'flex-row'} ${
+      onContextMenu={event => openContextMenu(event, actions)}
+      className={`forum-message ${isMe ? 'forum-message-own' : ''} group/msg flex items-start gap-2 ${isMe ? 'flex-row-reverse' : 'flex-row'} ${
         isSending ? 'opacity-70' : ''
       }`}
     >
@@ -1446,9 +1373,41 @@ function ChatBubble({
               <AttachmentDisplay attachments={attachments} ownBubble={isMe} />
             )}
 
+            <div className={`flex flex-wrap items-center gap-1 ${isMe ? 'flex-row-reverse' : ''}`}>
+            {showActions && (
+              <div
+                className={`relative flex items-center gap-1 ${isMe ? 'self-end' : 'self-start'}`}
+              >
+                {confirmDelete ? (
+                  <span className="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => { setConfirmDelete(false); void deleteMessage() }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider text-white bg-rose-500/80 hover:brightness-110"
+                    >
+                      <Trash2 size={10} strokeWidth={2.5} aria-hidden="true" />
+                      Delete?
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold text-text-light hover:text-text"
+                    >
+                      Keep
+                    </button>
+                  </span>
+                ) : (
+                  <button type="button" aria-label="Message actions" aria-haspopup="menu"
+                    onClick={event => openContextMenu(event, actions)}
+                    className="forum-more focus-ring">
+                    <MoreHorizontal size={18} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
             {canReact && (
               <div
-                className={`mt-1.5 flex flex-wrap items-center gap-1.5 ${
+                className={`flex flex-wrap items-center gap-1.5 ${
                   isMe ? 'justify-end' : 'justify-start'
                 }`}
               >
@@ -1492,81 +1451,7 @@ function ChatBubble({
               </div>
             )}
 
-            {/* 2026-05-20 — Per-bubble actions. Hover-revealed …
-                menu opens a small panel with Edit (own only) +
-                Delete (own + admin). Delete uses a two-tap inline
-                confirm so misclicks don't nuke a message. The
-                whole strip is hidden when no action is available. */}
-            {showActions && (
-              <div
-                ref={menuRef}
-                className={`relative mt-1 flex items-center gap-1 ${isMe ? 'self-end' : 'self-start'}`}
-              >
-                {confirmDelete ? (
-                  <span className="inline-flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => { setConfirmDelete(false); void deleteMessage() }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider text-white bg-rose-500/80 hover:brightness-110"
-                    >
-                      <Trash2 size={10} strokeWidth={2.5} aria-hidden="true" />
-                      Delete?
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(false)}
-                      className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold text-text-light hover:text-text"
-                    >
-                      Keep
-                    </button>
-                  </span>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setMenuOpen((v) => !v)}
-                      aria-label="Message actions"
-                      aria-expanded={menuOpen}
-                      aria-haspopup="menu"
-                      className="opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100 inline-flex items-center justify-center w-5 h-5 rounded-md text-text-light hover:text-text hover:bg-surface-hover transition-all focus-ring"
-                    >
-                      <MoreHorizontal size={12} aria-hidden="true" />
-                    </button>
-                    {menuOpen && (
-                      <div
-                        role="menu"
-                        className={`absolute z-30 top-full mt-1 min-w-[140px] bg-surface border border-border rounded-xl shadow-xl py-1 animate-fade-in ${
-                          isMe ? 'right-0' : 'left-0'
-                        }`}
-                      >
-                        {canEdit && (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => { setMenuOpen(false); setEditing(true); setDraft(message.content) }}
-                            className="w-full flex items-center gap-2 px-3 py-1.5 text-[12px] text-text hover:bg-surface-hover transition-colors text-left"
-                          >
-                            <Edit2 size={11} aria-hidden="true" />
-                            Edit
-                          </button>
-                        )}
-                        {canDelete && (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => { setMenuOpen(false); setConfirmDelete(true) }}
-                            className="w-full flex items-center gap-2 px-3 py-1.5 text-[12px] text-rose-300 hover:bg-rose-500/10 transition-colors text-left"
-                          >
-                            <Trash2 size={11} aria-hidden="true" />
-                            Delete
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
+            </div>
           </>
         )}
       </div>

@@ -24,6 +24,13 @@ export async function taskImage(file: File) {
   } finally { bitmap.close() }
 }
 
+// Keep private attachment bytes in this tab, out of the OS drag payload.
+export const TASK_PHOTO = 'application/x-checkmark-task-photo'
+let draggedPhoto: {token:string; image:string} | undefined
+export function readDraggedPhoto(data: DataTransfer) {
+  if (draggedPhoto && data.getData(TASK_PHOTO) === draggedPhoto.token) return draggedPhoto.image
+}
+
 const minimum = 96
 const initial = 192
 
@@ -103,7 +110,15 @@ function Preview({ id, storageKey }: { id: string; storageKey: string }) {
       void query.refetch()
     }}>Retry image</button> : !query.data ? <div role="status" aria-label="Loading image" className="task-photo-loading" /> :
       <div className="task-photo-frame" style={{ width: shown }}>
-        <button type="button" className="task-photo-open focus-ring" aria-label="Enlarge task image"
+        <button type="button" className="task-photo-open focus-ring" aria-label="Enlarge task image" draggable
+          onDragStart={e => {
+            if (!query.data) return
+            draggedPhoto = { token:crypto.randomUUID(), image:query.data }
+            e.dataTransfer.clearData()
+            e.dataTransfer.setData(TASK_PHOTO, draggedPhoto.token)
+            e.dataTransfer.effectAllowed = 'copy'
+          }}
+          onDragEnd={() => { draggedPhoto = undefined }}
           onClick={() => viewer.current?.showModal()}>
           <img alt="Task attachment" src={query.data} draggable={false} onError={() => setBroken(true)} />
         </button>

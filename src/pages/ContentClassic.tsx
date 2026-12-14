@@ -1087,12 +1087,10 @@ export default function Content() {
                 </div>
               )}
               <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={input}
+                <textarea rows={1}  value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                       e.preventDefault()
                       void sendMessage()
                     }
@@ -1284,7 +1282,7 @@ function ChatBubble({
       tabIndex={0}
       onContextMenu={event => openContextMenu(event, [
         { label: 'Copy message', run: () => copyText(message.content) },
-        ...(canReact ? QUICK_REACTIONS.map(emoji => ({ label: `React ${emoji}`, run: () => onReact(message, emoji, reactionSummaries.some(reaction => reaction.emoji === emoji && reaction.mine)) })) : []),
+        ...(canReact ? QUICK_REACTIONS.map(emoji => ({ label: `React ${emoji}`, emoji:true, run: () => onReact(message, emoji, reactionSummaries.some(reaction => reaction.emoji === emoji && reaction.mine)) })) : []),
         ...(canEdit && !message._optimistic ? [{ label: 'Edit message', run: () => { setDraft(message.content); setEditing(true) } }] : []),
         ...(canDelete && !message._optimistic ? [{ label: 'Delete message…', danger: true, run: () => { setMenuOpen(false); setConfirmDelete(true) } }] : []),
       ])}
