@@ -1,0 +1,154 @@
+/* A single scrollable surface keeps the project tabs and tool bank in reach. */
+.workbench-expanded-project:has(.sandbox) {
+  display:flex; flex-direction:column; padding-bottom:10px; scrollbar-gutter:auto;
+}
+.workbench-expanded-project .project-detail-body:has(.sandbox) {
+  flex:1; display:flex; flex-direction:column; min-height:min-content;
+}
+.project-detail-body:has(.sandbox) > :not(.sandbox) { flex:none; margin-bottom:6px }
+:root:root:root .workbench-expanded-project:has(.sandbox) .project-hero.is-compact {
+  padding:0 140px 0 0; align-items:center; min-height:0; gap:10px;
+}
+:root:root:root .workbench-expanded-project:has(.sandbox) .project-hero :is(.project-hero-meta,.project-hero-copy,.project-card-progress,.project-hero-art) {display:none}
+:root:root:root .workbench-expanded-project:has(.sandbox) .project-hero-title {font-size:24px}
+.workbench-expanded-project:has(.sandbox) .project-hero {grid-template-columns:minmax(0,1fr) auto}
+.sandbox {
+  --panel-ink:#263e46; --accent:#305d64; --line:#47616b40;
+  display:flex; flex-direction:column; min-width:0; min-height:0; flex:1 0 auto;
+  color:var(--panel-ink); font-size:13px; isolation:isolate;
+}
+.sandbox :is(.sandbox-bar,.sandbox-group,.sandbox-bank,.sandbox-bank>div,footer,.sandbox-layers,[role=status]),
+.sandbox :is(.sandbox-bar,.sandbox-bank) button {display:flex;align-items:center;gap:6px}
+.sandbox .sandbox-bar {flex-wrap:wrap;justify-content:space-between;gap:4px 10px;margin:1px 0 7px}
+.sandbox .sandbox-group {gap:2px; flex-wrap:wrap}
+.sandbox .sandbox-group [role=status] {font-size:12px;width:78px;min-height:30px;justify-content:center;color:var(--accent)}
+.sandbox :is(.sandbox-bar,.sandbox-bank) button,.sandbox .sandbox-layers {
+  padding:5px 8px; min-height:30px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;
+  color:inherit; white-space:nowrap; justify-content:center;
+}
+.sandbox :is(.sandbox-bar,.sandbox-bank) button:enabled:hover,.sandbox-layers:hover {background:#fffdf6a6}
+.sandbox :is(.sandbox-bar,.sandbox-bank) button:disabled {opacity:.36;cursor:default}
+.sandbox .sandbox-layers {position:relative; background:#ffffff70; border:1px solid var(--line);margin-right:6px}
+.sandbox-layers select {position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.sandbox :is(button:focus-visible,.sandbox-layers:focus-within) {outline:2px solid var(--accent);outline-offset:-2px}
+.sandbox-switch {display:block; width:24px; border-radius:10px; padding:2px; background:#869397}
+.sandbox-switch::after {content:'';display:block;width:10px;height:10px;border-radius:50%;background:white;transition:transform .12s}
+[aria-pressed=true] .sandbox-switch {background:var(--accent)}
+[aria-pressed=true] .sandbox-switch::after {transform:translateX(10px)}
+.sandbox .sandbox-bank {flex-wrap:wrap;gap:6px; padding:0 0 8px}
+.sandbox-bank>div {background:#f9fbf8;border:1px solid var(--line);border-radius:7px}
+.sandbox .sandbox-bank .sandbox-grip {padding:4px;min-width:26px;cursor:grab;touch-action:none}
+.sandbox .sandbox-bank .sandbox-grip + button {padding-left:0}
+.sandbox-view {
+  position:relative;flex:1 0 300px;isolation:isolate;min-height:300px;overflow:auto;overscroll-behavior:contain;
+  border:1px solid var(--line);border-radius:10px;cursor:grab;scrollbar-width:thin;overflow-anchor:none;
+  background-color:#e9ece8; background-image:radial-gradient(#57757945 1px,transparent 1px);
+  background-position:8px 8px;background-size:16px 16px;background-attachment:local;
+}
+.sandbox-view[data-snap] {background-image:radial-gradient(#43676d7a 1.15px,transparent 1.15px)}
+.sandbox-extent {position:relative;min-width:100%;min-height:100%;pointer-events:none}
+.sandbox-plane {position:absolute;left:16px;top:16px;transform-origin:0 0}
+.sandbox-card,.sandbox-ghost {position:absolute;left:0;top:0;border-radius:10px;box-sizing:border-box}
+.sandbox-ghost {background:#90c7c84d;outline:2px dashed var(--accent);z-index:50}
+.sandbox-card {
+  --paper:#fffefa;--tint:#dceae9;
+  --color-surface:var(--paper); --color-surface-alt:#eff1ed; --color-text:#263e46; --color-text-muted:#496167;
+  --color-border:#49616740;--color-surface-hover:#e2eeec;
+  display:flex;flex-direction:column;pointer-events:auto;cursor:auto;overflow:hidden;background:var(--paper);
+  border:1px solid #42616955;box-shadow:0 1px 2px #24343d15,0 4px 10px #24343d0c;
+}
+.sandbox-card[data-kind=note] {--paper:#fff9e6;--tint:#f3e5b8}
+.sandbox-card[data-kind=shopping] {--tint:#f1dbd9}
+.sandbox-card[data-kind=measurements] {--tint:#d8e6f1}
+.sandbox-card[data-kind=sketch] {--tint:#e4dff0}
+.sandbox-card[data-kind=tasks] {--tint:#cfe3de;--paper:#fffdf6}
+.sandbox-card[data-front] {border-color:#47777c;box-shadow:0 0 0 1px #47777c7d,0 5px 16px #24343d1f}
+.sandbox-view[data-drag] {user-select:none;-webkit-user-select:none;cursor:grabbing}
+.sandbox-view[data-drag=move] .sandbox-card[data-front] {box-shadow:0 12px 28px #213e493b;will-change:transform}
+.sandbox-card>header {display:flex;align-items:center;min-height:40px;background:var(--tint);border-bottom:1px solid #3753591f}
+.sandbox .sandbox-move,.sandbox .sandbox-options {display:flex;align-items:center;color:var(--panel-ink);padding:0 10px;min-height:38px}
+.sandbox .sandbox-move {flex:1;min-width:0;gap:8px;cursor:grab;touch-action:none;user-select:none;font-size:14px;font-weight:650;text-align:left}
+.sandbox .sandbox-move:disabled {cursor:default;opacity:1}
+.sandbox-move:active {cursor:grabbing}
+.sandbox-move span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sandbox-move svg:first-child {opacity:.65}
+.sandbox-options:hover {background:#ffffff5e}
+.sandbox-body {flex:1;min-height:0;overflow:auto;scrollbar-width:thin;overflow-wrap:anywhere}
+.sandbox-body .pt-tool-body {padding:12px 14px 18px;gap:10px;align-content:start}
+.sandbox-body .pt-options {margin:8px}
+.sandbox-card .pt-options button {justify-self:start}
+.sandbox-card .pt-tool-body details {padding-bottom:8px}
+.sandbox-card .pt-tool-body summary {padding:0}
+.sandbox-card .pt-tool-body summary strong {font-weight:600;font-size:14px}
+.sandbox-card .pt-measure-values {margin-top:4px;gap:2px 10px}
+.sandbox-card .pt-measure-values strong {font-size:14px}
+.sandbox-card .pt-shopping-item {gap:4px}
+.sandbox-card .pt-shopping-item .pt-check {min-height:26px;font-size:14px}
+.sandbox-card .task-pad-paper {max-height:none;overflow:visible}
+.sandbox-card.pt-notepad .pt-tool-body {padding:0}
+.sandbox-card.pt-notepad .pt-tool-body>label {padding-top:8px}
+.sandbox-card[data-kind=note] .pt-tool-body,.sandbox-card[data-kind=note] .pt-tool-body>div {height:100%;min-height:94px;display:block;padding:0}
+.sandbox-card[data-kind=note] .pt-tool-body label {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.sandbox-card[data-kind=note] textarea {
+  display:block;resize:none;min-height:90px;width:100%;height:100%;padding:10px 16px 16px;border:0;border-radius:0;
+  color:#3b423f;font-size:15px;line-height:28px;background:repeating-linear-gradient(transparent 0 27px,#a38c5330 27px 28px) 0 6px;
+}
+.sandbox-card .sandbox-resize {
+  position:absolute;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:flex-end;
+  width:28px;min-height:28px!important;padding:0 4px 4px 0;background:linear-gradient(135deg,transparent 30%,var(--paper) 60%);
+  color:#58767b;cursor:nwse-resize;touch-action:none;border-radius:8px 0 0;
+}
+.sandbox-card .sandbox-resize:hover {color:#153e48;background:#c7dbe8}
+.sandbox footer {padding:6px 0 0;font-size:11px;line-height:1.4;color:#495f62;flex-wrap:wrap}
+.sandbox footer span {display:flex;align-items:center;gap:5px}
+.sandbox footer button {margin-left:auto;text-decoration:underline;min-height:0}
+.sandbox {container-type:inline-size}
+@container (max-width:720px) {
+  .sandbox .sandbox-bar {gap:2px}
+  .sandbox .sandbox-group {gap:0}
+  .sandbox .sandbox-group button {padding-inline:5px}
+  .sandbox footer span {display:none}
+  .sandbox footer {height:22px}
+  .sandbox footer button {min-height:18px}
+  .sandbox .sandbox-layers {margin-right:0}
+}
+@container (max-width:420px) {
+  .sandbox .sandbox-group {width:100%;justify-content:space-between}
+  .sandbox .sandbox-group button {padding-inline:4px}
+  .sandbox .sandbox-group button[title="Arrange tools without overlaps"] svg {display:none}
+  .sandbox .sandbox-group button[aria-expanded] {width:30px;font-size:0;gap:0;overflow:hidden}
+  .sandbox .sandbox-group button[aria-expanded] svg {width:20px;height:20px}
+  .sandbox .sandbox-group [role=status] {width:65px}
+  .sandbox .sandbox-bank {flex-wrap:nowrap;overflow-x:auto}
+  .sandbox .sandbox-bank>div {flex:none}
+}
+@media (max-width:759px) {
+  .sandbox .sandbox-bar {gap:3px}
+  .sandbox .sandbox-group {gap:0}
+  .sandbox .sandbox-group button {font-size:11px}
+  .sandbox .sandbox-group [role=status] {font-size:11px}
+  .sandbox .sandbox-group button,.sandbox .sandbox-layers {padding:5px 6px;min-height:36px}
+  .sandbox .sandbox-resize {width:36px; min-height:36px!important}
+  .sandbox footer {font-size:11px}
+}
+@media (prefers-reduced-motion:reduce) {.sandbox-switch::after {transition:none}}
+
+.workbench-expanded-project:has(.sandbox) .workbench-expanded-toolbar {
+  position:absolute;right:16px;top:14px;z-index:2;border:0;margin:0;padding:0;
+}
+.workbench-expanded-project:has(.sandbox) .workbench-expanded-toolbar>span {display:none}
+.workbench-expanded-project:has(.sandbox) .project-hero-actions button.project-actions-trigger {min-height:32px;height:32px;width:36px}
+.project-detail-body:has(.sandbox) > details {margin:0;padding:6px 8px;border:0}
+.project-detail-body:has(.sandbox) > details summary {font-size:12px}
+.project-detail-body:has(.sandbox) .project-deck-tabs button {min-height:36px}
+.workbench-expanded-project:has(.sandbox[data-expanded]) .workbench-expanded-toolbar,
+.project-detail-body:has(.sandbox[data-expanded]) > :not(.sandbox) {display:none}
+@media(max-width:760px) {
+  .workbench-expanded-project:has(.sandbox) .workbench-expanded-toolbar button {font-size:0;gap:0}
+  :root:root:root .workbench-expanded-project:has(.sandbox) .project-hero.is-compact {padding-right:48px}
+  .sandbox .sandbox-group button,.sandbox .sandbox-layers {padding-inline:4px}
+  .sandbox .sandbox-layers {margin-right:2px}
+  .sandbox .sandbox-group [role=status] {width:65px}
+  .sandbox .sandbox-bar {justify-content:space-between}
+  .sandbox .sandbox-view {min-height:280px;flex-basis:280px}
+}
