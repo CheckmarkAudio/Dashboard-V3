@@ -15,19 +15,19 @@
   ],
   "icons": [
     {
-      "src": "/icons/classic-app-192-v2.png",
+      "src": "/icons/studio-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/classic-app-512-v2.png",
+      "src": "/icons/studio-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/classic-maskable-512-v2.png",
+      "src": "/icons/studio-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -40,7 +40,7 @@
       "url": "/projects",
       "icons": [
         {
-          "src": "/icons/classic-app-192-v2.png",
+          "src": "/icons/studio-192.png",
           "sizes": "192x192",
           "type": "image/png",
           "purpose": "any"
@@ -52,7 +52,7 @@
       "url": "/daily",
       "icons": [
         {
-          "src": "/icons/classic-app-192-v2.png",
+          "src": "/icons/studio-192.png",
           "sizes": "192x192",
           "type": "image/png",
           "purpose": "any"

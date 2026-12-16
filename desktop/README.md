@@ -16,6 +16,12 @@ On first launch, click **Comet**, **Nova** or **Fuzz** to add a companion, or ch
 
 Run `npm test` and `npm run preview:companions` from this directory. The preview uses a fresh temporary profile and a local sample page for Workspace. It is excluded from installers. Check a single click, drag, both switching controls and the show/hide toggle. Verify the prompt stays dismissed after relaunching an installed test build with the same profile.
 
+## Workspace branding
+
+The header uses the same three SVG files as the native picker. A sandboxed, read-only preload reports just the visible companion name to the production main frame on load and on changes. The site cannot send commands back or access preferences. When no pet is active or a previous build is installed, the header offers a local icon choice. The floating pet is still controlled from View → Choose companion.
+
+The new desktop icon and automatic mirroring ship with the next desktop build. Assign a fresh release version before packaging. Never replace the published 1.1.0 artifacts.
+
 ## Build
 
 Run `npm ci` in this directory, then `npm run build:mac` or `npm run build:win`. Outputs go into ignored `release/`. Mac produces a universal DMG for Apple silicon and Intel. Windows produces an x64 NSIS installer. Dependency versions are locked.

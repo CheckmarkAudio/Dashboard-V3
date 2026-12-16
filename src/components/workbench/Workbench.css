@@ -9,10 +9,13 @@
 .workbench-header {flex:none;position:relative;z-index:40;border-bottom:1px solid #fff8e932;color:#fff8e9}
 .workbench-banner {height:44px;display:flex;align-items:center;gap:10px;padding:5px 14px}
 .workbench-menu,.workbench-profile {display:grid;place-items:center;flex:none;border-radius:6px;min-width:32px;min-height:32px}
-.workbench-brand {display:flex;gap:8px;align-items:center;flex:none;color:#fff8e9;text-decoration:none}
-.workbench-brand img {width:32px;height:32px;object-fit:contain;background:white;border-radius:5px}
-.workbench-brand strong {display:block;font:400 17px/1.1 Georgia,serif;letter-spacing:-.5px}
-.workbench-brand small {font-size:9px;display:block;letter-spacing:1px;margin-top:2px;text-transform:uppercase}
+.workbench-brand {display:flex;gap:9px;align-items:center;flex:none;color:var(--brand-ink);text-decoration:none}
+.workbench-brand .headset-mark {width:31px;height:31px}
+.workbench-brand > span {display:grid;gap:4px}
+.workbench-brand .audio-wordmark {width:166px}
+.workbench-brand small {display:block;font:500 9px/1 var(--font-sans);letter-spacing:.28em;text-transform:uppercase}
+:root[data-theme=light] .workbench-banner {background:rgba(248,244,235,.87);color:#161412}
+:root[data-theme=light] .workbench-banner > button:is(.workbench-menu,[aria-label="Quick Keys"]) {color:#161412}
 :root:root:root .workbench-banner .workspace-jump {height:30px;max-width:400px;margin-left:auto;background:#f7f3eceb;color:#52616a;border:1px solid #ffffff6b;font-size:12px}
 :root:root:root .workbench-banner .workspace-jump kbd {font-size:8px;padding:1px 3px}
 :root:root:root .workbench-banner .app-download-button {min-height:30px;height:30px;font-size:11px;padding:0 9px;background:#c7dbe8;color:#172a35;white-space:nowrap;border-radius:6px}
@@ -97,8 +100,12 @@
 .workbench-recipient-list > button > span:last-child {display:flex;align-items:center;gap:6px;padding:6px 9px;background:#d5e3e7;color:#24494d;border-radius:5px;font-size:12px}
 .workbench-recipient-list > button:disabled {opacity:.6}
 .workbench-shell :is(button,a,input):focus-visible {outline:3px solid #fffef9;outline-offset:2px;box-shadow:0 0 0 5px #171a14}
+@media(max-width:919px) {
+ .workbench-brand > span {display:none}
+}
 @media(max-width:1099px) {
- .workbench-brand span {display:none}
+ .workbench-brand .audio-wordmark {width:150px}
+ .workbench-banner .workspace-jump kbd {display:none}
  .workbench-navigation {gap:8px}
  .workbench-navigation nav a {padding:5px 8px;font-size:12px;gap:5px}
  .workbench-quick-send {width:240px}
@@ -297,4 +304,18 @@
 @media(min-width:1024px) {
   .workbench-shell .forum-find .studio-search input::placeholder {color:#53636c;opacity:1}
   .workbench-shell .forum-find .studio-search {border-radius:6px;padding-inline:10px}
+}
+
+/* Reserve a real search target beside the badge even in narrow app windows. */
+@media(max-width:759px) {
+ .workbench-banner {height:auto;min-height:44px;flex-wrap:wrap;row-gap:3px;padding-block:2px}
+ :root:root:root .workbench-banner .workspace-jump {min-width:34px;padding-inline:7px}
+ .workbench-banner .workspace-jump svg {flex:none}
+ .workbench-banner .sample-preview-badge {order:1;max-width:none;min-width:0;padding:3px 6px;font-size:10px}
+}
+@media(max-width:489px) {
+ .workbench-banner {gap:4px}
+ .workbench-banner .workspace-jump {justify-content:center}
+ .workbench-banner .app-download-button {order:2;margin-left:auto}
+ .workbench-banner .workspace-jump span {display:none}
 }
