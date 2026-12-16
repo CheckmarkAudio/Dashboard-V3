@@ -846,9 +846,8 @@ body {
     border-color: var(--color-gold-muted);
   }
 
-  /* Approved classic black mark on an opaque white tile, legible in both themes. */
   .logo-themed {
-    background: #fff;
+    background: transparent;
     border-radius: 8px;
   }
 
@@ -1173,4 +1172,12 @@ body {
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+}
+
+.audio-wordmark {
+  display: inline-block;
+  width: 11em;
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
 }

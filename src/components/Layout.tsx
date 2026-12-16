@@ -1,3 +1,4 @@
+import AudioWordmark from './AudioWordmark'
 import QuickKeys from './QuickKeys'
 import MediaShortcut from './media/MediaShortcut'
 import { useDesktopWorkspace } from '../hooks/useDesktopWorkspace'
@@ -28,7 +29,6 @@ import DmDock from './messages/DmDock'
 import FlywheelDemoBadge from './flywheel/FlywheelDemoBadge'
 import ForcePasswordChangeModal from './auth/ForcePasswordChangeModal'
 import MemberAvatar from './members/MemberAvatar'
-import checkmarkLogo from '../assets/checkmark-audio-logo.png'
 import { fetchTeamSiteBranding, teamSiteBrandingKeys } from '../lib/queries/teamSiteBranding'
 import type { LucideProps } from 'lucide-react'
 import {
@@ -243,8 +243,8 @@ export default function Layout() {
       {!desktop && <aside className="workspace-sidebar hidden lg:flex" aria-label="Workspace sidebar">
         <NavLink to="/" className="workspace-brand focus-ring">
           {/* Preserve the original headphones-and-microphone logo and brand name. */}
-          <img src={checkmarkLogo} alt="Checkmark Audio logo" className="logo-themed h-10 w-10 shrink-0 object-contain" />
-          <span><strong>Checkmark Audio</strong><small>Workspace</small></span>
+          <img src="/icons/studio-192.png" alt="Checkmark Audio logo" className="logo-themed h-10 w-10 shrink-0 object-contain" />
+          <span><strong><AudioWordmark/></strong><small>Workspace</small></span>
         </NavLink>
         {renderSidebar('desktop-admin-nav')}
         <button className="workspace-account focus-ring" onClick={() => profile?.id && navigate(`/profile/${profile.id}`)} disabled={!profile?.id}>
@@ -314,12 +314,12 @@ export default function Layout() {
               compressing the nav. */}
           <div className="workspace-mobile-brand flex items-center gap-3 min-w-0 shrink-0 lg:hidden">
             <img
-              src={checkmarkLogo}
+              src="/icons/studio-192.png"
               alt="Checkmark Audio logo"
               className="logo-themed w-10 h-10 object-contain shrink-0"
             />
             <div className="leading-tight hidden md:block">
-              <h1 className="font-bold text-[15px] tracking-[-0.02em] text-text whitespace-nowrap">Checkmark Audio</h1>
+              <h1 className="font-bold text-[15px] tracking-[-0.02em] text-text whitespace-nowrap"><AudioWordmark/></h1>
               <p className="text-[12px] text-gold font-semibold whitespace-nowrap">Workspace</p>
             </div>
           </div>

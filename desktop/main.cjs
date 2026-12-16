@@ -8,6 +8,13 @@ app.setName('Checkmark Workspace')
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) app.quit()
 else {
+  let companions
+  function reportCompanion(name) {
+    const wc = mainWindow?.webContents
+    if (wc && !wc.isDestroyed() && navigationTarget(wc.getURL()) === 'app') {
+      wc.send('workspace-companion', name)
+    }
+  }
   function bringForward(tasks = false) {
     if (!mainWindow) return openWorkspace(tasks ? '/daily' : '/projects')
     if (mainWindow.isMinimized()) mainWindow.restore()
@@ -23,9 +30,10 @@ else {
       width: 1280, height: 860, minWidth: 420, minHeight: 560,
       title: 'Checkmark Workspace', backgroundColor: '#292522',
       icon: path.join(__dirname, 'assets/icon.png'),
-      webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true, spellcheck: true },
+      webPreferences: { preload: path.join(__dirname, 'companions', 'badge.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true, spellcheck: true },
     })
     mainWindow.webContents.setUserAgent(mainWindow.webContents.getUserAgent() + ' CheckmarkWorkspaceDesktop/1.1')
+    mainWindow.webContents.on('did-finish-load', () => reportCompanion(companions.activeName()))
     const navigate = (event, url) => {
       const target = navigationTarget(url)
       if (target !== 'app') {
@@ -53,7 +61,7 @@ else {
   app.whenReady().then(() => {
     session.defaultSession.setPermissionRequestHandler((_contents, permission, callback, details) => callback(allowPermission(permission, details.requestingUrl)))
     session.defaultSession.setPermissionCheckHandler((_contents, permission, requestingOrigin) => allowPermission(permission, requestingOrigin))
-    const companions = createCompanions(() => bringForward(!mainWindow), () => bringForward(true))
+    companions = createCompanions(() => bringForward(!mainWindow), () => bringForward(true), reportCompanion)
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
       { role: 'editMenu' },

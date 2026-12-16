@@ -25,9 +25,10 @@ function localWindow(options, action) {
   return win
 }
 
-function createCompanions(open, tasks) {
+function createCompanions(open, tasks, onChange = () => {}) {
   const file = path.join(app.getPath('userData'), 'companion.json')
   const prefs = read(file)
+  const activeName = () => prefs.enabled ? prefs.name : null
   let head, picker, start, dragging = false
   const items = [
     { label: 'Choose companion…', click: () => choose() },
@@ -128,6 +129,7 @@ function createCompanions(open, tasks) {
     save(file, prefs)
     const check = Menu.getApplicationMenu()?.getMenuItemById('show-companion')
     if (check) check.checked = enabled
+    onChange(activeName())
     if (enabled) show()
     else if (head) { open(); head.close() }
   }
@@ -162,6 +164,6 @@ function createCompanions(open, tasks) {
     else if (!prefs.offered) choose(parent)
   }
 
-  return { items, startUp }
+  return { items, startUp, activeName }
 }
 module.exports = { createCompanions }

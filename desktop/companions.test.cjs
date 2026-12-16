@@ -121,7 +121,9 @@ test('both switch controls reuse the floating window and a canceled picker keeps
     require: name => name === 'electron' ? electron : name === './state.cjs' ? require('./companions/state.cjs') : require(name),
   }
   require('node:vm').runInNewContext(readFileSync(join(dir, 'index.cjs'), 'utf8'), context)
-  const controller = context.module.exports.createCompanions(() => {}, () => {})
+  const reported = []
+  const controller = context.module.exports.createCompanions(() => {}, () => {}, name => reported.push(name))
+  assert.equal(controller.activeName(), null)
   controller.startUp({})
   windows[0].receive('Nova')
   const head = windows[1]
@@ -133,6 +135,8 @@ test('both switch controls reuse the floating window and a canceled picker keeps
   for (const name of names) {
     switches.find(item => item.label === name).click()
     assert.deepEqual(head.message, ['appearance', name, true])
+    assert.equal(controller.activeName(), name)
+    assert.equal(reported.at(-1), name)
     assert.equal(read(file).name, name)
     assert.equal(head.bounds, original)
     assert.equal(windows.length, 2)
@@ -145,4 +149,35 @@ test('both switch controls reuse the floating window and a canceled picker keeps
   assert.equal(read(file).name, 'Comet')
   assert.equal(head.bounds, original)
   assert.deepEqual(head.message, ['appearance', 'Comet', true])
+  controller.items[1].click({ checked: false })
+  assert.equal(controller.activeName(), null)
+  assert.equal(reported.at(-1), null)
+})
+
+test('badge only reports valid active names to the main production page, including late subscribers', () => {
+  function boot(origin, isMainFrame = true) {
+    const ipcRenderer = new (require('node:events').EventEmitter)()
+    let api
+    const contextBridge = { exposeInMainWorld: (key, value) => {
+      assert.equal(key, 'workspaceCompanion')
+      api = value
+    } }
+    require('node:vm').runInNewContext(readFileSync(join(__dirname, 'companions', 'badge.cjs'), 'utf8'), {
+      process: { isMainFrame }, location: { origin }, require: () => ({ ipcRenderer, contextBridge }),
+    })
+    return { api, publish: value => ipcRenderer.emit('workspace-companion', {}, value) }
+  }
+  const { APP_ORIGIN } = require('./navigation.cjs')
+  assert.equal(boot('https://example.com').api, undefined)
+  assert.equal(boot(APP_ORIGIN, false).api, undefined)
+  const { api, publish } = boot(APP_ORIGIN)
+  assert.deepEqual(Object.keys(api), ['subscribe'])
+  publish('Nova')
+  const received = []
+  const stop = api.subscribe((...args) => received.push(args))
+  publish('Comet')
+  publish({ name: 'Fuzz', x: 400 })
+  stop()
+  publish('Fuzz')
+  assert.deepEqual(received, [['Nova'], ['Comet'], [null]])
 })
