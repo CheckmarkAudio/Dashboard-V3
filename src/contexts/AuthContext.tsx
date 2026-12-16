@@ -43,14 +43,14 @@ const AuthContext = createContext<AuthContextType | null>(null)
 function DevAuthProvider({ children }: { children: ReactNode }) {
   const mockProfile = {
     id: 'dev-user',
-    display_name: 'Dev Admin',
-    email: 'dev@checkmarkaudio.com',
+    display_name: __SAMPLE_BUILD__ ? 'Sample Admin' : 'Dev Admin',
+    email: __SAMPLE_BUILD__ ? 'preview@example.test' : 'dev@checkmarkaudio.com',
     role: 'admin',
     position: 'Developer',
   } as TeamMember
 
   const value = useMemo(() => ({
-    user: { id: 'dev-user', email: 'dev@checkmarkaudio.com' } as SupabaseUser,
+    user: { id: 'dev-user', email: __SAMPLE_BUILD__ ? 'preview@example.test' : 'dev@checkmarkaudio.com' } as SupabaseUser,
     profile: mockProfile,
     session: null,
     loading: false,
@@ -69,10 +69,8 @@ function DevAuthProvider({ children }: { children: ReactNode }) {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  // Local-dev mock — `import.meta.env.DEV` is build-time true ONLY when
-  // running `vite dev`. Vercel builds (preview AND production) get
-  // `DEV=false`, so this can never mount on a deployed site.
-  if (import.meta.env.DEV) return <DevAuthProvider>{children}</DevAuthProvider>
+  // Both flags compile out in production and authenticated test previews.
+  if (import.meta.env.DEV || __SAMPLE_BUILD__) return <DevAuthProvider>{children}</DevAuthProvider>
   const [user, setUser] = useState<SupabaseUser | null>(null)
   const [profile, setProfile] = useState<TeamMember | null>(null)
   const [session, setSession] = useState<Session | null>(null)

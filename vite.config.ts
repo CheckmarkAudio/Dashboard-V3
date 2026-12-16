@@ -1,3 +1,4 @@
+import { checkPreviewEnvironment } from './scripts/check-preview-env.mjs'
 import { defineConfig } from 'vite'
 import { APP_RELEASE } from './src/app/release'
 import react from '@vitejs/plugin-react'
@@ -37,12 +38,19 @@ const appBuildId = process.env.VERCEL_GIT_COMMIT_SHA ?? new Date().toISOString()
 const vercelEnv = process.env.VERCEL_ENV ?? 'local'
 const isVercelProductionBuild = vercelEnv === 'production'
 
+const sampleBuild = checkPreviewEnvironment(process.env) === 'sample'
 const defineEnv: Record<string, string> = {
+  __SAMPLE_BUILD__: JSON.stringify(sampleBuild),
   'import.meta.env.VITE_DEPLOY_ENV': JSON.stringify(vercelEnv),
   'import.meta.env.VITE_APP_BUILD_ID': JSON.stringify(appBuildId),
 }
 
-// Release previews exercise real sign-in; shared preview credentials are never bundled.
+// Prevent inherited VITE_* values and local .env files from reaching a sample bundle.
+if (sampleBuild) {
+  defineEnv['import.meta.env.VITE_SUPABASE_URL'] = 'undefined'
+  defineEnv['import.meta.env.VITE_SUPABASE_ANON_KEY'] = 'undefined'
+  console.info('Building isolated sample preview. No database connection.')
+}
 if (isVercelProductionBuild || vercelEnv === 'preview') {
   defineEnv['import.meta.env.VITE_PREVIEW_LOGIN_EMAIL'] = 'undefined'
   defineEnv['import.meta.env.VITE_PREVIEW_LOGIN_PASSWORD'] = 'undefined'
@@ -50,7 +58,16 @@ if (isVercelProductionBuild || vercelEnv === 'preview') {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), { name: 'public-release-announcement', transformIndexHtml() { return [{ tag: 'meta', attrs: { name: 'checkmark-build', content: appBuildId }, injectTo: 'head' }] }, generateBundle() { this.emitFile({ type: 'asset', fileName: 'app-release.json', source: JSON.stringify({ ...APP_RELEASE, build: appBuildId }) }) } }],
+  envPrefix: sampleBuild ? [] : 'VITE_',
+  plugins: [sampleBuild && {
+    name: 'isolate-sample-preview',
+    transformIndexHtml() {
+      return [{ tag: 'meta', attrs: {
+        'http-equiv': 'Content-Security-Policy',
+        content: "connect-src 'self'; form-action 'none'; frame-src 'none'; img-src 'self' data: blob:; media-src 'self' data: blob:",
+      }, injectTo: 'head-prepend' }]
+    },
+  }, react(), tailwindcss(), { name: 'public-release-announcement', transformIndexHtml() { return [{ tag: 'meta', attrs: { name: 'checkmark-build', content: appBuildId }, injectTo: 'head' }] }, generateBundle() { this.emitFile({ type: 'asset', fileName: 'app-release.json', source: JSON.stringify({ ...APP_RELEASE, build: appBuildId }) }) } }],
   base: BASE_PATH,
   root: 'src',
   envDir: resolve(__dirname),

@@ -1,5 +1,6 @@
-/** Explicit, browser-session-only fixture mode; production cannot enable it. */
+/** Hosted samples cannot opt out. Only local development accepts a URL toggle. */
 export function isSampleMode(): boolean {
+  if (__SAMPLE_BUILD__) return true
   if (!import.meta.env.DEV) return false
   try {
     const choice = new URLSearchParams(window.location.search).get('sample')

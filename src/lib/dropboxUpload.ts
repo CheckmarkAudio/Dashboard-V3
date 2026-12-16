@@ -86,7 +86,7 @@ export async function uploadFileToDropbox(
   file: File,
   opts: UploadOptions = {},
 ): Promise<UploadedSubmission> {
-  if (import.meta.env.DEV && isSampleMode()) throw new Error('Sample preview is read-only. No files were uploaded.')
+  if ((import.meta.env.DEV || __SAMPLE_BUILD__) && isSampleMode()) throw new Error('Sample preview is read-only. No files were uploaded.')
   const sessionId = await streamFileToDropboxSession(file, opts)
 
   // Ask the edge function to commit the session + create the share
@@ -123,7 +123,7 @@ export async function uploadForumFileToDropbox(
   file: File,
   opts: UploadForumFileToDropboxOpts,
 ): Promise<ForumDropboxAttachment> {
-  if (import.meta.env.DEV && isSampleMode()) throw new Error('Sample preview is read-only. No files were uploaded.')
+  if ((import.meta.env.DEV || __SAMPLE_BUILD__) && isSampleMode()) throw new Error('Sample preview is read-only. No files were uploaded.')
   const sessionId = await streamFileToDropboxSession(file, opts)
 
   const { data, error } = await supabase.functions.invoke<{
