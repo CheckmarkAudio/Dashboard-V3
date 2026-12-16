@@ -13,7 +13,9 @@
 
 `main` remains the production branch. Do not merge this draft or promote its Vercel deployment until the release checks below pass. Classic remains the default appearance and Soft Gold / Studio are opt-in browser preferences.
 
-Every Vercel Preview build on this version must provide these **Preview-only** settings:
+Vercel previews without a `PORTAL_TEST_SUPABASE_REF` use only synthetic data. They ignore inherited client environment variables and cannot switch to real data through the URL. Sample edits reset on reload. Never promote a sample deployment to production. Merge to main for a fresh production build.
+
+For an authenticated preview, configure these **Preview-only** settings together:
 
 | Setting | Value |
 | --- | --- |
@@ -21,9 +23,9 @@ Every Vercel Preview build on this version must provide these **Preview-only** s
 | `VITE_SUPABASE_URL` | `https://<test-reference>.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | That test project's public anon or publishable key |
 
-The build refuses an absent/mismatched backend, the known production reference, and privileged or mismatched legacy JWT keys. Publishable-key ownership must also be checked in Supabase when configuring the project. The prefix check does not prove key ownership. Local Vite development retains its existing behavior; use **Open sample preview** for isolated read-only fixture data.
+When a test reference is set, the build refuses an absent/mismatched backend, the known production reference, and privileged or mismatched legacy JWT keys. Publishable-key ownership must also be checked in Supabase when configuring the project. The prefix check does not prove key ownership. Local Vite development retains its existing behavior; use **Open sample preview** for isolated read-only fixture data.
 
-Shared preview auto-login credentials are stripped in Preview and Production builds. Hosted previews require real test accounts and exercise real access control. Never use production member accounts or copy production records into the test project. Configure test-only storage and integrations; disable outbound email/calendar/payment side effects unless pointing to explicit test destinations. None of those services are provisioned by committing this document.
+Shared preview auto-login credentials are stripped in Preview and Production builds. Authenticated previews require real test accounts and exercise real access control. Never use production member accounts or copy production records into the test project. Configure test-only storage and integrations; disable outbound email/calendar/payment side effects unless pointing to explicit test destinations. None of those services are provisioned by committing this document.
 
 The public GitHub repository already exposes source. A Vercel preview URL is not an authorization boundary: use Vercel deployment protection when available and retain application login/RLS regardless. Do not publish local dev mode.
 

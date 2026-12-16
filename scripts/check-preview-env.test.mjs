@@ -4,8 +4,16 @@ import { checkPreviewEnvironment } from './check-preview-env.mjs'
 const ref = 'abcdefghijklmnopqrst'
 const jwt = claims => `header.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`
 const valid = { VERCEL_ENV: 'preview', PORTAL_TEST_SUPABASE_REF: ref, VITE_SUPABASE_URL: `https://${ref}.supabase.co`, VITE_SUPABASE_ANON_KEY: jwt({ role: 'anon', ref }) }
-test('preview fails closed without a separate backend', () => {
-  assert.throws(() => checkPreviewEnvironment({VERCEL_ENV:'preview'}))
+test('unconfigured previews ignore inherited production variables', () => {
+  assert.equal(checkPreviewEnvironment({ VERCEL_ENV: 'preview' }), 'sample')
+  assert.equal(checkPreviewEnvironment({ VERCEL_ENV: 'preview',
+    VITE_SUPABASE_URL: 'https://ncljfjdcyswoeitsooty.supabase.co',
+    VITE_SUPABASE_ANON_KEY: 'sb_secret_example' }), 'sample')
+  assert.equal(checkPreviewEnvironment({ ...valid, VERCEL_ENV: 'production' }), 'standard')
+  assert.equal(checkPreviewEnvironment(valid), 'test')
+})
+test('configured previews fail closed on invalid backends', () => {
+  assert.throws(() => checkPreviewEnvironment({...valid, PORTAL_TEST_SUPABASE_REF:'invalid'}))
   assert.throws(() => checkPreviewEnvironment({...valid, PORTAL_TEST_SUPABASE_REF:'ncljfjdcyswoeitsooty'}))
   assert.throws(() => checkPreviewEnvironment({...valid, VITE_SUPABASE_URL:'https://production.example'}))
 })

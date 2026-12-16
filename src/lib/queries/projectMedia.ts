@@ -59,7 +59,7 @@ export async function uploadProjectInspo(input: {
 }): Promise<ProjectInspoImage> {
   assertProjectImageFile(input.file)
   const title = input.file.name.replace(/\.[^.]+$/, '').trim() || 'Inspiration'
-  if (import.meta.env.DEV && isSampleMode()) {
+  if ((import.meta.env.DEV || __SAMPLE_BUILD__) && isSampleMode()) {
     const { sampleUploadInspo } = await import('../../preview/projectMediaSample')
     return sampleUploadInspo({ projectId: input.projectId, title, file: input.file, userId: input.userId })
   }
@@ -85,7 +85,7 @@ export async function uploadProjectInspo(input: {
 }
 
 export async function deleteProjectInspo(image: ProjectInspoImage): Promise<void> {
-  if (import.meta.env.DEV && isSampleMode()) {
+  if ((import.meta.env.DEV || __SAMPLE_BUILD__) && isSampleMode()) {
     const { sampleDeleteInspo } = await import('../../preview/projectMediaSample')
     sampleDeleteInspo(image.id)
     return
@@ -102,7 +102,7 @@ export async function setProjectCover(input: {
   file: File | null
   currentUrl?: string | null
 }): Promise<Project> {
-  if (import.meta.env.DEV && isSampleMode()) {
+  if ((import.meta.env.DEV || __SAMPLE_BUILD__) && isSampleMode()) {
     const { sampleSetCover } = await import('../../preview/projectMediaSample')
     return sampleSetCover({ projectId: input.projectId, file: input.file })
   }

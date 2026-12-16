@@ -68,7 +68,7 @@ export async function fetchTeamMembers(): Promise<TeamMember[]> {
   // AuthContext uses a sessionless fake admin in local Vite development,
   // so Supabase correctly blocks roster reads. Keep the preview usable
   // with clearly synthetic data; production builds tree-shake this path.
-  if (import.meta.env.DEV) return isSampleMode() ? (await import('../../preview/fixtures')).sampleMembers as TeamMember[] : DEV_TEAM_MEMBERS
+  if (import.meta.env.DEV || __SAMPLE_BUILD__) return isSampleMode() ? (await import('../../preview/fixtures')).sampleMembers as TeamMember[] : DEV_TEAM_MEMBERS
 
   const { data, error } = await supabase
     .from('team_members')

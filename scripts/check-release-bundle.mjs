@@ -1,5 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises'
-const markers = ['Dev Admin', 'dev@checkmarkaudio.com', 'SAMPLE_READ_ONLY', 'sample-project-0', 'preview-login-sentinel@example.test', 'preview-password-sentinel']
+const markers = ['Sample Admin', 'Dev Admin', 'dev@checkmarkaudio.com', 'SAMPLE_READ_ONLY', 'sample-project-0', 'preview-login-sentinel@example.test', 'preview-password-sentinel']
 const files = (await readdir('dist/assets')).filter(file => file.endsWith('.js'))
 if (!files.length) throw new Error('No release JavaScript found')
 for (const file of files) {

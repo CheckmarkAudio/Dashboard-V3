@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'http://localhost'
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'dev-placeholder'
 
-if (!import.meta.env.DEV && (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY)) {
+if (!__SAMPLE_BUILD__ && !import.meta.env.DEV && (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY)) {
   throw new Error(
     'Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY. Copy .env.example to .env and fill in values.'
   )
@@ -29,9 +29,9 @@ if (!import.meta.env.DEV && (!import.meta.env.VITE_SUPABASE_URL || !import.meta.
  *     lock's guarantees buy very little vs the blocking errors it can
  *     produce. supabase-js tolerates parallel refreshes idempotently.
  */
-const samplePreview = import.meta.env.DEV && isSampleMode()
+const samplePreview = (import.meta.env.DEV || __SAMPLE_BUILD__) && isSampleMode()
 export const supabase = createClient(samplePreview ? window.location.origin : supabaseUrl, samplePreview ? 'sample-preview' : supabaseAnonKey, {
-  ...(import.meta.env.DEV && samplePreview ? { global: { fetch: (async (...args: Parameters<typeof fetch>) => {
+  ...((import.meta.env.DEV || __SAMPLE_BUILD__) && samplePreview ? { global: { fetch: (async (...args: Parameters<typeof fetch>) => {
     const { sampleFetch } = await import('../preview/sampleFetch')
     return sampleFetch(...args)
   }) as typeof fetch } } : {}),
