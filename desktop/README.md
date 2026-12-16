@@ -28,4 +28,4 @@ Remote content runs with node integration disabled, context isolation, Chromium 
 
 ## Release
 
-The website currently links to `desktop-v1.0.1`. The website updater cannot install native floating windows. Coordinate a separate desktop release and website link change with the workspace owner. Verify the installer hashes, test on both operating systems, and run the release guard before distribution. Keep binaries out of Git and the website bundle.
+The website’s Mac button uses `/download/mac`, a temporary redirect in `vercel.json` to the universal DMG in `desktop-v1.1.0`. Windows remains on `desktop-v1.0.1`. For a Mac release, verify the installer against SHA256SUMS, publish it, update the redirect and version label in InstallApp.tsx, then check the production download hash. Keep binaries out of Git and the website bundle.

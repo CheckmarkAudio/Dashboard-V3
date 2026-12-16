@@ -158,15 +158,15 @@ export default function InstallApp() {
             : (promptEvent || busy) && <Button block size="lg" onClick={() => void install()} loading={busy} iconLeft={<Download size={18} aria-hidden="true"/>}>Install on this device</Button>)}
           {device === 'computer' && <>
             <div className="app-desktop-downloads">
-              <a className="app-desktop-download focus-ring" href="https://github.com/CheckmarkAudio/Dashboard-V3/releases/download/desktop-v1.0.1/Checkmark-Workspace-1.0.1-mac-universal.dmg" download><Download size={24}/><span><strong>Download for Mac</strong><small>Apple silicon and Intel · .dmg</small></span></a>
+              <a className="app-desktop-download focus-ring" href="/download/mac" download><Download size={24}/><span><strong>Download for Mac</strong><small>v1.1.0 · Apple silicon and Intel · .dmg</small></span></a>
               <a className="app-desktop-download focus-ring" href="https://github.com/CheckmarkAudio/Dashboard-V3/releases/download/desktop-v1.0.1/Checkmark-Workspace-1.0.1-win-x64.exe" download><Download size={24}/><span><strong>Download for Windows</strong><small>Windows 10 or newer · .exe</small></span></a>
             </div>
             <ol className="app-install-steps">
               <Step n={1}>Click the download for your computer above.</Step>
-              <Step n={2}><strong>Mac:</strong> open the downloaded disk image and drag Checkmark Workspace into Applications. <strong>Windows:</strong> open the downloaded installer and follow its steps.</Step>
-              <Step n={3}>Open <strong>Checkmark Workspace</strong> and sign in. Workspace updates arrive automatically.</Step>
+              <Step n={2}><strong>Mac:</strong> quit Workspace, open the disk image and drag Checkmark Workspace into Applications. Choose Replace if prompted. <strong>Windows:</strong> open the downloaded installer and follow its steps.</Step>
+              <Step n={3}>Open <strong>Checkmark Workspace</strong> and sign in. On Mac, choose Comet, Nova or Fuzz under <strong>View → Choose companion</strong>.</Step>
             </ol>
-            <p className="app-install-note">These first desktop installers are not yet publisher-signed. Your computer may show an approval warning before allowing the app to open.</p>
+            <p className="app-install-note">These installers lack verified publisher signatures. Apple has not notarized this Mac build. If your computer blocks it or reports malware, stop and use Workspace in your browser.</p>
             <details><summary>Prefer to install through your browser?</summary>
               {promptEvent && isCurrentDevice && <Button block onClick={() => void install()} loading={busy}>Install browser app</Button>}
               <h3>Mac · Safari</h3><BrowserGuide env={{ os: 'desktop', browser: 'safari', tablet: false, needsSafari: false }}/>
@@ -180,7 +180,7 @@ export default function InstallApp() {
           </>}
           <div className="app-install-link-box"><h3>App link · open on any device</h3><CopyLink /></div>
           {error && <p role="alert">{error}</p>}
-          <p className="app-install-note">Your installed app receives future updates automatically. Sign in with your Checkmark account; an internet connection is needed to load work and send messages.</p>
+          <p className="app-install-note">Workspace pages update automatically. New desktop features may require another download. Sign in with your Checkmark account; an internet connection is needed to load work and send messages.</p>
         </div>
       </Modal></div>, document.body,
     )}
