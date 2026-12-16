@@ -1,4 +1,4 @@
-import AudioWordmark from '../AudioWordmark'
+import AudioWordmark, { HeadsetMark } from '../AudioWordmark'
 import CompanionBadge from './CompanionBadge'
 import QuickKeys from '../QuickKeys'
 import MediaShortcut from '../media/MediaShortcut'
@@ -32,12 +32,15 @@ export default function WorkbenchHeader({ openMenu, links }: {
   return <header className="workbench-header">
     <div className="workbench-banner">
       <button type="button" className="workbench-menu focus-ring" aria-label="Open workspace menu" onClick={openMenu}><Menu size={21}/></button>
-      <NavLink to="/projects" aria-label="Checkmark Audio Workspace · Projects" className="workbench-brand focus-ring"><img src="/icons/studio-192.png" alt="Checkmark Audio"/><span><strong><AudioWordmark/></strong><small>Workspace</small></span></NavLink>
-      <CompanionBadge/>
+      <NavLink to="/projects" aria-label="Checkmark Audio Workspace · Projects" className="workbench-brand focus-ring">
+        <HeadsetMark/>
+        <span><AudioWordmark/><small>Workspace</small></span>
+      </NavLink>
       <WorkspaceJump links={links}/>
       <SamplePreviewBadge/>
       <QuickKeys/><MediaShortcut/>
       <InstallApp/>
+      <CompanionBadge/>
       <NotificationsBell/>
       <button type="button" className="workbench-profile focus-ring" aria-label="Open my profile" disabled={!profile?.id} onClick={() => navigate(`/profile/${profile?.id}`)}><MemberAvatar member={profile} size="sm"/></button>
     </div>

@@ -77,7 +77,7 @@ body, :root[data-theme='light'] body {
 }
 /* Brand lockup keeps its original sans-serif treatment; serif is for page headings. */
 .workspace-brand strong { display: block; font: 700 15px var(--font-sans); letter-spacing: -.02em; white-space: nowrap; }
-.workspace-brand small { display: block; margin-top: 4px; font: 600 12px var(--font-sans); color: #C9A84C; }
+.workspace-brand small { display: block; margin-top: 4px; font: 500 12px var(--font-sans); color: var(--brand-ink); }
 .workspace-nav-item { border: 1px solid transparent; border-radius: 8px; min-height: 43px; font-size: 13px; }
 .workspace-nav-item svg { color: var(--workspace-accent); }
 .workspace-nav-item[aria-current='page'] {
@@ -171,7 +171,7 @@ body, :root[data-theme='light'] body {
   body, :root[data-theme='light'] body { --shell-gap: 0px; }
   .workspace-sidebar { width: 174px; flex-basis: 174px; }
   .workspace-brand { padding: 18px 10px; gap: 7px; }
-  .workspace-brand img { width: 30px; height: 30px; }
+  .workspace-brand .headset-mark { width: 30px; height: 30px; }
   .workspace-brand strong { font-size: 12px; }
   .workspace-brand small { font-size: 10px; }
   .workspace-nav-item { padding-inline: 8px; gap: 8px; font-size: 12px; }
@@ -330,7 +330,7 @@ body, :root[data-theme='light'] body {
   .workspace-time-zone-inner { padding-inline: 12px; }
   .workspace-utilities { gap: 4px; }
   .workspace-profile { margin-left: 0; padding-left: 6px; }
-  .workspace-header .logo-themed { width: 28px; height: 28px; }
+  .workspace-header .headset-mark { width: 28px; height: 28px; }
   .overview-count-grid .overview-score { padding: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {

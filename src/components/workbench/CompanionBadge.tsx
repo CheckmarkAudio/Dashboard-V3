@@ -59,9 +59,6 @@ export default function CompanionBadge() {
     <button type="button" ref={trigger} aria-expanded={open} aria-controls={open ? 'companion-panel' : undefined}
       aria-label={face + ' · Workspace companion'} title={face + ' · Workspace companion'}
       className="studio-buddy-trigger" onClick={() => setOpen(!open)}>
-      <svg width="36" height="24" viewBox="0 0 36 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-        <path d="M1 12h3m4-2v4m4-8v12m4-16v20m4-14v8m4-11v14m4-9v4m4-2h3"/>
-      </svg>
       <img src={faces[face]} alt="" />
     </button>
     {open && <section id="companion-panel" aria-label="Workspace companion" className="studio-buddy-panel">

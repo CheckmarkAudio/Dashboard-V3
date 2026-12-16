@@ -1,4 +1,4 @@
-import AudioWordmark from './AudioWordmark'
+import AudioWordmark, { HeadsetMark } from './AudioWordmark'
 import QuickKeys from './QuickKeys'
 import MediaShortcut from './media/MediaShortcut'
 import { useDesktopWorkspace } from '../hooks/useDesktopWorkspace'
@@ -243,7 +243,7 @@ export default function Layout() {
       {!desktop && <aside className="workspace-sidebar hidden lg:flex" aria-label="Workspace sidebar">
         <NavLink to="/" className="workspace-brand focus-ring">
           {/* Preserve the original headphones-and-microphone logo and brand name. */}
-          <img src="/icons/studio-192.png" alt="Checkmark Audio logo" className="logo-themed h-10 w-10 shrink-0 object-contain" />
+          <HeadsetMark className="w-10 h-10"/>
           <span><strong><AudioWordmark/></strong><small>Workspace</small></span>
         </NavLink>
         {renderSidebar('desktop-admin-nav')}
@@ -313,14 +313,10 @@ export default function Layout() {
               GitHub's approach of compressing the brand chrome before
               compressing the nav. */}
           <div className="workspace-mobile-brand flex items-center gap-3 min-w-0 shrink-0 lg:hidden">
-            <img
-              src="/icons/studio-192.png"
-              alt="Checkmark Audio logo"
-              className="logo-themed w-10 h-10 object-contain shrink-0"
-            />
+            <HeadsetMark className="w-10 h-10"/>
             <div className="leading-tight hidden md:block">
               <h1 className="font-bold text-[15px] tracking-[-0.02em] text-text whitespace-nowrap"><AudioWordmark/></h1>
-              <p className="text-[12px] text-gold font-semibold whitespace-nowrap">Workspace</p>
+              <p className="text-[12px] brand-caption font-medium whitespace-nowrap">Workspace</p>
             </div>
           </div>
 

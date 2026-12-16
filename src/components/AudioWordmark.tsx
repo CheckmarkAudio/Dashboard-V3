@@ -1,8 +1,13 @@
+/** Use the original transparent Checkmark headset as a silhouette in both themes. */
+export function HeadsetMark({ className = '' }: { className?: string }) {
+  return <i className={'headset-mark ' + className} aria-hidden="true" />
+}
+
 /** One-line setting of the angular CMA_Logo_1 / CMA_Logo_2 lettering.
  * The open K and low A bar stay distinct at compact navigation sizes. */
 export default function AudioWordmark() {
   return <svg viewBox="0 0 362 27" role="img" aria-label="Checkmark Audio" className="audio-wordmark"
-    fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="miter" strokeMiterlimit="2">
+    fill="none" stroke="currentColor" strokeWidth="3.15" strokeLinejoin="miter" strokeMiterlimit="2">
     <path d="M20.9 5.7a11 11 0 1 0 0 15.6"/>
     <path d="M27 1.5v24m18-24v24M27 13.5h18M72 3H53v21h19M53 13.5h13"/>
     <path d="M96.9 5.7a11 11 0 1 0 0 15.6"/>

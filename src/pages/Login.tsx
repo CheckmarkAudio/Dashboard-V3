@@ -1,4 +1,4 @@
-import AudioWordmark from '../components/AudioWordmark'
+import AudioWordmark, { HeadsetMark } from '../components/AudioWordmark'
 import { loginDestination } from '../app/loginDestination'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
@@ -314,7 +314,7 @@ export default function Login() {
         </div>
         <div className="relative z-10 flex flex-col justify-center p-16">
           <div className="flex items-center gap-3 mb-8">
-            <img className="w-12 h-12" src="/icons/studio-192.png" alt="" />
+            <HeadsetMark className="w-12 h-12"/>
             <span className="text-2xl font-bold text-text tracking-tight"><AudioWordmark/></span>
           </div>
           <h2 className="text-4xl font-bold text-text leading-tight mb-4">
@@ -343,9 +343,9 @@ export default function Login() {
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="w-full max-w-md animate-fade-in">
           <div className="text-center mb-8 lg:hidden">
-            <img className="w-14 h-14 mx-auto mb-4" src="/icons/studio-192.png" alt="" />
+            <HeadsetMark className="w-14 h-14 mx-auto mb-4"/>
             <h1 className="text-2xl font-bold text-text"><AudioWordmark/></h1>
-            <p className="text-gold font-semibold mt-1">Workspace</p>
+            <p className="brand-caption font-medium mt-1">Workspace</p>
           </div>
 
           <div className="flex justify-center mb-6"><InstallApp /></div>

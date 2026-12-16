@@ -846,10 +846,6 @@ body {
     border-color: var(--color-gold-muted);
   }
 
-  .logo-themed {
-    background: transparent;
-    border-radius: 8px;
-  }
 
   /* Theme-aware `divide-y` color — pair with Tailwind's `divide-y`
      to get hairline dividers between table rows / list items that
@@ -1174,7 +1170,21 @@ body {
   text-decoration: none;
 }
 
+/* The desktop background and the saved theme can differ. Keep all brand elements in one ink. */
+:root { --brand-ink:#e7cda1 }
+:root[data-theme="light"] { --brand-ink:#000 }
+@media (forced-colors: active) { :root:root { --brand-ink:CanvasText } }
+.headset-mark {
+  display: block;
+  flex: none;
+  background: var(--brand-ink);
+  -webkit-mask: url('/icons/headset.svg') center/contain no-repeat;
+  mask: url('/icons/headset.svg') center/contain no-repeat;
+  forced-color-adjust:none;
+}
+.brand-caption {color: var(--brand-ink)}
 .audio-wordmark {
+  color:var(--brand-ink);
   display: inline-block;
   width: 11em;
   max-width: 100%;
