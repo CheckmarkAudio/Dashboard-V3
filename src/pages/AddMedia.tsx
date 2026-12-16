@@ -1,4 +1,5 @@
 import { useSavedTab } from '../hooks/useSavedTab'
+import MediaFolderBrowser, { MediaSourceSwitch, type MediaSource } from '../components/media/MediaFolderBrowser'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 // Add Media page — `/add-media`
 //
@@ -219,6 +220,11 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
   const [filter, setFilter] = useState('')
   const [mediaKind, setMediaKind] = useSavedTab<string>(compact ? 'recent-media' : 'media','All',['All','Audio','Video','Images','Documents'])
   const [showFilters, setShowFilters] = useState(false)
+  // 2026-12-16 — Folder browsing: Raw Media (team folders in the Dropbox
+  // App Folder) and Social Media Drafts. 'library' keeps the existing
+  // upload-history view exactly as before.
+  const [mediaSource, setMediaSource] = useSavedTab<'library' | MediaSource>('media-source', 'raw', ['library', 'raw', 'drafts'])
+  const browsingFolders = !compact && mediaSource !== 'library'
   const uploadInputRef = useRef<HTMLInputElement>(null)
   const [dragOver, setDragOver] = useState(false)
   const [pending, setPending] = useState<PendingUpload[]>([])
@@ -418,7 +424,7 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
 
   return (
     <>
-    {!compact && <aside className="desk-filters" aria-label="Media types">
+    {!compact && !browsingFolders && <aside className="desk-filters" aria-label="Media types">
       <h2>Media</h2>
       {['All','Audio','Video','Images','Documents'].map(kind =>
         <button key={kind} type="button" aria-pressed={mediaKind === kind} onClick={() => setMediaKind(kind)}>
@@ -426,7 +432,7 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
         </button>)}
       {history.data && <small>{formatBytes(history.data.reduce((total,row) => total + row.size_bytes,0))} · Latest 200</small>}
     </aside>}
-    <div className={compact ? "overview-submissions" : "media-workspace mx-auto animate-fade-in"}>
+    <div className={compact ? "overview-submissions" : `media-workspace mx-auto animate-fade-in${browsingFolders ? ' media-browsing-folders' : ''}`}>
       {!compact && <>
         <header className="media-page-heading studio-page-heading">
           <div><h1>Media library</h1>
@@ -437,6 +443,15 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
             <button type="button" onClick={() => uploadInputRef.current?.click()} className="studio-primary focus-ring"><UploadCloud size={16} /> Upload media</button>
           </div>
         </header>
+      </>}
+      {!compact && <div className="media-source-row">
+        <MediaSourceSwitch source={mediaSource === 'drafts' ? 'drafts' : 'raw'} onChange={setMediaSource} />
+        <button type="button" className="media-source-library focus-ring" aria-pressed={mediaSource === 'library'} onClick={() => setMediaSource(mediaSource === 'library' ? 'raw' : 'library')}>
+          {mediaSource === 'library' ? 'Back to folders' : 'Upload history'}
+        </button>
+      </div>}
+      {browsingFolders && <MediaFolderBrowser source={mediaSource === 'drafts' ? 'drafts' : 'raw'} />}
+      {!compact && !browsingFolders && <>
         <div className="media-filter-bar">
           <div className="studio-filter-tabs" aria-label="File type filters">
             {['All', 'Audio', 'Video', 'Images', 'Documents'].map(kind => <button key={kind} type="button" aria-pressed={mediaKind === kind} onClick={() => setMediaKind(kind)} className="focus-ring">{kind}</button>)}
@@ -446,7 +461,7 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
         </div>
       </>}
 
-      <aside className="media-upload-panel">
+      <aside className="media-upload-panel" hidden={browsingFolders}>
       {!compact && <><p className="overview-date">Quick upload</p>
       <h2 className="media-upload-title">Upload media</h2></>}
       {/* ─── Dropzone ───────────────────────────────────────── */}
@@ -584,7 +599,7 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
       )}
 
       {/* ─── Team submissions ───────────────────────────────── */}
-      <section className="media-library-panel rounded-2xl border border-border-strong bg-surface overflow-hidden">
+      <section className="media-library-panel rounded-2xl border border-border-strong bg-surface overflow-hidden" hidden={browsingFolders}>
         <header className="px-4 py-3 border-b border-border flex items-center justify-between">
           <div><h2 className="text-[15px] font-bold text-text">{compact ? 'Recent uploads' : history.isLoading ? 'Loading library…' : history.isError ? 'Media library' : `${filteredMedia.length}${filter || mediaKind !== 'All' ? ` of ${history.data?.length ?? 0}` : ''} files`}</h2><p className="mt-1 text-[11px] text-text-muted">{compact ? 'Team submissions' : `${formatBytes((history.data ?? []).reduce((total, row) => total + row.size_bytes, 0))} in loaded files · latest 200 uploads`}</p></div>
           {!compact && <div className="flex items-center gap-1 ml-auto mr-3" aria-label="Media layout">
