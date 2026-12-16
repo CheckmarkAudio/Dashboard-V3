@@ -228,6 +228,9 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
   const uploadInputRef = useRef<HTMLInputElement>(null)
   const [dragOver, setDragOver] = useState(false)
   const [pending, setPending] = useState<PendingUpload[]>([])
+  // 2026-12-16 — Drag-and-drop anywhere on the Media page while browsing folders.
+  const [pageDragActive, setPageDragActive] = useState(false)
+  const pageDragDepth = useRef(0)
 
   const memberId = profile?.id
   const memberName = profile?.display_name ?? 'Member'
@@ -353,6 +356,8 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
           ),
         )
         void queryClient.invalidateQueries({ queryKey: ['overview-score-media-month'] })
+        // Refresh Dropbox folder listings so a newly uploaded file shows up in Raw Media.
+        void queryClient.invalidateQueries({ queryKey: ['media-folder'] })
         // Fold the new submission into the history cache so the row
         // appears instantly without waiting for refetch.
         queryClient.setQueryData<MediaSubmissionRow[]>(historyKey, (prev) => {
@@ -408,11 +413,38 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
   const onDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault()
+      e.stopPropagation()
       setDragOver(false)
       if (e.dataTransfer?.files) enqueueFiles(e.dataTransfer.files)
     },
     [enqueueFiles],
   )
+
+  const dragHasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files')
+  const onPageDragEnter = (e: React.DragEvent) => {
+    if (compact || !dragHasFiles(e)) return
+    e.preventDefault()
+    pageDragDepth.current += 1
+    setPageDragActive(true)
+  }
+  const onPageDragOver = (e: React.DragEvent) => {
+    if (compact || !dragHasFiles(e)) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'copy'
+  }
+  const onPageDragLeave = (e: React.DragEvent) => {
+    if (compact || !dragHasFiles(e)) return
+    pageDragDepth.current = Math.max(0, pageDragDepth.current - 1)
+    if (pageDragDepth.current === 0) setPageDragActive(false)
+  }
+  const onPageDrop = (e: React.DragEvent) => {
+    if (compact) return
+    pageDragDepth.current = 0
+    setPageDragActive(false)
+    if (!dragHasFiles(e)) return
+    e.preventDefault()
+    if (e.dataTransfer?.files?.length) enqueueFiles(e.dataTransfer.files)
+  }
 
   const onPick = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -432,7 +464,20 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
         </button>)}
       {history.data && <small>{formatBytes(history.data.reduce((total,row) => total + row.size_bytes,0))} · Latest 200</small>}
     </aside>}
-    <div className={compact ? "overview-submissions" : `media-workspace mx-auto animate-fade-in${browsingFolders ? ' media-browsing-folders' : ''}`}>
+    <div
+      className={compact ? "overview-submissions" : `media-workspace mx-auto animate-fade-in${browsingFolders ? ' media-browsing-folders' : ''}${pageDragActive ? ' media-page-drag-active' : ''}`}
+      onDragEnter={onPageDragEnter}
+      onDragOver={onPageDragOver}
+      onDragLeave={onPageDragLeave}
+      onDrop={onPageDrop}
+    >
+      {!compact && pageDragActive && <div className="media-page-drop-overlay" role="status" aria-live="polite">
+        <div className="media-page-drop-card">
+          <UploadCloud size={30} aria-hidden="true" />
+          <strong>Drop files to upload to your team media folder</strong>
+          <span>Files go to Checkmark Media › {memberName}</span>
+        </div>
+      </div>}
       {!compact && <>
         <header className="media-page-heading studio-page-heading">
           <div><h1>Media library</h1>

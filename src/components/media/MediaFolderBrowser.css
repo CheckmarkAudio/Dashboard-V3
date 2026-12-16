@@ -96,3 +96,12 @@
 .media-library-panel[hidden] { display: none; }
 .mfb-caption-text, .mfb-caption-reader pre { font-family: Georgia, 'Times New Roman', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', serif; }
 .mfb-file-name { overflow-wrap: break-word; word-break: normal; }
+
+/* 2026-12-16 — Page-wide drag-and-drop upload highlight on the Media page. */
+.media-workspace { position: relative; }
+.media-page-drop-overlay { position: absolute; inset: -8px; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 18px 12px; border: 2px dashed var(--workspace-accent); border-radius: 16px; background: color-mix(in srgb, var(--color-bg, #f6f1e7) 72%, transparent); pointer-events: none; }
+.media-page-drop-card { position: sticky; top: 96px; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: min(420px, 100%); padding: 18px 22px; border-radius: 14px; border: 1px solid var(--workspace-accent); background: var(--color-surface); color: var(--color-text); text-align: center; box-shadow: 0 10px 30px #241b1026; }
+.media-page-drop-card svg { color: var(--workspace-accent); }
+.media-page-drop-card strong { font-size: 15px; }
+.media-page-drop-card span { font-size: 12px; color: var(--color-text-muted); }
+.media-workspace.media-page-drag-active .mfb, .media-workspace.media-page-drag-active .media-library-panel { outline: 2px dashed var(--workspace-accent); outline-offset: 3px; }
