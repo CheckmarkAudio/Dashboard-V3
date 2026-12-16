@@ -3,6 +3,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": "vite",
+  "redirects": [
+    { "source": "/download/mac", "destination": "https://github.com/CheckmarkAudio/Dashboard-V3/releases/download/desktop-v1.1.0/Checkmark-Workspace-1.1.0-mac-universal.dmg", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],

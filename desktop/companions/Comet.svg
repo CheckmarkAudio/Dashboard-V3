@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" fill="#151517" viewBox="-144 -144 288 288" width="288" height="288"><title>Comet</title><defs>
+<g id="band" stroke="#151517" stroke-width="12" fill="none"><path d="M-84 8V-8a84 84 0 0 1 168 0V8"/></g>
+<g id="cups" fill="#ffca22" stroke="#151517" stroke-width="7">
+<rect x="-101" y="-16" width="27" height="65" rx="13" transform="rotate(-11 -87 16)"/>
+<rect x="74" y="-16" width="27" height="65" rx="13" transform="rotate(11 87 16)"/>
+</g>
+</defs><g transform="rotate(12)"><circle cx="-106" cy="75" r="7" fill="#ffca22"/><circle cx="-80" cy="113" r="6"/></g><g transform="rotate(12)"><use xlink:href="#band"/><path d="M-73 6a73 73 0 1 1 142 25Q56 80-36 113L-19 78Q-52 91-92 94Q-62 52-73 6"/><g fill="#ffca22"><ellipse cx="-26" cy="8" rx="12" ry="25" transform="rotate(-26 -26 8)"/><ellipse cx="26" cy="8" rx="12" ry="25" transform="rotate(26 26 8)"/></g><use xlink:href="#cups"/></g></svg>

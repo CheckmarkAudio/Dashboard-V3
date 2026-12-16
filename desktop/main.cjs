@@ -1,5 +1,6 @@
 const { app, BrowserWindow, Menu, shell, session } = require('electron')
 const path = require('node:path')
+const { createCompanions } = require('./companions/index.cjs')
 const { APP_ORIGIN, navigationTarget, allowPermission } = require('./navigation.cjs')
 let mainWindow
 app.enableSandbox()
@@ -7,17 +8,24 @@ app.setName('Checkmark Workspace')
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) app.quit()
 else {
-  app.on('second-instance', () => {
-    if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus() }
-  })
-  function openWorkspace() {
+  function bringForward(tasks = false) {
+    if (!mainWindow) return openWorkspace(tasks ? '/daily' : '/projects')
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.show()
+    mainWindow.focus()
+    if (tasks && mainWindow.webContents.getURL().split(/[?#]/)[0] !== APP_ORIGIN + '/daily') {
+      void mainWindow.loadURL(APP_ORIGIN + '/daily?source=desktop')
+    }
+  }
+  app.on('second-instance', () => { if (app.isReady()) bringForward() })
+  function openWorkspace(route = '/projects') {
     mainWindow = new BrowserWindow({
       width: 1280, height: 860, minWidth: 420, minHeight: 560,
       title: 'Checkmark Workspace', backgroundColor: '#292522',
       icon: path.join(__dirname, 'assets/icon.png'),
       webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true, spellcheck: true },
     })
-    mainWindow.webContents.setUserAgent(mainWindow.webContents.getUserAgent() + ' CheckmarkWorkspaceDesktop/1.0')
+    mainWindow.webContents.setUserAgent(mainWindow.webContents.getUserAgent() + ' CheckmarkWorkspaceDesktop/1.1')
     const navigate = (event, url) => {
       const target = navigationTarget(url)
       if (target !== 'app') {
@@ -40,22 +48,25 @@ else {
       if (isMainFrame && code !== -3) void mainWindow.loadFile(path.join(__dirname, 'offline.html'))
     })
     mainWindow.on('closed', () => { mainWindow = null })
-    void mainWindow.loadURL(APP_ORIGIN + '/projects?source=desktop')
+    void mainWindow.loadURL(APP_ORIGIN + route + '?source=desktop')
   }
   app.whenReady().then(() => {
     session.defaultSession.setPermissionRequestHandler((_contents, permission, callback, details) => callback(allowPermission(permission, details.requestingUrl)))
     session.defaultSession.setPermissionCheckHandler((_contents, permission, requestingOrigin) => allowPermission(permission, requestingOrigin))
+    const companions = createCompanions(() => bringForward(!mainWindow), () => bringForward(true))
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
       { role: 'editMenu' },
       { label: 'View', submenu: [
+        ...companions.items, { type: 'separator' },
         { label: 'Reload workspace', accelerator: 'CmdOrCtrl+R', click: () => { if (mainWindow) void mainWindow.loadURL(APP_ORIGIN + '/projects?source=desktop') } },
         { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' },
       ] },
       { role: 'windowMenu' },
     ]))
     openWorkspace()
-    app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) openWorkspace() })
+    companions.startUp(mainWindow)
+    app.on('activate', () => { if (!mainWindow) openWorkspace() })
   })
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
 }
