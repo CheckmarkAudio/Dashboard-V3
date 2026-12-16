@@ -1,12 +1,13 @@
 {
   "name": "checkmark-workspace-desktop",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Checkmark Audio Workspace for Mac and Windows",
   "author": "Checkmark Audio",
   "private": true,
   "main": "main.cjs",
   "scripts": {
     "test": "node --test *.test.cjs",
+    "preview:companions": "electron preview-companions.cjs",
     "build:mac": "electron-builder --mac --publish never",
     "build:win": "electron-builder --win --x64 --publish never"
   },
@@ -19,12 +20,13 @@
     "productName": "Checkmark Workspace",
     "artifactName": "Checkmark-Workspace-${version}-${os}-${arch}.${ext}",
     "directories": {
-      "output": "release/1.0.1",
+      "output": "release/1.1.0",
       "buildResources": "assets"
     },
     "files": [
       "main.cjs",
       "navigation.cjs",
+      "companions/**/*",
       "offline.html",
       "assets/icon.png"
     ],
