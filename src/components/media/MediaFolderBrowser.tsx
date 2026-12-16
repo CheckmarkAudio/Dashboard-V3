@@ -274,7 +274,8 @@ export default function MediaFolderBrowser({ source, onPreviewChange }: { source
       <div className="mfb-head-title">
         {!atTop && <button type="button" className="mfb-back focus-ring" onClick={() => setPath(parentPath(path))} aria-label="Back to parent folder"><ArrowLeft size={18} /></button>}
         <div className="min-w-0">
-          <nav className="mfb-crumbs" aria-label="Folder path">
+          {/* At the top of Ready to Post / Posted the tabs already name the folder, so skip the repeated heading. */}
+          {!(source === 'drafts' && atTop) && <nav className="mfb-crumbs" aria-label="Folder path">
             {source === 'raw'
               ? <button type="button" className="focus-ring" onClick={() => setRawPath('')} disabled={!rawPath}>Team folders</button>
               : <button type="button" className="focus-ring" onClick={() => setDraftPath(activeDraftTab.path)} disabled={atTop}>{activeDraftTab.label}</button>}
@@ -282,7 +283,7 @@ export default function MediaFolderBrowser({ source, onPreviewChange }: { source
               <ChevronRight size={12} aria-hidden="true" />
               <button type="button" className="focus-ring" onClick={() => setPath(crumb.path)} disabled={index === crumbs.length - 1}>{crumb.name}</button>
             </span>)}
-          </nav>
+          </nav>}
           <p className="mfb-sub">
             {source === 'raw' && rawPath === '' ? 'Raw uploads in Dropbox, grouped by team member'
               : query.data ? `${folders.length ? `${folders.length} folder${folders.length === 1 ? '' : 's'} · ` : ''}${files.length} file${files.length === 1 ? '' : 's'}`
