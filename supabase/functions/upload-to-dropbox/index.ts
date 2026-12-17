@@ -662,6 +662,186 @@ async function handleThumbnail(req: Request, _ctx: CallerContext): Promise<Respo
   return jsonResponse({ ok: true, b64, mime: "image/jpeg", bytes: buf.byteLength })
 }
 
+
+// ─── action='list-folder' / 'file-link' / 'read-text' (Media folder browser) ──
+//
+// 2026-12-16 — Read-only browsing of the Dropbox App Folder
+// (/Apps/CHECKMARK MEDIA) from the Media page: team subfolders (Raw
+// Media) and /Social Media Drafts (Ready to Post / Posted).
+//
+// Paths are App-Folder relative, e.g. "" (root), "/Richard Baca",
+// "/Social Media Drafts/Ready to Post". Only authenticated team
+// members reach these handlers (authenticateCaller above). Nothing
+// here writes to Dropbox: list_folder, get_temporary_link and
+// download are all reads, so browsing never creates share links.
+
+const MEDIA_BROWSE_MAX_PATH = 1000
+const MEDIA_TEXT_MAX_BYTES = 256 * 1024
+
+/** Normalize + validate an app-folder-relative path. Returns null if unsafe. */
+function normalizeMediaPath(input: unknown): string | null {
+  if (input === undefined || input === null || input === "") return ""
+  if (typeof input !== "string" || input.length > MEDIA_BROWSE_MAX_PATH) return null
+  if (/[\u0000-\u001f]/.test(input) || input.includes("\\")) return null
+  const parts = input.split("/").filter((part) => part.length > 0)
+  if (parts.some((part) => part === "." || part === ".." || part.trim() !== part)) return null
+  return parts.length ? "/" + parts.join("/") : ""
+}
+
+async function readMediaBody(req: Request): Promise<Record<string, unknown> | null> {
+  try {
+    return await req.json() as Record<string, unknown>
+  } catch {
+    return null
+  }
+}
+
+interface DropboxListEntry {
+  ".tag": "file" | "folder" | "deleted"
+  id?: string
+  name: string
+  path_display?: string
+  path_lower?: string
+  size?: number
+  client_modified?: string
+  server_modified?: string
+}
+
+async function handleListFolder(req: Request): Promise<Response> {
+  const body = await readMediaBody(req)
+  if (!body) return jsonResponse({ ok: false, error: "Invalid JSON body" }, 400)
+  const path = normalizeMediaPath(body.path)
+  if (path === null) return jsonResponse({ ok: false, error: "Invalid folder path" }, 400)
+
+  let accessToken: string
+  try {
+    accessToken = (await getCachedDropboxAccessToken()).access_token
+  } catch (err) {
+    return jsonResponse({ ok: false, error: (err as Error).message }, 502)
+  }
+
+  const entries: DropboxListEntry[] = []
+  let res = await fetch("https://api.dropboxapi.com/2/files/list_folder", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ path, recursive: false, limit: 500 }),
+  })
+  for (let page = 0; page < 20; page++) {
+    if (!res.ok) {
+      const txt = await res.text()
+      if (res.status === 409 && txt.includes("not_found")) {
+        return jsonResponse({ ok: false, error: "Folder not found", status: 404 }, 200)
+      }
+      return jsonResponse({ ok: false, error: `Dropbox list_folder failed (${res.status}): ${txt}` }, 502)
+    }
+    const data = await res.json() as { entries: DropboxListEntry[]; cursor: string; has_more: boolean }
+    entries.push(...data.entries)
+    if (!data.has_more) break
+    res = await fetch("https://api.dropboxapi.com/2/files/list_folder/continue", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ cursor: data.cursor }),
+    })
+  }
+
+  const items = entries
+    .filter((entry) => entry[".tag"] === "file" || entry[".tag"] === "folder")
+    .map((entry) => ({
+      kind: entry[".tag"],
+      id: entry.id ?? null,
+      name: entry.name,
+      path: entry.path_display ?? `${path}/${entry.name}`,
+      size: entry.size ?? null,
+      modified: entry.server_modified ?? entry.client_modified ?? null,
+    }))
+  return jsonResponse({ ok: true, path, entries: items })
+}
+
+function mediaFileRef(body: Record<string, unknown>): string | null {
+  if (typeof body.file_id === "string" && /^id:[A-Za-z0-9_-]+$/.test(body.file_id)) return body.file_id
+  const path = normalizeMediaPath(body.path)
+  return path ? path : null
+}
+
+async function handleFileLink(req: Request): Promise<Response> {
+  const body = await readMediaBody(req)
+  if (!body) return jsonResponse({ ok: false, error: "Invalid JSON body" }, 400)
+  const ref = mediaFileRef(body)
+  if (!ref) return jsonResponse({ ok: false, error: "Missing file" }, 400)
+
+  let accessToken: string
+  try {
+    accessToken = (await getCachedDropboxAccessToken()).access_token
+  } catch (err) {
+    return jsonResponse({ ok: false, error: (err as Error).message }, 502)
+  }
+  const res = await fetch("https://api.dropboxapi.com/2/files/get_temporary_link", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ path: ref }),
+  })
+  if (!res.ok) {
+    const txt = await res.text()
+    return jsonResponse({ ok: false, error: `Dropbox link failed (${res.status}): ${txt}` }, 502)
+  }
+  const data = await res.json() as { link?: string }
+  return jsonResponse({ ok: true, link: data.link ?? null })
+}
+
+/** Dropbox requires HTTP header values to be ASCII; escape other characters as \uXXXX. */
+function asciiHeaderJson(value: unknown): string {
+  return JSON.stringify(value).replace(/[\u007f-\uffff]/g, (ch) => "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0"))
+}
+
+async function handleReadText(req: Request): Promise<Response> {
+  const body = await readMediaBody(req)
+  if (!body) return jsonResponse({ ok: false, error: "Invalid JSON body" }, 400)
+  const ref = mediaFileRef(body)
+  if (!ref) return jsonResponse({ ok: false, error: "Missing file" }, 400)
+  const name = typeof body.name === "string" ? body.name : ref
+  if (!/\.txt$/i.test(name)) return jsonResponse({ ok: false, error: "Only .txt files can be read here" }, 400)
+
+  let accessToken: string
+  try {
+    accessToken = (await getCachedDropboxAccessToken()).access_token
+  } catch (err) {
+    return jsonResponse({ ok: false, error: (err as Error).message }, 502)
+  }
+  const res = await fetch("https://content.dropboxapi.com/2/files/download", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, "Dropbox-API-Arg": asciiHeaderJson({ path: ref }) },
+  })
+  if (!res.ok) {
+    const txt = await res.text()
+    return jsonResponse({ ok: false, error: `Dropbox download failed (${res.status}): ${txt}` }, 502)
+  }
+  if (!res.body) return jsonResponse({ ok: false, error: "Missing caption stream" }, 502)
+  return jsonResponse({ ok: true, ...await readCaptionPrefix(res.body) })
+}
+
+async function readCaptionPrefix(body: ReadableStream<Uint8Array>) {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let remaining = MEDIA_TEXT_MAX_BYTES
+  let text = ""
+  try {
+    // At exactly the limit, distinguish EOF from another nonempty chunk.
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) return { text: text + decoder.decode(), truncated: false }
+      text += decoder.decode(value.subarray(0, remaining), { stream: true })
+      if (value.length > remaining) {
+        await reader.cancel()
+        // Leave any partial UTF-8 character at the cutoff out of the preview.
+        return { text, truncated: true }
+      }
+      remaining -= value.length
+    }
+  } finally {
+    reader.releaseLock()
+  }
+}
+
 // ─── Main handler ────────────────────────────────────────────────
 
 interface ActionBody {
@@ -683,7 +863,7 @@ Deno.serve(async (req: Request) => {
   try {
     actionBody = await req.clone().json() as ActionBody
   } catch {
-    return jsonResponse({ ok: false, error: "Body must be JSON with {action: 'token'|'finalize'|'finalize-forum'|'thumbnail'}" }, 400)
+    return jsonResponse({ ok: false, error: "Body must be JSON with {action: 'token'|'finalize'|'finalize-forum'|'thumbnail'|'list-folder'|'file-link'|'read-text'}" }, 400)
   }
 
   switch (actionBody.action) {
@@ -695,6 +875,12 @@ Deno.serve(async (req: Request) => {
       return await handleFinalizeForum(req, auth.ctx)
     case "thumbnail":
       return await handleThumbnail(req, auth.ctx)
+    case "list-folder":
+      return await handleListFolder(req)
+    case "file-link":
+      return await handleFileLink(req)
+    case "read-text":
+      return await handleReadText(req)
     default:
       return jsonResponse(
         { ok: false, error: `Unknown action: ${actionBody.action ?? "(missing)"}` },
