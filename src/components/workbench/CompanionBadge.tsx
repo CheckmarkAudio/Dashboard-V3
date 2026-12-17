@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import comet from '../../../desktop/companions/Comet.svg'
 import nova from '../../../desktop/companions/Nova.svg'
 import fuzz from '../../../desktop/companions/Fuzz.svg'
+import PalettePicker from '../PalettePicker'
 import './CompanionBadge.css'
 
 const faces = { Comet: comet, Nova: nova, Fuzz: fuzz }
@@ -57,7 +58,7 @@ export default function CompanionBadge() {
   }
   return <div ref={root} className="studio-buddy">
     <button type="button" ref={trigger} aria-expanded={open} aria-controls={open ? 'companion-panel' : undefined}
-      aria-label={face + ' · Workspace companion'} title={face + ' · Workspace companion'}
+      aria-label={face + ' · Workspace companion'} title={face + ' · Companion and color themes'}
       className="studio-buddy-trigger" onClick={() => setOpen(!open)}>
       <img src={faces[face]} alt="" />
     </button>
@@ -76,6 +77,7 @@ export default function CompanionBadge() {
         </div>
         <p>{desktop ? 'This changes the header icon. For the floating pet, use View → Choose companion.' : 'Choose a face for this browser. Floating pets live in the desktop app.'}</p>
       </>}
+      <PalettePicker compact/>
       <footer>
         <Link to="/daily" onClick={() => setOpen(false)}><ListChecks size={16}/>My tasks</Link>
         <Link to="/messages" onClick={() => setOpen(false)}><MessagesSquare size={16}/>Messages</Link>
