@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
-import { createTool, moveTool, removeTool, type BoardRecord, type ProjectTool, type ToolBoard, type ToolType } from '../../domain/projectTools/model'
+import { createTool, removeTool, type BoardRecord, type ProjectTool, type ToolBoard, type ToolType } from '../../domain/projectTools/model'
 import { fetchProjectTools, saveProjectTools, projectToolKeys } from '../../lib/queries/projectTools'
 import { useAuth } from '../../contexts/AuthContext'
 
@@ -18,7 +18,6 @@ export function useProjectToolBoard(projectId: string, canEdit: boolean, onDirty
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
   const [bank, setBank] = useState(false)
-  const [search, setSearch] = useState('')
   const busy = useRef(false)
   const latest = useRef(draft)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
@@ -42,14 +41,6 @@ export function useProjectToolBoard(projectId: string, canEdit: boolean, onDirty
     change({ ...board, tools })
   }
   function remove(id: string) { if (board) change(removeTool(board, id)) }
-  function drop(event: DragEndEvent) {
-    if (!event.over || !board) return
-    const id = String(event.active.id)
-    const target = String(event.over.id)
-    if (id.startsWith('bank:')) { if (target === 'project-tool-drop' || board.tools.some((item) => item.id === target)) add(id.slice(5) as ToolType, target); return }
-    const index = target === 'project-tool-drop' ? board.tools.length - 1 : board.tools.findIndex((item) => item.id === target)
-    change(moveTool(board, id, index))
-  }
   async function save() {
     if (!canEdit || !draft || !base || busy.current || latest.current !== draft) return
     busy.current = true; setSaving(true); setError('')
@@ -101,8 +92,8 @@ export function useProjectToolBoard(projectId: string, canEdit: boolean, onDirty
   }
   return {
     query, board, dirty, saving, saved, error, base, canEdit,
-    change, changeTool, add, remove, drop, save, reload, downloadDraft,
-    bank, setBank, search, setSearch, sensors,
+    change, changeTool, add, remove, save, reload, downloadDraft,
+    bank, setBank, sensors,
     disabled: !canEdit,
     stale: Boolean(dirty && base && query.data && query.data.revision !== base.revision && !error),
   }

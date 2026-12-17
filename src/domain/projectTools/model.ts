@@ -1,3 +1,4 @@
+import { PAD, validFrame, type Frame } from './canvas.ts'
 import { PROJECT_SECTIONS, type ProjectSectionId } from './sections.ts'
 // Versioned, JSON-only project tools. The registry is the extension point for new tools.
 export const TOOL_CATALOG = [
@@ -19,7 +20,7 @@ export type ProjectTool = ToolBase & (
   | { type: 'note'; text: string }
   | { type: 'sketch'; strokes: Stroke[]; text: string }
 )
-export interface ToolBoard { version: 1; tools: ProjectTool[]; sectionOrder?: ProjectSectionId[] }
+export interface ToolBoard { canvas?: Frame[]; version: 1; tools: ProjectTool[]; sectionOrder?: ProjectSectionId[] }
 export interface BoardRecord { project_id: string; revision: number; content: ToolBoard; updated_at: string }
 export const emptyBoard = (): ToolBoard => ({ version: 1, tools: [] })
 export function createTool(type: ToolType): ProjectTool {
@@ -42,7 +43,7 @@ export function moveTool(board: ToolBoard, id: string, target: number): ToolBoar
 export function removeTool(board: ToolBoard, id: string): ToolBoard {
   const removed = board.tools.find(t => t.id === id)
   const entries = new Set(removed?.type === 'measurements' ? removed.entries.map(e => e.id) : [])
-  return { ...board, tools: board.tools.filter(t => t.id !== id).map(t => t.type === 'shopping'
+  return { ...board, canvas: board.canvas?.filter(box => box.id !== id), tools: board.tools.filter(t => t.id !== id).map(t => t.type === 'shopping'
     ? { ...t, items: t.items.map(i => entries.has(i.measurementId ?? '') ? { ...i, measurementId: null } : i) } : t) }
 }
 export function convertMeasurement(entry: Measurement, unit: Measurement['unit']): Measurement {
@@ -59,11 +60,13 @@ const size = (v: unknown) => v === '' || (text(v, 24) && /^[0-9]+([.][0-9]+)?([e
 export function validateBoard(value: unknown): asserts value is ToolBoard {
   const fail = (message = 'This workspace contains invalid or oversized tool content.') => { throw new Error(message) }
   if (!object(value) || value.version !== 1 || !Array.isArray(value.tools) || value.tools.length > 40 || JSON.stringify(value).length > 750000) return fail()
+  if (value.canvas !== undefined && (!Array.isArray(value.canvas) || value.canvas.length > 41 ||
+    !value.canvas.every(validFrame) || new Set(value.canvas.map(box => box.id)).size !== value.canvas.length)) return fail('Invalid project layout.')
   if (value.sectionOrder !== undefined && (!Array.isArray(value.sectionOrder) || value.sectionOrder.length > PROJECT_SECTIONS.length || new Set(value.sectionOrder).size !== value.sectionOrder.length || value.sectionOrder.some(id => !PROJECT_SECTIONS.some(section => section.id === id)))) return fail('Invalid project section order.')
   const ids = new Set<string>(), measurementIds = new Set<string>(), links: string[] = []
   for (const t of value.tools) {
     if (object(t) && !name(t.title)) return fail('Give every tool a name before saving (up to 160 characters).')
-    if (!object(t) || !id(t.id) || ids.has(t.id as string) || !name(t.title) || typeof t.wide !== 'boolean') return fail()
+    if (!object(t) || !id(t.id) || t.id === PAD || ids.has(t.id as string) || !name(t.title) || typeof t.wide !== 'boolean') return fail()
     ids.add(t.id as string)
     if (t.type === 'measurements') {
       if (!Array.isArray(t.entries) || t.entries.length > 200) return fail()
