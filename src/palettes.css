@@ -175,10 +175,10 @@
 }
 :root:root[data-palette]:is([data-palette=headliner],[data-palette=night]) .workbench-shell a.project-card.focus-ring:hover {border-color:var(--scheme-accent);box-shadow:0 0 0 1px var(--scheme-accent)}
 :root[data-palette=headliner] .workbench-shell :is(a.project-card,.workbench-expanded-project):is([data-workbench-tone='2'],[data-workbench-tone='4']) {
-  --tile-art:brightness(0) saturate(100%) invert(82%) sepia(95%) saturate(1347%) hue-rotate(334deg) brightness(106%);
+  --tile-art:var(--headliner-art,brightness(0) saturate(100%) invert(82%) sepia(95%) saturate(1347%) hue-rotate(334deg) brightness(106%));
 }
-:root[data-palette=headliner] .workbench-shell a.project-card:is([data-workbench-tone='2'],[data-workbench-tone='4']) .project-card-gem {color:#ffca22}
-:root[data-palette=headliner] .workbench-shell a.project-card:is([data-workbench-tone='2'],[data-workbench-tone='4']) .project-card-progress > span {background:#ffca22}
+:root[data-palette=headliner] .workbench-shell a.project-card:is([data-workbench-tone='2'],[data-workbench-tone='4']) .project-card-gem {color:var(--headliner-detail,#ffca22)}
+:root[data-palette=headliner] .workbench-shell a.project-card:is([data-workbench-tone='2'],[data-workbench-tone='4']) .project-card-progress > span {background:var(--headliner-detail,#ffca22)}
 :root:root:root[data-palette=headliner] .workbench-shell :is(.workbench-project-tools h1,.workbench-project-tools h2,.project-hero-title,.project-inline-section h2,.desk-filters h2,.studio-page-heading h1,.portal-page-header h1),
 :root:root:root[data-palette=headliner] .workbench-shell a.project-card.focus-ring .project-card-title {
   font-family:var(--font-sans);font-weight:680;letter-spacing:-.035em
@@ -205,4 +205,126 @@
 :root:root:root[data-palette]:not([data-palette=original]) .workspace-shell a.project-card .project-art-img {filter:var(--tile-art)}
 @media(forced-colors:active) {
  .palette-option[aria-pressed=true] {outline:2px solid Highlight}
+}
+
+/* Headliner in daylight. The swatch and desk follow the resolved display mode. */
+:root[data-theme=light][data-palette=headliner],
+:root[data-theme=light] .palette-preview[data-palette=headliner] {
+  --scheme-paper:#fffefa;
+  --scheme-header:#faf9f5;
+  --scheme-desk:#e1dace;
+  --scheme-wood:grayscale(.78) brightness(1.95) contrast(.86);
+  --scheme-muted:#fff0bc;
+  --scheme-link:#694900;
+  --tone-0:#ccd1d6;
+  --tone-1:#fffefa;
+  --tone-2:#3b3d42;
+  --tone-3:#efede8;
+  --tone-4:#e5e9ed;
+  --tone-5:#ffedb4;
+}
+:root[data-theme=light] .palette-preview[data-palette=headliner] .palette-rail i:not(:first-child) {background:#29282078}
+:root[data-theme=light] .palette-preview[data-palette=headliner] [data-workbench-tone="4"],
+:root[data-theme=light][data-palette=headliner] :is(a.project-card,.workbench-expanded-project)[data-workbench-tone="4"] {
+  --tile-ink:var(--scheme-ink);
+  --tile-art:var(--scheme-art);
+  --headliner-art:var(--scheme-art);
+  --headliner-detail:var(--scheme-ink);
+}
+:root[data-theme=light][data-palette=headliner] {
+  --desk-line:1px solid #24231c2b;
+  --desk-shadow:0 1px 2px #352c1917,0 5px 13px #352c1915;
+  --desk-glass:#fffefaad;
+  --desk-hover:#2927210d;
+}
+:root[data-theme=light][data-palette=headliner] .workbench-shell {
+  --color-text:#202227;
+  --color-text-muted:#50535a;
+  --color-border:#d5d2cb;
+  --color-border-strong:#a7a59f;
+  --color-surface-alt:#f3f2ee;
+}
+:root[data-theme=light][data-palette=headliner] .workbench-shell::before {
+  background-image:url('./assets/workbench-overhead.png');
+  opacity:.74;
+}
+:root[data-theme=light][data-palette=headliner] .workbench-header {
+  background:var(--scheme-header);
+  border-bottom:var(--desk-line);
+  color:var(--scheme-ink);
+  box-shadow:0 1px 5px #3227150a;
+}
+:root:root[data-theme=light][data-palette=headliner] .workbench-banner .workspace-jump,
+:root[data-theme=light][data-palette=headliner] .workbench-navigation .workbench-quick-send {
+  background:white;
+  border:var(--desk-line);
+  color:#44474b;
+}
+:root[data-theme=light][data-palette=headliner] .workbench-navigation nav a {
+  color:var(--scheme-ink);
+  text-shadow:none;
+}
+:root[data-theme=light][data-palette=headliner] .workbench-navigation nav a:not([aria-current]):hover,
+:root[data-theme=light][data-palette=headliner] .workbench-project-switcher a:not([aria-current]):hover,
+:root[data-theme=light][data-palette=headliner] .workbench-project-rail button:hover {background:var(--desk-hover)}
+:root[data-theme=light][data-palette=headliner] :is(.workbench-project-tools,.workbench-project-rail) {
+  background:var(--desk-glass);
+  color:var(--scheme-ink);
+  border-right:var(--desk-line);
+}
+:root[data-theme=light][data-palette=headliner] .workbench-project-tools.workbench-tools-drawer {background:var(--scheme-header)}
+:root:root[data-theme=light][data-palette=headliner] .workbench-project-tools .project-stats-strip {border-bottom:var(--desk-line)}
+:root:root[data-theme=light][data-palette=headliner] .workbench-project-tools .project-stat-chip:not([aria-current]):hover {background:var(--desk-hover)}
+:root:root[data-theme=light][data-palette=headliner] .workbench-project-tools .project-filter button,
+:root[data-theme=light][data-palette=headliner] .workbench-project-switcher > :is(a,p) {color:var(--scheme-ink)}
+:root:root[data-theme=light][data-palette=headliner] .workbench-project-tools .project-view-toggle button:not([aria-pressed=true]) {
+  color:var(--scheme-ink);background:#ffffff85;border:var(--desk-line);
+}
+:root[data-theme=light][data-palette=headliner] .workbench-project-dot {outline:1px solid #24231c40}
+:root:root[data-theme=light][data-palette=headliner] .workbench-shell a.project-card.focus-ring:not(:hover) {
+  border:var(--desk-line);
+  box-shadow:var(--desk-shadow);
+}
+:root[data-theme=light][data-palette=headliner] .workbench-shell .workbench-expanded-project {
+  box-shadow:var(--desk-shadow);
+  background:#fffefaf0;
+}
+:root[data-theme=light][data-palette=headliner] .workbench-shell .forum-page > header h1 {color:var(--scheme-ink)}
+@media (min-width:1024px) {
+  :root:root[data-theme=light][data-palette=headliner] .workbench-shell :is(.desk-filters,.forum-conversations,.portal-section-layout>aside,.task-pane-layout>aside,.desk-assign>aside) {
+    --color-text:var(--scheme-ink);
+    --color-text-muted:#44474a;
+    --color-text-light:#51545a;
+    --color-border:#24231c2b;
+    --color-surface-alt:#ffffff85;
+    --color-surface-hover:var(--desk-hover);
+    color:var(--scheme-ink);
+    background:var(--desk-glass);
+    border:var(--desk-line);
+    border-radius:8px;
+  }
+  :root:root[data-theme=light][data-palette=headliner] .workbench-shell .forum-conversations [class*='text-gold'] {color:var(--scheme-link)}
+}
+:root[data-theme=light][data-palette=headliner] .studio-buddy-panel {
+  background:#fffefa;color:var(--scheme-ink);border:var(--desk-line);box-shadow:0 14px 45px #211c1430,0 1px 3px #211c1417;
+}
+:root[data-theme=light][data-palette=headliner] .studio-buddy-panel :is(h2,p,header button,footer a,footer svg) {color:var(--scheme-ink)}
+:root[data-theme=light][data-palette=headliner] .studio-buddy-panel :is(footer,.palette-picker) {border-top:var(--desk-line)}
+:root[data-theme=light][data-palette=headliner] .studio-buddy-panel :is(footer a,.studio-choices button[aria-pressed=false]) {background:#efeee9}
+:root[data-theme=light][data-palette=headliner] .studio-buddy-panel :is(header button,footer a):hover {background:#ffe79b}
+:root:root[data-theme=light][data-palette=headliner] .workbench-shell .workbench-route .portal-page-header h1,
+:root:root[data-theme=light][data-palette=headliner] .workbench-shell .calendar-page button[title="Jump to this week"] {
+  font-family:var(--font-sans);
+  font-weight:680;
+  letter-spacing:-.035em;
+  color:var(--scheme-ink);
+}
+:root[data-theme=light][data-palette=headliner] .calendar-filter-bar button[aria-pressed=true][class*="text-sky"] {
+  background:var(--scheme-accent);
+  color:var(--scheme-ink);
+  border-color:#c09523;
+}
+:root:root[data-theme=light][data-palette=headliner] .workbench-shell .portal-task-page > div:first-child,
+:root:root[data-theme=light][data-palette=headliner] .workbench-shell .workspace-content > .workbench-route:has(.appearance-page) {
+  box-shadow:var(--desk-shadow);
 }
