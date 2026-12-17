@@ -181,3 +181,13 @@ test('badge only reports valid active names to the main production page, includi
   publish('Fuzz')
   assert.deepEqual(received, [['Nova'], ['Comet'], [null]])
 })
+
+test('each floating companion has motion-gated flair and a persistent gold halo', () => {
+  const css = readFileSync(join(__dirname, 'companions/style.css'), 'utf8')
+  assert.match(css, /radial-gradient\(ellipse closest-side, #ffd458/)
+  for (const name of names) {
+    const svg = readFileSync(join(__dirname, 'companions', name + '.svg'), 'utf8')
+    assert.match(svg, /prefers-reduced-motion: no-preference/)
+    assert.match(svg, /#play:target .flair/)
+  }
+})

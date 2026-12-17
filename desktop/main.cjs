@@ -32,7 +32,7 @@ else {
       icon: path.join(__dirname, 'assets/icon.png'),
       webPreferences: { preload: path.join(__dirname, 'companions', 'badge.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true, spellcheck: true },
     })
-    mainWindow.webContents.setUserAgent(mainWindow.webContents.getUserAgent() + ' CheckmarkWorkspaceDesktop/1.1')
+    mainWindow.webContents.setUserAgent(mainWindow.webContents.getUserAgent() + ' CheckmarkWorkspaceDesktop/' + app.getVersion())
     mainWindow.webContents.on('did-finish-load', () => reportCompanion(companions.activeName()))
     const navigate = (event, url) => {
       const target = navigationTarget(url)

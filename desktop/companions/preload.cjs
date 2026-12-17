@@ -19,7 +19,9 @@ window.addEventListener('DOMContentLoaded', () => {
     document.title = name + ' · Checkmark Workspace'
     document.body.classList.toggle('moving', motion)
     const image = head.querySelector('img')
-    if (image.getAttribute('src') !== name + '.svg') image.src = name + '.svg'
+    // Only the floating, motion-enabled image opts into SVG flair.
+    const source = name + '.svg' + (motion ? '#play' : '')
+    if (image.getAttribute('src') !== source) image.src = source
   })
   const pointer = (action, e) => ipcRenderer.send('companion', action, {
     x: Math.round(e.screenX), y: Math.round(e.screenY),

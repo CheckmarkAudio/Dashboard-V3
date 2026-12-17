@@ -20,7 +20,11 @@ Run `npm test` and `npm run preview:companions` from this directory. The preview
 
 The header uses the same three SVG files as the native picker. A sandboxed, read-only preload reports just the visible companion name to the production main frame on load and on changes. The site cannot send commands back or access preferences. When no pet is active or a previous build is installed, the header offers a local icon choice. The floating pet is still controlled from View → Choose companion.
 
-The new desktop icon and automatic mirroring ship with the next desktop build. Assign a fresh release version before packaging. Never replace the published 1.1.0 artifacts.
+Version 1.1.1 includes the new desktop icon, automatic mirroring, brighter yellow glow and animated flair. Gentle motion and the system reduced motion setting control the animation.
+
+## Updates
+
+The desktop user agent reports the full packaged version. Workspace checks for web releases on launch, focus, reconnect and once a minute when visible. When a new web build loads, older desktop clients see a matching installer link. Open the header pet and choose **Check for updates** to check manually. Quit the app before running the installer. The native installer does not run silently.
 
 ## Build
 
@@ -34,4 +38,4 @@ Remote content runs with node integration disabled, context isolation, Chromium 
 
 ## Release
 
-The website’s Mac button uses `/download/mac`, a temporary redirect in `vercel.json` to the universal DMG in `desktop-v1.1.0`. Windows remains on `desktop-v1.0.1`. For a Mac release, verify the installer against SHA256SUMS, publish it, update the redirect and version label in InstallApp.tsx, then check the production download hash. Keep binaries out of Git and the website bundle.
+Publish both installers and SHA256SUMS under desktop-v1.1.1 before enabling the website links. Verify downloads against the checksums. For future releases, keep the version in package.json, package-lock.json, APP_RELEASE.desktopVersion, InstallApp.tsx and the /download/mac redirect in vercel.json aligned. Use a fresh tag and keep old artifacts available for rollback. Keep binaries out of Git and the website bundle.

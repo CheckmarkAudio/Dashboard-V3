@@ -342,3 +342,4 @@
 }
 :root[data-theme=light][data-palette=headliner] .task-desk .desk-counts {border-color:#24231c2b}
 :root[data-theme=light][data-palette=headliner] .task-desk .task-sheet {box-shadow:var(--desk-shadow)}
+:root[data-theme=light][data-palette=headliner] .studio-buddy-panel .desktop-update-check :is(button,a) {color:var(--scheme-link)}
