@@ -3,7 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchMemberAssignedTasks } from '../lib/queries/assignments'
 import { useMemo, useState, type ReactNode } from 'react'
 import {
-  ClipboardList,
+  ChevronLeft,
+  ChevronRight,
+  ZoomIn,
   FolderKanban,
   LayoutGrid,
   ListChecks,
@@ -21,7 +23,8 @@ import {
 } from '../components/tasks/AssignedTaskBoards'
 import WorkspacePanel from '../components/dashboard/WorkspacePanel'
 import { TASKS_WIDGET_DEFINITIONS } from '../components/dashboard/widgetRegistry'
-import { AdminSectionNavItem, type AdminSection } from '../components/admin/AdminSectionNavItem'
+import { useMediaQuery } from '../hooks/useDesktopWorkspace'
+import './DailyChecklist.css'
 
 /**
  * Tasks page — `/daily`
@@ -37,31 +40,13 @@ import { AdminSectionNavItem, type AdminSection } from '../components/admin/Admi
 type TaskPaneId = 'projects' | 'my_tasks' | 'team_tasks' | 'studio_tasks'
 type TaskViewMode = 'focused' | 'widgets'
 
-type TaskPane = AdminSection<TaskPaneId>
-
-const TASK_PANES: TaskPane[] = [
-  {
-    key: 'my_tasks',
-    title: 'My Tasks',
-    subtitle: 'Your personal queue',
-    icon: ListChecks,
-  },
-  {
-    key: 'projects', title: 'Project Tasks', subtitle: '', icon: FolderKanban,
-  },
-  {
-    key: 'team_tasks',
-    title: 'Team Tasks',
-    subtitle: 'Shared member work',
-    icon: Users,
-  },
-  {
-    key: 'studio_tasks',
-    title: 'Studio Tasks',
-    subtitle: 'Room and studio work',
-    icon: MonitorCog,
-  },
-]
+const TASK_PANES = [
+  { key: 'my_tasks', title: 'My Tasks', icon: ListChecks },
+  { key: 'projects', title: 'Project Tasks', icon: FolderKanban },
+  { key: 'team_tasks', title: 'Team Tasks', icon: Users },
+  { key: 'studio_tasks', title: 'Studio Tasks', icon: MonitorCog },
+] as const
+const TASK_SIZES = ['Compact', 'Standard', 'Focus in'] as const
 const DEFAULT_TASK_PANE = TASK_PANES[0]!
 
 function renderTaskPane(paneId: TaskPaneId): ReactNode {
@@ -101,85 +86,62 @@ export default function DailyChecklist() {
     () => TASK_PANES.find((pane) => pane.key === activePaneId) ?? DEFAULT_TASK_PANE,
     [activePaneId],
   )
-  const ActiveIcon = activePane.icon
-  const activePaneBody = renderTaskPane(activePane.key)
-  const showingWidgetView = viewMode === 'widgets'
+  const [size, setSize] = useSavedTab<typeof TASK_SIZES[number]>('task-size', 'Standard', TASK_SIZES)
+  const wide = useMediaQuery('(min-width: 1100px)')
+  const [collapsed, setCollapsed] = useState(false)
+
+  if (viewMode === 'widgets') return (
+    <div className="portal-task-page space-y-5">
+      <div>
+        <PageHeader icon={ListChecks} title="Tasks" actions={
+          <Button variant="secondary" onClick={() => setViewMode('focused')} iconLeft={<ListChecks size={16} />}>
+            Main View
+          </Button>
+        } />
+      </div>
+      <WorkspacePanel role={appRole} userId={profile?.id ?? 'guest'} scope="member_tasks"
+        definitions={TASKS_WIDGET_DEFINITIONS} controlsDescription="" showControls={false} />
+    </div>
+  )
 
   return (
-    <div className="portal-task-page max-w-[1440px] mx-auto animate-fade-in space-y-5">
-      <div className={showingWidgetView ? undefined : 'max-w-[1084px] mx-auto'}>
-        <PageHeader
-          icon={ListChecks}
-          title="Tasks"
-          actions={
-            <Button
-              variant="secondary"
-              onClick={() => setViewMode(showingWidgetView ? 'focused' : 'widgets')}
-              iconLeft={
-                showingWidgetView
-                  ? <ListChecks size={16} aria-hidden="true" />
-                  : <LayoutGrid size={16} aria-hidden="true" />
-              }
-            >
-              {showingWidgetView ? 'Main View' : 'Widget View'}
-            </Button>
-          }
-        />
-      </div>
-
-      {showingWidgetView ? (
-        <WorkspacePanel
-          role={appRole}
-          userId={profile?.id ?? 'guest'}
-          scope="member_tasks"
-          definitions={TASKS_WIDGET_DEFINITIONS}
-          controlsDescription=""
-          showControls={false}
-        />
-      ) : (
-        <div className="task-pane-layout max-w-[1084px] mx-auto grid grid-cols-1 lg:grid-cols-[240px_minmax(0,820px)] gap-6 items-stretch">
-          <aside
-            className="bg-surface rounded-xl border border-border p-2 space-y-1 h-full"
-            aria-label="Task sections"
-          >
-            <p className="px-3 pt-3 pb-2 text-label">Tasks</p>
-            {profile?.id && <TaskProgress id={profile.id} />}
-            {TASK_PANES.map((pane) => (
-              <AdminSectionNavItem
-                key={pane.key}
-                section={pane}
-                active={activePane.key === pane.key}
-                onSelect={() => setActivePaneId(pane.key)}
-              />
+    <div className="portal-task-page task-desk" data-size={size}>
+      <aside className={wide && collapsed ? 'workbench-project-rail' : 'workbench-project-tools'} aria-label="Task sections">
+        <header>
+          <h1>Tasks</h1>
+          {wide && <button type="button" aria-label={collapsed ? 'Expand task tools' : 'Collapse task tools'}
+            onClick={() => setCollapsed(!collapsed)}>
+            {collapsed ? <ChevronRight size={18}/> : <ChevronLeft size={18}/>}
+          </button>}
+        </header>
+        {profile?.id && <TaskProgress id={profile.id} />}
+        <nav aria-label="Task lists">
+          {TASK_PANES.map(({ key, title, icon: Icon }) => (
+            <button key={key} type="button" aria-label={title} title={title}
+              aria-current={activePane.key === key ? 'page' : undefined} onClick={() => setActivePaneId(key)}>
+              <Icon size={16}/><span>{title}</span>
+            </button>
+          ))}
+          <button type="button" title="Widget View" aria-label="Widget View" onClick={() => setViewMode('widgets')}>
+            <LayoutGrid size={16}/><span>Widget View</span>
+          </button>
+        </nav>
+      </aside>
+      <section className="task-sheet bg-surface" aria-label={activePane.title}>
+        <header>
+          <h2>{activePane.title}</h2>
+          <div role="group" aria-label="Task size">
+            {TASK_SIZES.map(option => (
+              <button type="button" key={option} aria-pressed={option === size} aria-label={option}
+                title={option} onClick={() => setSize(option)}>
+                {option === 'Focus in' && <ZoomIn size={15}/>}
+                <span>{option}</span>
+              </button>
             ))}
-          </aside>
-
-          <section className="bg-surface rounded-xl border border-border lg:min-h-[620px] overflow-hidden">
-            <header className="flex items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-border">
-              <div className="min-w-0 flex items-center gap-3">
-                <span
-                  className="shrink-0 w-9 h-9 rounded-lg bg-surface-alt ring-1 ring-border flex items-center justify-center text-gold"
-                  aria-hidden="true"
-                >
-                  <ActiveIcon size={16} strokeWidth={2} />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="text-base font-bold text-text truncate">{activePane.title}</h2>
-                  <p className="task-pane-subtitle text-[12px] text-text-muted truncate">{activePane.subtitle}</p>
-                </div>
-              </div>
-              <span className="task-pane-group-label hidden sm:inline-flex items-center gap-1.5 rounded-full bg-gold/10 px-2.5 py-1 text-[11px] font-semibold text-gold">
-                <ClipboardList size={12} aria-hidden="true" />
-                One group
-              </span>
-            </header>
-
-            <div className="p-3 sm:p-4 lg:min-h-[560px] lg:h-[calc(100vh-15rem)] lg:max-h-[860px]">
-              {activePaneBody}
-            </div>
-          </section>
-        </div>
-      )}
+          </div>
+        </header>
+        <div className="task-list-body">{renderTaskPane(activePane.key)}</div>
+      </section>
     </div>
   )
 }

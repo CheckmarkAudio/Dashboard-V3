@@ -1132,7 +1132,7 @@ function AssignedTaskRow({
       // to flat row inside MyTasksCard's inset-panel + divide-theme
       // stack. State (highlighted/pending/done/new/default) now
       // communicated by bg tint alone with theme-aware tokens.
-      className={`group relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 px-3 py-2 transition-all text-left cursor-pointer ${
+      className={`daily-row group relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 px-3 py-2 transition-all text-left cursor-pointer ${
         highlighted
           ? 'bg-gold/20 ring-2 ring-gold ring-inset animate-[pulse_0.8s_ease-in-out_2]'
           : pendingMeta
@@ -1169,7 +1169,7 @@ function AssignedTaskRow({
       <div className="min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           <p
-            className={`text-[13px] truncate ${
+            className={`daily-title text-[13px] truncate ${
               done
                 ? 'line-through text-text-muted'
                 : pendingMeta
