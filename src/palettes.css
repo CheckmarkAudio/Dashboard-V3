@@ -328,3 +328,17 @@
 :root:root[data-theme=light][data-palette=headliner] .workbench-shell .workspace-content > .workbench-route:has(.appearance-page) {
   box-shadow:var(--desk-shadow);
 }
+
+/* The task sheet shares the gallery's navigation and reading-size controls. */
+:root[data-palette=headliner] .task-desk :is(nav button[aria-current],.task-sheet > header button[aria-pressed=true]) {
+  background:var(--scheme-accent);
+  color:var(--scheme-action-ink);
+  box-shadow:inset 0 0 0 1px #1515171a;
+}
+:root:root[data-palette=headliner] .workbench-shell .task-sheet > header h2 {
+  font-family:var(--font-sans);
+  font-weight:680;
+  letter-spacing:-.035em;
+}
+:root[data-theme=light][data-palette=headliner] .task-desk .desk-counts {border-color:#24231c2b}
+:root[data-theme=light][data-palette=headliner] .task-desk .task-sheet {box-shadow:var(--desk-shadow)}
