@@ -25,7 +25,7 @@
   --scheme-desk:#171719;
   --scheme-wood:grayscale(1) brightness(.35);
   --scheme-ink:#17171a;
-  --tone-0:#ffca22; --tone-1:#f2f1eb; --tone-2:#26262a;
+  --tone-0:#a4a9b1; --tone-1:#f2f1eb; --tone-2:#26262a;
   --tone-3:#c3c4c9; --tone-4:#38383f; --tone-5:#ffe79b;
 }
 [data-palette="cool"] {
