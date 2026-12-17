@@ -1,3 +1,4 @@
+import { TaskProjectLink } from './TaskProjectLink'
 import { useSavedTab } from '../../hooks/useSavedTab'
 import { copyText, useWorkspaceContextMenu } from '../WorkspaceContextMenu'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
@@ -1251,12 +1252,13 @@ function AssignedTaskRow({
         </span>}
         {dragHandle}
       </div>
-      {shortcuts && <div className="col-start-2 col-span-2">
-        <TaskShortcuts task={task} save={async patch => {
+      {!done && !pendingMeta && task.can_complete && <div className="col-start-2 col-span-2 flex flex-wrap items-end gap-2">
+        {shortcuts && <TaskShortcuts task={task} save={async patch => {
           await adminUpdateAssignedTask(task.id, patch.due_date === null ? { clearDue: true } : patch)
           await Promise.all([['assigned-tasks'], ['team-assigned-tasks'], adminTaskKeys.all]
             .map(queryKey => queryClient.invalidateQueries({ queryKey })))
-        }} />
+        }} />}
+        <TaskProjectLink task={task}/>
       </div>}
     </div>
   )

@@ -1,3 +1,4 @@
+import PrivateTasks from '../components/tasks/PrivateTasks'
 import { useSavedTab } from '../hooks/useSavedTab'
 import { TaskOrder } from '../components/projects/TaskOrder'
 import { useWorkspaceContextMenu, copyText } from '../components/WorkspaceContextMenu'
@@ -1043,6 +1044,7 @@ export function ProjectTasksPane() {
     {detail.isError ? <button onClick={() => void detail.refetch()}>Retry loading tasks</button> : !data ? <p>Loading tasks…</p> :
       <section key={id} className="space-y-3">
         <Link className="font-semibold text-gold focus-ring" to={projectDetailPath(id)}>{data.project.title} ↗</Link>
+        <PrivateTasks projectId={id}/>
         <TaskOrder defaultTop composer={member && <AddWorkspaceTask projectId={id} />}>
         {!data.tasks.length && <p>No tasks yet.</p>}
         {data.tasks.map(task => <ProjectTaskRow key={task.id} projectId={id} task={task} canCompleteWork={Boolean(member)} embedded />)}
@@ -1345,6 +1347,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
       {editable && <Button size="sm" iconLeft={<Plus size={16} />} data-context-add="Add a tool" aria-expanded={deckTab === 'visual' && boardState.bank}
         onClick={() => { boardState.setBank(deckTab !== 'visual' || !boardState.bank); setDeckTab('visual') }}>Add a tool</Button>}
       </div>
+      <PrivateTasks projectId={project.id}/>
       {deckTab === 'visual' && (
         <ProjectToolsBoard
           key={project.id}

@@ -14,7 +14,7 @@ export function useTaskCompletion() {
     onSuccess: result => toast(result.is_completed ? 'Completed by you' : 'Task reopened', 'success'),
     onError: error => toast(error.message, 'error'),
     onSettled: async () => {
-      await Promise.all([['assigned-tasks'], ['team-assigned-tasks'], ['studio-assigned-tasks'], adminTaskKeys.all]
+      await Promise.all([['projects'], ['assigned-tasks'], ['team-assigned-tasks'], ['studio-assigned-tasks'], adminTaskKeys.all]
         .map(queryKey => client.invalidateQueries({ queryKey })))
     },
   })

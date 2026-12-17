@@ -92,3 +92,4 @@
   .task-sheet header button { min-height: 44px; padding: 6px 9px }
   .task-list-body { flex: none; height: max(440px,70dvh) }
 }
+.task-list-body .checklist-task-title { text-align: left; width: 100% }
