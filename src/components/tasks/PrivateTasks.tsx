@@ -1,0 +1,86 @@
+import { useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { LockKeyhole, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useAuth } from '../../contexts/AuthContext'
+import { supabase } from '../../lib/supabase'
+import { useToast } from '../Toast'
+import { TaskShortcuts, type TaskOptions } from './TaskShortcuts'
+
+type Personal = TaskOptions & { id: string; title: string; is_completed: boolean }
+
+export default function PrivateTasks() {
+  const { profile } = useAuth()
+  return profile && <PersonalList key={profile.id} owner={profile.id} />
+}
+
+function PersonalList({ owner }: { owner: string }) {
+  const client = useQueryClient()
+  const { toast } = useToast()
+  const [title, setTitle] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const queryKey = ['private-tasks', owner]
+  const tasks = useQuery({
+    queryKey, gcTime: 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('private_tasks')
+        .select('id,title,is_required,due_date,is_completed').eq('owner_id', owner)
+        .order('is_completed').order('is_required', { ascending: false }).order('created_at', { ascending: false })
+      if (error) throw error
+      return data as Personal[]
+    },
+  })
+  const refresh = () => client.invalidateQueries({ queryKey })
+  const save = async (id: string, patch: Partial<Omit<Personal, 'id'>> | null) => {
+    const table = supabase.from('private_tasks')
+    const { error } = await (patch ? table.update(patch) : table.delete())
+      .eq('owner_id', owner).eq('id', id).select('id').single()
+    if (error) throw new Error('Could not save this private task.')
+    await refresh()
+  }
+  const change = useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: Partial<Personal> | null }) => save(id, patch),
+    onError: error => toast(error.message, 'error'),
+  })
+  const add = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from('private_tasks').insert({ title: title.trim(), owner_id: owner })
+      if (error) throw error
+    },
+    onSuccess: () => { setTitle(''); input.current?.focus(); return refresh() },
+    onError: () => toast('Could not save. Your draft is still here.', 'error'),
+  })
+  return <div className="flex flex-col h-full gap-3">
+    <p className="flex items-center gap-2 text-sm text-text-muted"><LockKeyhole size={16}/> Only you can see this list. Nothing is shared with Team Tasks.</p>
+    <form className="flex rounded-2xl p-1.5 bg-gold/10 ring-1 ring-gold/40 focus-within:ring-gold"
+      onSubmit={e => {
+        e.preventDefault()
+        if (!title.trim()) return input.current?.focus()
+        if (!add.isPending) add.mutate()
+      }}>
+      <input ref={input} value={title} onChange={e => setTitle(e.target.value)} readOnly={add.isPending}
+        className="flex-1 min-w-0 bg-transparent px-2 outline-none text-text" placeholder="A task or note to yourself" aria-label="Private task or note"/>
+      <button disabled={add.isPending} className="inline-flex items-center gap-1 px-4 min-h-11 rounded-xl bg-gold text-black font-bold hover:brightness-110 motion-safe:active:scale-95 focus-ring">
+        <Plus size={18}/> Add task
+      </button>
+    </form>
+    <div className="overflow-y-auto divide-y divide-theme">
+      {tasks.isLoading && 'Loading…'}
+      {tasks.error && <button onClick={() => tasks.refetch()}>Could not load tasks. Retry</button>}
+      {tasks.data?.map(task => <div className="py-3 flex gap-2 items-start" key={task.id}>
+        <input type="checkbox" aria-label={task.title} checked={task.is_completed} className="w-6 h-6 shrink-0 cursor-pointer accent-gold"
+          disabled={change.isPending} onChange={e => change.mutate({ id: task.id, patch: { is_completed: e.target.checked } })}/>
+        <div className="min-w-0 flex-1">
+          <p className={'daily-title break-words ' + (task.is_completed ? 'line-through text-text-muted' : 'font-semibold')}>{task.title}</p>
+          {!task.is_completed && <TaskShortcuts task={task} save={patch => save(task.id, patch)}/>}
+        </div>
+        <button className="p-2 focus-ring" aria-label="Edit private task" onClick={() => {
+          const next = window.prompt('Edit private task', task.title)?.trim()
+          if (next) change.mutate({ id: task.id, patch: { title: next } })
+        }}><Pencil size={16}/></button>
+        <button className="p-2 focus-ring" aria-label="Delete private task" onClick={() => {
+          if (window.confirm('Delete this private task?')) change.mutate({ id: task.id, patch: null })
+        }}><Trash2 size={16}/></button>
+      </div>)}
+    </div>
+  </div>
+}

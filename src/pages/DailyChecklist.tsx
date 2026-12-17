@@ -1,7 +1,9 @@
 import { useSavedTab } from '../hooks/useSavedTab'
 import { useQuery } from '@tanstack/react-query'
 import { fetchMemberAssignedTasks } from '../lib/queries/assignments'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
+import QuickTask from '../components/tasks/QuickTask'
 import {
   ChevronLeft,
   ChevronRight,
@@ -9,6 +11,7 @@ import {
   FolderKanban,
   LayoutGrid,
   ListChecks,
+  LockKeyhole,
   MonitorCog,
   Users,
 } from 'lucide-react'
@@ -17,6 +20,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { Button, PageHeader } from '../components/ui'
 import { ProjectTasksPane } from './Projects'
 import MyTasksCard from '../components/tasks/MyTasksCard'
+import PrivateTasks from '../components/tasks/PrivateTasks'
 import {
   StudioAssignedTasksCard,
   TeamAssignedTasksCard,
@@ -37,11 +41,12 @@ import './DailyChecklist.css'
  * File name stays `DailyChecklist` for backward compat with route
  * mapping; the page title stays 'Tasks'.
  */
-type TaskPaneId = 'projects' | 'my_tasks' | 'team_tasks' | 'studio_tasks'
+type TaskPaneId = 'projects' | 'my_tasks' | 'team_tasks' | 'studio_tasks' | 'private'
 type TaskViewMode = 'focused' | 'widgets'
 
 const TASK_PANES = [
   { key: 'my_tasks', title: 'My Tasks', icon: ListChecks },
+  { key: 'private', title: 'Private Tasks', icon: LockKeyhole },
   { key: 'projects', title: 'Project Tasks', icon: FolderKanban },
   { key: 'team_tasks', title: 'Team Tasks', icon: Users },
   { key: 'studio_tasks', title: 'Studio Tasks', icon: MonitorCog },
@@ -51,6 +56,7 @@ const DEFAULT_TASK_PANE = TASK_PANES[0]!
 
 function renderTaskPane(paneId: TaskPaneId): ReactNode {
   switch (paneId) {
+    case 'private': return <PrivateTasks />
     case 'projects': return <ProjectTasksPane />
     case 'team_tasks':
       return <TeamAssignedTasksCard />
@@ -80,8 +86,15 @@ function TaskProgress({ id }: { id: string }) {
 export default function DailyChecklist() {
   useDocumentTitle('Tasks - Checkmark Workspace')
   const { profile, appRole } = useAuth()
-  const [activePaneId, setActivePaneId] = useSavedTab<TaskPaneId>('daily','my_tasks',TASK_PANES.map(p=>p.key))
+  const location = useLocation()
+  const [activePaneId, setActivePaneId] = useSavedTab<TaskPaneId>('daily','my_tasks',TASK_PANES.map(p=>p.key), location.state?.myTasks ? 'my_tasks' : undefined)
   const [viewMode, setViewMode] = useState<TaskViewMode>('focused')
+  useEffect(() => {
+    if (location.state?.myTasks) {
+      setActivePaneId('my_tasks')
+      setViewMode('focused')
+    }
+  }, [location.key])
   const activePane = useMemo(
     () => TASK_PANES.find((pane) => pane.key === activePaneId) ?? DEFAULT_TASK_PANE,
     [activePaneId],
@@ -140,6 +153,12 @@ export default function DailyChecklist() {
             ))}
           </div>
         </header>
+        {activePane.key !== 'my_tasks' && activePane.key !== 'private' && (
+          <div className="px-4 pt-3">
+            <QuickTask/>
+            <p className="mt-1 text-xs text-text-muted">Adds to My Tasks and Team Tasks</p>
+          </div>
+        )}
         <div className="task-list-body">{renderTaskPane(activePane.key)}</div>
       </section>
     </div>
