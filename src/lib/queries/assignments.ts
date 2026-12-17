@@ -278,6 +278,8 @@ function normalizeAssignedTask(task: Partial<AssignedTask>): AssignedTask {
     scope: task.scope ?? 'member',
     assigned_to: task.assigned_to ?? null,
     assigned_to_name: task.assigned_to_name ?? null,
+    project_id: task.project_id,
+    project_objective_id: task.project_objective_id,
     completed_by_name: task.completed_by_name ?? null,
     can_complete: task.can_complete ?? false,
     batch: task.batch ?? null,

@@ -1,3 +1,4 @@
+import { TaskProjectLink, PrivacyLock, type Linkable } from './TaskProjectLink'
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LockKeyhole, Pencil, Plus, Trash2 } from 'lucide-react'
@@ -6,14 +7,14 @@ import { supabase } from '../../lib/supabase'
 import { useToast } from '../Toast'
 import { TaskShortcuts, type TaskOptions } from './TaskShortcuts'
 
-type Personal = TaskOptions & { id: string; title: string; is_completed: boolean }
+type Personal = Linkable & TaskOptions & { id: string; title: string; is_completed: boolean }
 
-export default function PrivateTasks() {
+export default function PrivateTasks({ projectId }: { projectId?: string }) {
   const { profile } = useAuth()
-  return profile && <PersonalList key={profile.id} owner={profile.id} />
+  return profile && <PersonalList key={profile.id} owner={profile.id} projectId={projectId} />
 }
 
-function PersonalList({ owner }: { owner: string }) {
+function PersonalList({ owner, projectId }: { owner: string; projectId?: string }) {
   const client = useQueryClient()
   const { toast } = useToast()
   const [title, setTitle] = useState('')
@@ -23,7 +24,7 @@ function PersonalList({ owner }: { owner: string }) {
     queryKey, gcTime: 0,
     queryFn: async () => {
       const { data, error } = await supabase.from('private_tasks')
-        .select('id,title,is_required,due_date,is_completed').eq('owner_id', owner)
+        .select('id,project_id,project_objective_id,title,is_required,due_date,is_completed').eq('owner_id', owner)
         .order('is_completed').order('is_required', { ascending: false }).order('created_at', { ascending: false })
       if (error) throw error
       return data as Personal[]
@@ -49,9 +50,11 @@ function PersonalList({ owner }: { owner: string }) {
     onSuccess: () => { setTitle(''); input.current?.focus(); return refresh() },
     onError: () => toast('Could not save. Your draft is still here.', 'error'),
   })
-  return <div className="flex flex-col h-full gap-3">
+  const visible = (tasks.data ?? []).filter(task => !projectId || task.project_id === projectId)
+  if (projectId && !visible.length) return null
+  const list = <div className="flex flex-col h-full gap-3">
     <p className="flex items-center gap-2 text-sm text-text-muted"><LockKeyhole size={16}/> Only you can see this list. Nothing is shared with Team Tasks.</p>
-    <form className="flex rounded-2xl p-1.5 bg-gold/10 ring-1 ring-gold/40 focus-within:ring-gold"
+    {!projectId && <form className="flex rounded-2xl p-1.5 bg-gold/10 ring-1 ring-gold/40 focus-within:ring-gold"
       onSubmit={e => {
         e.preventDefault()
         if (!title.trim()) return input.current?.focus()
@@ -62,16 +65,16 @@ function PersonalList({ owner }: { owner: string }) {
       <button disabled={add.isPending} className="inline-flex items-center gap-1 px-4 min-h-11 rounded-xl bg-gold text-black font-bold hover:brightness-110 motion-safe:active:scale-95 focus-ring">
         <Plus size={18}/> Add task
       </button>
-    </form>
+    </form>}
     <div className="overflow-y-auto divide-y divide-theme">
       {tasks.isLoading && 'Loading…'}
       {tasks.error && <button onClick={() => tasks.refetch()}>Could not load tasks. Retry</button>}
-      {tasks.data?.map(task => <div className="py-3 flex gap-2 items-start" key={task.id}>
+      {visible.map(task => <div className="py-3 flex gap-2 items-start" key={task.id}>
         <input type="checkbox" aria-label={task.title} checked={task.is_completed} className="w-6 h-6 shrink-0 cursor-pointer accent-gold"
           disabled={change.isPending} onChange={e => change.mutate({ id: task.id, patch: { is_completed: e.target.checked } })}/>
         <div className="min-w-0 flex-1">
           <p className={'daily-title break-words ' + (task.is_completed ? 'line-through text-text-muted' : 'font-semibold')}>{task.title}</p>
-          {!task.is_completed && <TaskShortcuts task={task} save={patch => save(task.id, patch)}/>}
+          {!task.is_completed ? <div className="flex flex-wrap items-end gap-2"><TaskShortcuts task={task} save={patch => save(task.id, patch)}/><TaskProjectLink task={task} personal/></div> : <PrivacyLock/>}
         </div>
         <button className="p-2 focus-ring" aria-label="Edit private task" onClick={() => {
           const next = window.prompt('Edit private task', task.title)?.trim()
@@ -83,4 +86,8 @@ function PersonalList({ owner }: { owner: string }) {
       </div>)}
     </div>
   </div>
+  return projectId ? <details className="border border-border rounded-xl p-3" open>
+    <summary className="cursor-pointer font-semibold mb-2">🔒 My private tasks ({visible.length})</summary>
+    {list}
+  </details> : list
 }

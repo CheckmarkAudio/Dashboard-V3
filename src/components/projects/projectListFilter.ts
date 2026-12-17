@@ -1,11 +1,12 @@
 import type { ProjectStatus } from '../../lib/queries/projects'
 
-export type ProjectListFilter = 'all' | 'active' | 'new' | 'progress' | 'caught-up' | 'completed'
+export type ProjectListFilter = 'all' | 'active' | 'new' | 'progress' | 'caught-up' | 'completed' | 'closed'
 
 export const PROJECT_LIST_FILTERS: { id: ProjectListFilter; label: string }[] = [
   { id: 'progress', label: 'In Progress' },
   { id: 'caught-up', label: 'All caught up' },
   { id: 'completed', label: 'Complete' },
+  { id: 'closed', label: 'Closed' },
   { id: 'all', label: 'All' },
 ]
 
@@ -20,6 +21,8 @@ export interface WorkActivity {
 
 export function matchesProjectFilter(status: ProjectStatus, filter: ProjectListFilter, work?: WorkActivity): boolean {
   if (filter === 'all') return true
+  if (filter === 'closed') return status === 'paused'
+  if (status === 'paused') return false
   if (filter === 'completed') return status === 'completed'
   if (status === 'completed' || status === 'archived') return false
   if (filter === 'active') return true // existing saved links
