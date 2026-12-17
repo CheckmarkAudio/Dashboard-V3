@@ -352,7 +352,7 @@ export function taskStage(category: string | null | undefined): Stage | null {
 // no due date set.
 export function formatDueShort(dueDate: string | null | undefined): string | null {
   if (!dueDate) return null
-  const d = new Date(dueDate)
+  const d = new Date(dueDate.length === 10 ? dueDate + 'T00:00:00' : dueDate)
   if (Number.isNaN(d.getTime())) return null
   const today = new Date()
   const isToday =

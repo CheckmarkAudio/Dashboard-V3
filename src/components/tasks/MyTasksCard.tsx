@@ -37,9 +37,11 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { setUserPreference } from '../../lib/preferences'
 import { useAuth } from '../../contexts/AuthContext'
-import { completeAssignedTask, fetchMemberAssignedTasks } from '../../lib/queries/assignments'
+import { assignCustomTaskToMembers, fetchMemberAssignedTasks } from '../../lib/queries/assignments'
+import { adminTaskKeys, adminUpdateAssignedTask } from '../../lib/queries/adminTasks'
 import {
   cancelMyTaskRequest,
+  submitTaskRequest,
   fetchMyTaskRequests,
   taskRequestKeys,
   type MyTaskRequest,
@@ -57,12 +59,12 @@ import {
   CompletedToggle,
   PriorityToggle,
   SourcePill,
-  SubmitBar,
   formatDueShort,
   formatShortName,
   rolePositionFor,
   isSelfAssigned,
 } from './shared'
+import { TaskShortcuts, useTaskCompletion } from './TaskShortcuts'
 import TaskRequestModal from './requests/TaskRequestModal'
 import TaskDetailModal from './TaskDetailModal'
 
@@ -95,7 +97,9 @@ interface PendingMeta {
 }
 
 export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {}) {
-  const { profile } = useAuth()
+  const { profile, isAdmin } = useAuth()
+  const [title, setTitle] = useState('')
+  const titleInput = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
   const realtimeTopicRef = useRef(`my-tasks:${crypto.randomUUID()}`)
   const [completionView, setCompletionView] = useSavedTab<'open'|'all'>('task-completion','open',['open','all'])
@@ -154,10 +158,8 @@ export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {})
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
-  // PR #37 — pending → Submit pattern. Checking a box adds the task
-  // id to this set (visual state only, no RPC). Submit Completed
-  // button commits all queued ids in parallel.
-  const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set())
+  const { toast } = useToast()
+  const completion = useTaskCompletion()
   // PR #25 — click task body (not checkbox) opens this detail modal.
   // 2026-05-23 — `detailInitial` pre-selects which composer opens
   // inside the modal (Edit / Delete) so a row-level shortcut button
@@ -263,46 +265,6 @@ export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {})
     window.addEventListener(HIGHLIGHT_EVENT, handler)
     return () => window.removeEventListener(HIGHLIGHT_EVENT, handler)
   }, [tasksQuery.data])
-
-  // PR #37 — batch-submit mutation. Takes an array of {id, next}
-  // pairs and fires completeAssignedTask for each in parallel.
-  // Triggered by the Submit Completed button when pendingIds is
-  // non-empty. Individual checkbox clicks no longer fire an RPC —
-  // they just toggle membership in `pendingIds`.
-  const submitMutation = useMutation({
-    mutationFn: async (toggles: { taskId: string; next: boolean }[]) => {
-      await Promise.all(
-        toggles.map((t) => completeAssignedTask(t.taskId, t.next)),
-      )
-    },
-    onMutate: (toggles) => {
-      // Optimistic cache update so rows flip immediately.
-      queryClient.setQueryData<AssignedTask[]>(cacheKey, (previous) => {
-        if (!previous) return previous
-        const byId = new Map(toggles.map((t) => [t.taskId, t.next]))
-        return previous.map((task) =>
-          byId.has(task.id)
-            ? {
-                ...task,
-                is_completed: byId.get(task.id)!,
-                completed_at: byId.get(task.id) ? new Date().toISOString() : null,
-              }
-            : task,
-        )
-      })
-    },
-    onSuccess: () => {
-      setPendingIds(new Set())
-      // PR #28 — refresh team + studio caches so the Flywheel widget
-      // picks up completion state changes.
-      void queryClient.invalidateQueries({ queryKey: cacheKey })
-      void queryClient.invalidateQueries({ queryKey: ['team-assigned-tasks'] })
-      void queryClient.invalidateQueries({ queryKey: ['studio-assigned-tasks'] })
-    },
-    onError: () => {
-      void queryClient.invalidateQueries({ queryKey: cacheKey })
-    },
-  })
 
   const { openTasks, doneTasks } = useMemo(() => {
     const tasks = tasksQuery.data ?? []
@@ -483,62 +445,73 @@ export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {})
   // empty divider doesn't add noise.
   const hasAnyPending = pendingVisibleTasks.length > 0 || pendingNewRequests.length > 0
 
-  // 2026-05-13 — old `addTaskRow` (duplicate empty-state button)
-  // removed. The toolbar at the top of the widget always renders
-  // the "+ Task" CTA, so a second button inside the empty state
-  // was a duplicate users mistook for two different actions.
+  const quickAdd = useMutation({
+    mutationFn: async (name: string) => {
+      if (!profile) throw new Error('Sign in to add a task.')
+      if (!isAdmin) {
+        await submitTaskRequest({ title: name })
+        return
+      }
+      const result = await assignCustomTaskToMembers([profile.id], { title: name })
+      return result.batch_id
+    },
+    onSuccess: async batchId => {
+      setTitle('')
+      setPriorityOnly(false)
+      setSourceFilter('all')
+      if (batchId) {
+        void queryClient.invalidateQueries({ queryKey: ['team-assigned-tasks'] })
+        void queryClient.invalidateQueries({ queryKey: adminTaskKeys.all })
+        await queryClient.invalidateQueries({ queryKey: cacheKey })
+        const added = queryClient.getQueryData<AssignedTask[]>(cacheKey)?.find(t => t.batch?.id === batchId)
+        if (added) {
+          requestAnimationFrame(() => rowRefs.current.get(added.id)?.scrollIntoView({ block: 'nearest' }))
+        }
+        toast('Task added', 'success')
+      } else {
+        void queryClient.invalidateQueries({ queryKey: taskRequestKeys.all })
+        toast('Task sent for approval', 'success')
+      }
+      titleInput.current?.focus({ preventScroll: true })
+    },
+    onError: error => toast(error.message || 'Could not add task', 'error'),
+  })
 
-  // PR #37 — pending toggle. Adding the id to the set flips the row's
-  // visual check state; removing it unqueues. No RPC until Submit.
-  const togglePending = (taskId: string) => {
-    setPendingIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(taskId)) next.delete(taskId)
-      else next.add(taskId)
-      return next
-    })
-  }
-
-  // Commit all queued completions. For each pending id, target state
-  // is the opposite of the current is_completed (so a user can queue
-  // un-completes too if they check off a done row with show-completed
-  // on).
-  const submitPending = () => {
-    if (pendingIds.size === 0) return
-    const currentTasks = tasksQuery.data ?? []
-    const toggles = Array.from(pendingIds).map((id) => {
-      const t = currentTasks.find((x) => x.id === id)
-      return { taskId: id, next: !(t?.is_completed ?? false) }
-    })
-    submitMutation.mutate(toggles)
-  }
-
-  // Keep the primary creation action visible without requiring a
-  // scroll. A second, quieter action lives after the task rows so
-  // adding the next task still feels natural while working the list.
   const toolbar = (
-    <div className="shrink-0 grid grid-cols-[minmax(0,1fr)_auto] gap-2 mb-2">
-      <SubmitBar
-        count={pendingIds.size}
-        isSubmitting={submitMutation.isPending}
-        onClick={submitPending}
-      />
+    <div className="shrink-0 space-y-2 mb-2">
+      <form className="flex items-center gap-1.5 rounded-2xl bg-gold/10 p-1.5 ring-1 ring-inset ring-gold/35 focus-within:ring-gold"
+        onSubmit={event => {
+          event.preventDefault()
+          if (!title.trim()) return titleInput.current?.focus()
+          if (!quickAdd.isPending) quickAdd.mutate(title.trim())
+        }}>
+        <input ref={titleInput} value={title} readOnly={quickAdd.isPending}
+          onChange={event => setTitle(event.target.value)}
+          aria-label="Task title" placeholder="What needs doing?"
+          className="min-w-0 flex-1 bg-transparent px-2 h-11 text-[16px] text-text placeholder:text-text-muted outline-none" />
+        <button type="submit" data-context-add="Add task" disabled={quickAdd.isPending}
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 min-h-11 rounded-xl bg-gold px-4 text-[14px] font-bold text-black shadow-md hover:brightness-110 motion-safe:transition motion-safe:active:scale-95 focus-ring">
+          {quickAdd.isPending ? <Loader2 className="animate-spin" size={18} /> : <Plus size={18} strokeWidth={3} />}
+          {isAdmin ? 'Add task' : 'Request task'}
+        </button>
+      </form>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-text-muted">Visible to the team</span>
       <button
         type="button"
-        data-context-add="Add task" onClick={() => setRequestModalOpen(true)}
-        className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-xl bg-gold text-black text-[13px] font-bold tracking-tight hover:bg-gold-muted transition-colors focus-ring"
-        aria-label="Add one or more tasks"
+        onClick={() => setRequestModalOpen(true)}
+        className="ml-auto text-xs text-text-muted hover:text-gold focus-ring"
       >
-        <Plus size={14} strokeWidth={2.6} aria-hidden="true" />
-        Add task
+        Request several or add details
       </button>
+      </div>
     </div>
   )
 
   const addAnotherTaskRow = (
     <button
       type="button"
-      data-context-add="Add task" onClick={() => setRequestModalOpen(true)}
+      onClick={() => titleInput.current?.focus()}
       className="w-full inline-flex items-center gap-2 px-3 py-2.5 text-left text-[12px] font-semibold text-gold/85 hover:text-gold hover:bg-gold/[0.06] transition-colors focus-ring"
       aria-label="Add another task"
     >
@@ -546,9 +519,6 @@ export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {})
         <Plus size={11} strokeWidth={2.8} aria-hidden="true" />
       </span>
       Add another task
-      <span className="ml-auto text-[10px] font-normal text-text-light">
-        Add several in one request
-      </span>
     </button>
   )
 
@@ -612,7 +582,7 @@ export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {})
             <p className="text-[12px] text-text-light mt-0.5">
               {openTasks.length === 0 && doneTasks.length > 0
                 ? 'Toggle to review completed work.'
-                : 'Use “Add task” above to request one or several. Assigned work also lands here automatically.'}
+                : 'Type a title above and press Enter. No due date needed.'}
             </p>
           </div>
         ) : (
@@ -647,8 +617,8 @@ export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {})
                       task={task}
                       separatorBefore={separatorBefore}
                       highlighted={highlightedId === task.id}
-                      isPending={pendingIds.has(task.id)}
-                      onToggle={(nextTask) => togglePending(nextTask.id)}
+                      isPending={completion.isPending && completion.variables.id === task.id}
+                      onToggle={nextTask => { if (!completion.isPending) completion.mutate(nextTask) }}
                       onOpenDetail={(nextTask) => openDetail(nextTask)}
                       onRequestEdit={(nextTask) => openDetail(nextTask, 'edit')}
                       onRequestDelete={(nextTask) => openDetail(nextTask, 'delete')}
@@ -710,9 +680,9 @@ export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {})
                     key={task.id}
                     task={task}
                     highlighted={highlightedId === task.id}
-                    isPending={pendingIds.has(task.id)}
+                    isPending={completion.isPending && completion.variables.id === task.id}
                     pendingMeta={pendingByTask.get(task.id) ?? null}
-                    onToggle={(nextTask) => togglePending(nextTask.id)}
+                    onToggle={nextTask => { if (!completion.isPending) completion.mutate(nextTask) }}
                     onOpenDetail={(nextTask) => openDetail(nextTask)}
                     rowRef={(node) => {
                       if (node) rowRefs.current.set(task.id, node)
@@ -1043,7 +1013,9 @@ function AssignedTaskRow({
   dragHandle?: React.ReactNode
 }) {
   const openContextMenu = useWorkspaceContextMenu()
+  const { isAdmin } = useAuth()
   const done = task.is_completed
+  const shortcuts = isAdmin && !done && !pendingMeta && task.can_complete
   // Checkbox shows the pending-but-not-submitted state distinctly so
   // the user knows what they've queued. `checkVisual` is the visual
   // truth: true when either completed OR pending, false otherwise.
@@ -1120,6 +1092,7 @@ function AssignedTaskRow({
       role="button"
       tabIndex={0}
       onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return
         if (event.key === 'Enter') {
           event.preventDefault()
           onOpenDetail(task)
@@ -1143,9 +1116,7 @@ function AssignedTaskRow({
       }`}
     >
       {/* Checkbox — independent click target. stopPropagation so the
-          body's onClick doesn't also open the detail modal. PR #37
-          adds a gold "pending submit" state: click queues the toggle,
-          Submit Completed commits it. */}
+          body's onClick doesn't also open the detail modal. */}
       <button
         type="button"
         onClick={(event) => {
@@ -1169,7 +1140,7 @@ function AssignedTaskRow({
       <div className="min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           <p
-            className={`daily-title text-[13px] truncate ${
+            className={`daily-title text-[13px] break-words whitespace-normal ${
               done
                 ? 'line-through text-text-muted'
                 : pendingMeta
@@ -1268,6 +1239,7 @@ function AssignedTaskRow({
           </div>
         ) : (
           <div className="flex items-center gap-2 mt-0.5 text-[10px] text-text-light flex-wrap">
+            {done && task.completed_by_name && <strong>Completed by {task.completed_by_name} · Assigned to</strong>}
             {roleLabel && <span className="lowercase">{roleLabel}</span>}
             {roleLabel && shortName && <span aria-hidden="true">·</span>}
             {shortName && <span>{shortName}</span>}
@@ -1315,16 +1287,23 @@ function AssignedTaskRow({
             )}
           </div>
         )}
-        <span
+        {!shortcuts && <span
           className={`text-[12px] tabular-nums whitespace-nowrap ${
             dueLabel ? 'text-text-light' : 'text-text-light/30'
           }`}
           title={dueLabel ? `Due ${dueLabel}` : 'No due date'}
         >
           {dueLabel ?? '—'}
-        </span>
+        </span>}
         {dragHandle}
       </div>
+      {shortcuts && <div className="col-start-2 col-span-2">
+        <TaskShortcuts task={task} save={async patch => {
+          await adminUpdateAssignedTask(task.id, patch.due_date === null ? { clearDue: true } : patch)
+          await Promise.all([['assigned-tasks'], ['team-assigned-tasks'], adminTaskKeys.all]
+            .map(queryKey => queryClient.invalidateQueries({ queryKey })))
+        }} />
+      </div>}
     </div>
   )
 }

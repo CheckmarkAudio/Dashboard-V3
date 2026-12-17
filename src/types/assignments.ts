@@ -56,6 +56,7 @@ export interface AssignmentBatchRef {
 export type AssignedTaskScope = 'member' | 'studio'
 
 export interface AssignedTask {
+  completed_by_name?: string | null
   id: string
   title: string
   description: string | null

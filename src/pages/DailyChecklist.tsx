@@ -9,6 +9,7 @@ import {
   FolderKanban,
   LayoutGrid,
   ListChecks,
+  LockKeyhole,
   MonitorCog,
   Users,
 } from 'lucide-react'
@@ -17,6 +18,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { Button, PageHeader } from '../components/ui'
 import { ProjectTasksPane } from './Projects'
 import MyTasksCard from '../components/tasks/MyTasksCard'
+import PrivateTasks from '../components/tasks/PrivateTasks'
 import {
   StudioAssignedTasksCard,
   TeamAssignedTasksCard,
@@ -37,11 +39,12 @@ import './DailyChecklist.css'
  * File name stays `DailyChecklist` for backward compat with route
  * mapping; the page title stays 'Tasks'.
  */
-type TaskPaneId = 'projects' | 'my_tasks' | 'team_tasks' | 'studio_tasks'
+type TaskPaneId = 'projects' | 'my_tasks' | 'team_tasks' | 'studio_tasks' | 'private'
 type TaskViewMode = 'focused' | 'widgets'
 
 const TASK_PANES = [
   { key: 'my_tasks', title: 'My Tasks', icon: ListChecks },
+  { key: 'private', title: 'Private Tasks', icon: LockKeyhole },
   { key: 'projects', title: 'Project Tasks', icon: FolderKanban },
   { key: 'team_tasks', title: 'Team Tasks', icon: Users },
   { key: 'studio_tasks', title: 'Studio Tasks', icon: MonitorCog },
@@ -51,6 +54,7 @@ const DEFAULT_TASK_PANE = TASK_PANES[0]!
 
 function renderTaskPane(paneId: TaskPaneId): ReactNode {
   switch (paneId) {
+    case 'private': return <PrivateTasks />
     case 'projects': return <ProjectTasksPane />
     case 'team_tasks':
       return <TeamAssignedTasksCard />
