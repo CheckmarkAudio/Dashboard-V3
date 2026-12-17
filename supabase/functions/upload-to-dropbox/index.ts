@@ -815,10 +815,31 @@ async function handleReadText(req: Request): Promise<Response> {
     const txt = await res.text()
     return jsonResponse({ ok: false, error: `Dropbox download failed (${res.status}): ${txt}` }, 502)
   }
-  const buf = await res.arrayBuffer()
-  const truncated = buf.byteLength > MEDIA_TEXT_MAX_BYTES
-  const text = new TextDecoder("utf-8").decode(buf.slice(0, MEDIA_TEXT_MAX_BYTES))
-  return jsonResponse({ ok: true, text, truncated })
+  if (!res.body) return jsonResponse({ ok: false, error: "Missing caption stream" }, 502)
+  return jsonResponse({ ok: true, ...await readCaptionPrefix(res.body) })
+}
+
+async function readCaptionPrefix(body: ReadableStream<Uint8Array>) {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let remaining = MEDIA_TEXT_MAX_BYTES
+  let text = ""
+  try {
+    // At exactly the limit, distinguish EOF from another nonempty chunk.
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) return { text: text + decoder.decode(), truncated: false }
+      text += decoder.decode(value.subarray(0, remaining), { stream: true })
+      if (value.length > remaining) {
+        await reader.cancel()
+        // Leave any partial UTF-8 character at the cutoff out of the preview.
+        return { text, truncated: true }
+      }
+      remaining -= value.length
+    }
+  } finally {
+    reader.releaseLock()
+  }
 }
 
 // ─── Main handler ────────────────────────────────────────────────
