@@ -37,11 +37,10 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { setUserPreference } from '../../lib/preferences'
 import { useAuth } from '../../contexts/AuthContext'
-import { assignCustomTaskToMembers, fetchMemberAssignedTasks } from '../../lib/queries/assignments'
+import { fetchMemberAssignedTasks } from '../../lib/queries/assignments'
 import { adminTaskKeys, adminUpdateAssignedTask } from '../../lib/queries/adminTasks'
 import {
   cancelMyTaskRequest,
-  submitTaskRequest,
   fetchMyTaskRequests,
   taskRequestKeys,
   type MyTaskRequest,
@@ -65,6 +64,7 @@ import {
   isSelfAssigned,
 } from './shared'
 import { TaskShortcuts, useTaskCompletion } from './TaskShortcuts'
+import QuickTask from './QuickTask'
 import TaskRequestModal from './requests/TaskRequestModal'
 import TaskDetailModal from './TaskDetailModal'
 
@@ -97,8 +97,7 @@ interface PendingMeta {
 }
 
 export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {}) {
-  const { profile, isAdmin } = useAuth()
-  const [title, setTitle] = useState('')
+  const { profile } = useAuth()
   const titleInput = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
   const realtimeTopicRef = useRef(`my-tasks:${crypto.randomUUID()}`)
@@ -158,7 +157,6 @@ export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {})
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
-  const { toast } = useToast()
   const completion = useTaskCompletion()
   // PR #25 — click task body (not checkbox) opens this detail modal.
   // 2026-05-23 — `detailInitial` pre-selects which composer opens
@@ -445,56 +443,12 @@ export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {})
   // empty divider doesn't add noise.
   const hasAnyPending = pendingVisibleTasks.length > 0 || pendingNewRequests.length > 0
 
-  const quickAdd = useMutation({
-    mutationFn: async (name: string) => {
-      if (!profile) throw new Error('Sign in to add a task.')
-      if (!isAdmin) {
-        await submitTaskRequest({ title: name })
-        return
-      }
-      const result = await assignCustomTaskToMembers([profile.id], { title: name })
-      return result.batch_id
-    },
-    onSuccess: async batchId => {
-      setTitle('')
-      setPriorityOnly(false)
-      setSourceFilter('all')
-      if (batchId) {
-        void queryClient.invalidateQueries({ queryKey: ['team-assigned-tasks'] })
-        void queryClient.invalidateQueries({ queryKey: adminTaskKeys.all })
-        await queryClient.invalidateQueries({ queryKey: cacheKey })
-        const added = queryClient.getQueryData<AssignedTask[]>(cacheKey)?.find(t => t.batch?.id === batchId)
-        if (added) {
-          requestAnimationFrame(() => rowRefs.current.get(added.id)?.scrollIntoView({ block: 'nearest' }))
-        }
-        toast('Task added', 'success')
-      } else {
-        void queryClient.invalidateQueries({ queryKey: taskRequestKeys.all })
-        toast('Task sent for approval', 'success')
-      }
-      titleInput.current?.focus({ preventScroll: true })
-    },
-    onError: error => toast(error.message || 'Could not add task', 'error'),
-  })
-
   const toolbar = (
     <div className="shrink-0 space-y-2 mb-2">
-      <form className="flex items-center gap-1.5 rounded-2xl bg-gold/10 p-1.5 ring-1 ring-inset ring-gold/35 focus-within:ring-gold"
-        onSubmit={event => {
-          event.preventDefault()
-          if (!title.trim()) return titleInput.current?.focus()
-          if (!quickAdd.isPending) quickAdd.mutate(title.trim())
-        }}>
-        <input ref={titleInput} value={title} readOnly={quickAdd.isPending}
-          onChange={event => setTitle(event.target.value)}
-          aria-label="Task title" placeholder="What needs doing?"
-          className="min-w-0 flex-1 bg-transparent px-2 h-11 text-[16px] text-text placeholder:text-text-muted outline-none" />
-        <button type="submit" data-context-add="Add task" disabled={quickAdd.isPending}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 min-h-11 rounded-xl bg-gold px-4 text-[14px] font-bold text-black shadow-md hover:brightness-110 motion-safe:transition motion-safe:active:scale-95 focus-ring">
-          {quickAdd.isPending ? <Loader2 className="animate-spin" size={18} /> : <Plus size={18} strokeWidth={3} />}
-          {isAdmin ? 'Add task' : 'Request task'}
-        </button>
-      </form>
+      <QuickTask input={titleInput} rowRefs={rowRefs} onCreated={() => {
+        setPriorityOnly(false)
+        setSourceFilter('all')
+      }}/>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-text-muted">Visible to the team</span>
       <button

@@ -1,7 +1,9 @@
 import { useSavedTab } from '../hooks/useSavedTab'
 import { useQuery } from '@tanstack/react-query'
 import { fetchMemberAssignedTasks } from '../lib/queries/assignments'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
+import QuickTask from '../components/tasks/QuickTask'
 import {
   ChevronLeft,
   ChevronRight,
@@ -84,8 +86,15 @@ function TaskProgress({ id }: { id: string }) {
 export default function DailyChecklist() {
   useDocumentTitle('Tasks - Checkmark Workspace')
   const { profile, appRole } = useAuth()
-  const [activePaneId, setActivePaneId] = useSavedTab<TaskPaneId>('daily','my_tasks',TASK_PANES.map(p=>p.key))
+  const location = useLocation()
+  const [activePaneId, setActivePaneId] = useSavedTab<TaskPaneId>('daily','my_tasks',TASK_PANES.map(p=>p.key), location.state?.myTasks ? 'my_tasks' : undefined)
   const [viewMode, setViewMode] = useState<TaskViewMode>('focused')
+  useEffect(() => {
+    if (location.state?.myTasks) {
+      setActivePaneId('my_tasks')
+      setViewMode('focused')
+    }
+  }, [location.key])
   const activePane = useMemo(
     () => TASK_PANES.find((pane) => pane.key === activePaneId) ?? DEFAULT_TASK_PANE,
     [activePaneId],
@@ -144,6 +153,12 @@ export default function DailyChecklist() {
             ))}
           </div>
         </header>
+        {activePane.key !== 'my_tasks' && activePane.key !== 'private' && (
+          <div className="px-4 pt-3">
+            <QuickTask/>
+            <p className="mt-1 text-xs text-text-muted">Adds to My Tasks and Team Tasks</p>
+          </div>
+        )}
         <div className="task-list-body">{renderTaskPane(activePane.key)}</div>
       </section>
     </div>
