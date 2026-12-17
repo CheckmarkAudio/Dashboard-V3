@@ -533,7 +533,7 @@ function TeamTaskRow({
   // inset-panel + divide-theme stack. No rounded/border on the row
   // itself; divide-theme handles separation. Theme-aware bg tokens
   // + theme-aware checkbox border so checkboxes are visible in light.
-  const rowBase = 'relative w-full text-left grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 px-3 py-2 transition-all'
+  const rowBase = 'daily-row relative w-full text-left grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 px-3 py-2 transition-all'
   const hasPendingSwap = Boolean(pendingRequestId)
 
   const rowContent = (
@@ -551,7 +551,7 @@ function TeamTaskRow({
       </span>
       <div className="min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <p className={`text-[14px] leading-snug truncate ${task.is_completed ? 'line-through text-text-light' : 'text-text'}`}>
+          <p className={`daily-title text-[14px] leading-snug truncate ${task.is_completed ? 'line-through text-text-light' : 'text-text'}`}>
             {task.title}
           </p>
           {hasPendingSwap && (
