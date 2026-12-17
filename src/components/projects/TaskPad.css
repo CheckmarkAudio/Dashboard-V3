@@ -25,21 +25,6 @@
 .task-pad-compose textarea { min-height:54px; height:60px; resize:vertical }
 .task-pad-paper form { background:var(--color-surface); color:var(--color-text) }
 
-/* Visual view uses the widget frame as the paper's outer edge. */
-:root:root:root .project-tools .pt-notepad > .widget-card {
-  border:1px solid #283c4033;
-  border-radius:12px;
-  background:#fffdf6;
-  box-shadow:0 3px 0 -1px #f5f1e5,0 4px 0 -1px #283c4026,0 7px 16px #192c3610;
-}
-.project-tools .pt-notepad > .widget-card > .widget-frame-head {
-  align-items:center;
-  padding:8px 10px 0;
-  background:#e5ece8;
-  border:0;
-}
-.project-tools .pt-notepad .widget-frame-head :is(h2,button) { color:#283c40; }
-.project-tools .pt-notepad .widget-frame-head + div { padding:0; }
 .pt-notepad .pt-tool-body { padding:0; gap:6px; }
 .pt-notepad .pt-tool-body > :not(.task-pad) { margin-inline:12px; }
 .pt-notepad .task-pad { border:none; border-radius:0; box-shadow:none; }

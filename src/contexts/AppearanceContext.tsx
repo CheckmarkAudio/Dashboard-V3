@@ -1,12 +1,27 @@
 import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from 'react'
 import { useDesktopWorkspace } from '../hooks/useDesktopWorkspace'
 import workspaceCss from '../workspace.css?inline'
-import { APPEARANCE_KEY, resolvePortalStyle, type PortalStyle } from '../lib/appearance'
+import '../palettes.css'
+import { PALETTE_KEY, resolvePalette, type Palette, APPEARANCE_KEY, resolvePortalStyle, type PortalStyle } from '../lib/appearance'
 
-const AppearanceContext = createContext<{ style: PortalStyle; setStyle: (style: PortalStyle) => void; reducedMotion: boolean; setReducedMotion: (value: boolean) => void } | null>(null)
+const AppearanceContext = createContext<{ palette: Palette; setPalette: (value: Palette) => void; style: PortalStyle; setStyle: (style: PortalStyle) => void; reducedMotion: boolean; setReducedMotion: (value: boolean) => void } | null>(null)
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
   const desktop = useDesktopWorkspace()
+  const [palette, setPaletteState] = useState<Palette>(() => {
+    try {
+      const stored = localStorage.getItem(PALETTE_KEY)
+      if (import.meta.env.DEV && __SAMPLE_BUILD__ && stored === null) return 'headliner'
+      return resolvePalette(stored)
+    } catch { return 'original' }
+  })
+  useLayoutEffect(() => {
+    document.documentElement.dataset.palette = palette
+  }, [palette])
+  function setPalette(next: Palette) {
+    setPaletteState(next)
+    try { localStorage.setItem(PALETTE_KEY, next) } catch { /* Retain the in-memory choice. */ }
+  }
   const [style, setStyleState] = useState<PortalStyle>(() => {
     try { return resolvePortalStyle(localStorage.getItem(APPEARANCE_KEY)) } catch { return 'soft-gold' }
   })
@@ -31,7 +46,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     setMotionState(next)
     try { localStorage.setItem('checkmark-reduce-motion', String(next)) } catch { /* Browser-only preference. */ }
   }
-  return <AppearanceContext.Provider value={{ style, setStyle, reducedMotion, setReducedMotion }}>{children}</AppearanceContext.Provider>
+  return <AppearanceContext.Provider value={{ palette, setPalette, style, setStyle, reducedMotion, setReducedMotion }}>{children}</AppearanceContext.Provider>
 }
 
 export function useAppearance() {

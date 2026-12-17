@@ -1,130 +1,259 @@
-import { useState, type ReactNode } from 'react'
-import { DndContext, DragOverlay, closestCenter, pointerWithin, useDraggable, useDroppable, type CollisionDetection, type DragEndEvent } from '@dnd-kit/core'
-import { arrayMove, SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
-import { GripVertical, Plus, Search } from 'lucide-react'
-import DashboardWidgetFrame from '../dashboard/DashboardWidgetFrame'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  Check, ChevronDown, Ellipsis, Grid2X2, GripVertical, Layers, ListChecks, Maximize2, Minimize2, Minus,
+  MousePointer2, NotebookPen, PencilRuler, Plus, Redo2, Ruler, ShoppingCart, Undo2, X,
+} from 'lucide-react'
 import { Button, Input } from '../ui'
-import { TOOL_CATALOG, moveTool, type ToolType, type ProjectTool } from '../../domain/projectTools/model'
+import { TOOL_CATALOG, createTool, type ToolType, type ToolBoard } from '../../domain/projectTools/model'
+import { adjust, arrange, bringForward, panelsFor, PAD, type Frame } from '../../domain/projectTools/canvas'
 import ProjectToolContent from './ProjectToolContent'
-import { useProjectToolBoard } from './useProjectToolBoard'
+import type { useProjectToolBoard } from './useProjectToolBoard'
+import { useCanvasDrag } from './useCanvasDrag'
 import './ProjectToolsBoard.css'
+import './ProjectSandbox.css'
 
-const toolCollision: CollisionDetection = args => {
-  if (!args.pointerCoordinates) return closestCenter(args)
-  const hits = pointerWithin(args)
-  const cards = hits.filter(hit => hit.id !== 'project-tool-drop')
-  return cards.length ? cards : hits
+type Props = {
+  padKey: string
+  boardState: ReturnType<typeof useProjectToolBoard>
+  canEdit: boolean
+  objectives: {id:string; title:string}[]
+  renderTasks: (objectiveId:string | null) => ReactNode
 }
+const icons = { tasks: ListChecks, measurements: Ruler, shopping: ShoppingCart, note: NotebookPen, sketch: PencilRuler }
 
-function BankTool({ type, title, add, disabled }: {type:ToolType;title:string;add:()=>void;disabled:boolean}) {
-  const {attributes,listeners,setNodeRef,isDragging} = useDraggable({id:`bank:${type}`,disabled})
-  return <div ref={setNodeRef} className="pt-bank-tool" style={{opacity:isDragging?.5:1}}>
-    <button type="button" {...attributes} {...listeners} disabled={disabled} className="pt-grip focus-ring" aria-label={`Drag ${title} into workspace`}><GripVertical size={18}/></button>
-    <span>{title}</span><Button size="sm" variant="secondary" disabled={disabled} aria-label={`Add ${title}`} onClick={add}><Plus size={14}/>Add</Button>
-  </div>
-}
-function ToolCard({tool,index,count,disabled,move,change,remove,children}: {tool:ProjectTool;index:number;count:number;disabled:boolean;move:(to:number)=>void;change:(tool:ProjectTool)=>void;remove:()=>void;children:ReactNode}) {
-  const {attributes,listeners,setNodeRef,transform,transition,isDragging} = useSortable({id:tool.id,disabled})
-  const [settings,setSettings] = useState(false)
-  return <article ref={setNodeRef} data-tool-id={tool.id} className={`pt-tool ${tool.wide?'pt-wide':''} ${tool.type==='tasks'?'pt-notepad':''}`} style={{transform:CSS.Transform.toString(transform),transition,opacity:isDragging?.35:1}}>
-    <DashboardWidgetFrame title={tool.title} canMoveUp={!disabled&&index>0} canMoveDown={!disabled&&index<count-1} onMoveUp={()=>move(index-1)} onMoveDown={()=>move(index+1)}
-      dragHandleProps={disabled?undefined:{attributes,listeners:listeners as never,isDragging}}>
-      <fieldset disabled={disabled} className="pt-tool-body">
-        <div className="pt-tool-actions"><Button size="sm" variant="ghost" aria-expanded={settings} onClick={()=>setSettings(!settings)}>Tool options</Button></div>
-        {settings && <div className="pt-options"><Input label="Tool name" value={tool.title} maxLength={160} onChange={e=>change({...tool,title:e.target.value})}/><label className="pt-check"><input type="checkbox" checked={tool.wide} onChange={e=>change({...tool,wide:e.target.checked})}/>Full width</label><Button size="sm" variant="danger" onClick={remove}>Remove tool</Button></div>}
-        {children}
-      </fieldset>
-    </DashboardWidgetFrame>
-  </article>
-}
-function BoardGrid({children}: {children:ReactNode}) {
-  const {setNodeRef,isOver}=useDroppable({id:'project-tool-drop'})
-  return <div ref={setNodeRef} className={`pt-grid ${isOver?'pt-drop-active':''}`}>{children}</div>
-}
-const PAD = 'visual:task-pad'
-const EMPTY = 'visual:empty-slot'
-function EmptySlot() {
-  const {setNodeRef,isOver} = useDroppable({id:EMPTY})
-  return <div ref={setNodeRef} aria-hidden="true" className="pt-empty-slot" data-over={isOver || undefined} />
-}
-function PadWidget({children, index, count, move, disabled}: {
-  children: ReactNode; index: number; count: number; move: (to:number)=>void; disabled:boolean
-}) {
-  const {attributes,listeners,setNodeRef,transform,transition,isDragging} = useSortable({id:PAD,disabled})
-  return <article ref={setNodeRef} className="pt-tool pt-notepad" style={{transform:CSS.Transform.toString(transform),transition,opacity:isDragging?.35:1}}>
-    <DashboardWidgetFrame title="Tasks" canMoveUp={!disabled && index>0} canMoveDown={!disabled && index<count-1}
-      onMoveUp={()=>move(index-1)} onMoveDown={()=>move(index+1)}
-      dragHandleProps={disabled?undefined:{attributes,listeners:listeners as never,isDragging}}>
-      {children}
-    </DashboardWidgetFrame>
-  </article>
+export default function ProjectToolsBoard(props: Props) {
+  const {query, board} = props.boardState
+  if (query.isPending) return <section aria-busy="true">Loading project tools…</section>
+  if (!board) return <section role="alert">{query.error?.message ?? 'Could not load project tools.'}
+    <Button variant="secondary" onClick={() => void query.refetch()}>Retry</Button></section>
+  return <Sandbox {...props} board={board} />
 }
 
-export default function ProjectToolsBoard({boardState,canEdit,objectives,renderTasks,padKey}: {
-  padKey:string
-  boardState:ReturnType<typeof useProjectToolBoard>;canEdit:boolean;objectives:{id:string;title:string}[];renderTasks:(objectiveId:string|null)=>ReactNode
-}) {
-  const { query, board, dirty, saving, saved, error, change, changeTool, add, drop, save, reload, downloadDraft, bank, setBank, search, setSearch, sensors, disabled, stale } = boardState
-  const [dragTitle,setDragTitle]=useState<string|null>(null)
-  const [position,setPosition] = useState(() => {
-    try { return Math.max(0,parseInt(localStorage.getItem(padKey) ?? '',10) || 0) }
+function Sandbox({ board, boardState, canEdit, objectives, renderTasks, padKey }: Props & { board: ToolBoard }) {
+  const { query, dirty, saving, saved, error, change, changeTool, save, reload, downloadDraft, bank, setBank, disabled, stale } = boardState
+  const view = useRef<HTMLDivElement>(null)
+  const plane = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(960)
+  const [manualZoom, setScale] = useState<number>()
+  // Keep the first visible card within reach on a phone without rewriting the shared layout.
+  const firstWidth = board.canvas?.reduce<Frame | undefined>((first, box) =>
+    !first || box.y < first.y || (box.y === first.y && box.x < first.x) ? box : first, undefined)?.w
+  const scale = manualZoom ?? (firstWidth && width < 560 ? Math.max(.6, Math.min(1, width / firstWidth)) : 1)
+  const [expanded, setExpanded] = useState(false)
+  const [snap, setSnap] = useState(false)
+  const [front, setFront] = useState<string>()
+  const [options, setOptions] = useState<string>()
+  const [past, setPast] = useState<Frame[][]>([])
+  const [future, setFuture] = useState<Frame[][]>([])
+  const [padIndex] = useState(() => {
+    try { return Math.max(0, parseInt(localStorage.getItem(padKey) ?? '', 10) || 0) }
     catch { return 0 }
   })
-  if(query.isPending)return <section className="widget-card p-5" aria-busy="true">Loading project tools…</section>
-  if(!board)return <section className="widget-card p-5"><h2 className="text-subtitle">Workspace · Beta</h2><p role="alert">{query.error?.message??'Could not load project tools.'}</p><Button variant="secondary" onClick={()=>void query.refetch()}>Retry</Button></section>
-  // An existing all-tasks widget already has a saved position on the shared board.
-  // Otherwise keep the default pad personal, outside the shared tool count.
-  const ids = board.tools.map(t => t.id)
-  if (!ids.length && canEdit) ids.push(EMPTY)
-  if (!board.tools.some(t => t.type === 'tasks' && !t.objectiveId)) ids.splice(position,0,PAD)
-  function move(from:number,to:number) {
-    if (!board || disabled || from === to || from < 0 || to < 0 || to >= ids.length) return
-    const ordered = arrayMove(ids,from,to)
-    const padIndex = ordered.indexOf(PAD)
-    if (padIndex !== ids.indexOf(PAD)) {
-      setPosition(padIndex)
-      try { localStorage.setItem(padKey,String(padIndex)) } catch { /* session only */ }
-    }
-    const id = ids[from]!
-    const target = ordered.filter(entry => entry !== PAD).indexOf(id)
-    if (id !== PAD && board.tools[target]?.id !== id) change(moveTool(board,id,target))
+  useLayoutEffect(() => {
+    const el = view.current!
+    const measure = () => setWidth(Math.max(264, el.clientWidth - 32))
+    const observer = new ResizeObserver(measure)
+    measure()
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  const panels = panelsFor(board.tools, padIndex)
+  const boxes = arrange(panels, board.canvas, width)
+  // The old two-column board stored a lone pad's right-hand position as index 1.
+  if (!board.canvas && padIndex > 0 && !board.tools.length && boxes[0] && width >= 624) {
+    boxes[0].x = width - boxes[0].w
   }
-  function handleDrop(event: DragEndEvent) {
-    setDragTitle(null)
-    if (!event.over) return
-    const id = String(event.active.id)
-    const target = String(event.over.id)
-    if (id.startsWith('bank:')) {
-      if (target === PAD) add(id.slice(5) as ToolType, ids[ids.indexOf(PAD)+1])
-      else drop(event)
-      return
-    }
-    if (target === 'project-tool-drop' && ids.includes(EMPTY)) return
-    move(ids.indexOf(id),target === 'project-tool-drop' ? ids.length-1 : ids.indexOf(target))
+  const right = Math.max(...boxes.map(b => b.x + b.w))
+  const bottom = Math.max(...boxes.map(b => b.y + b.h))
+  const scrollToBox = (box: Frame, zoom = scale) => {
+    const el = view.current!
+    const targetX = box.x * zoom, targetY = box.y * zoom
+    el.scrollTo({
+      left: targetX < el.scrollLeft || targetX + box.w * zoom > el.scrollLeft + el.clientWidth - 32 ? targetX : el.scrollLeft,
+      top: targetY < el.scrollTop || targetY + box.h * zoom > el.scrollTop + el.clientHeight - 32 ? targetY : el.scrollTop,
+    })
   }
-  const filtered=TOOL_CATALOG.filter(t=>`${t.title} ${t.keywords}`.toLowerCase().includes(search.toLowerCase()))
-  return <section className="project-tools" aria-label="Project workspace beta">
-    <header className="pt-toolbar"><div className="pt-inline"><h2 className="text-subtitle">Workspace</h2><span className="pt-beta">Beta</span></div><div className="pt-inline"><span role="status">{saving?'Saving…':dirty?'Unsaved changes':saved?'Saved':''}</span>{canEdit&&<><Button disabled={!dirty||saving} loading={saving} onClick={()=>void save()}>Save workspace</Button>{dirty&&<Button variant="ghost" disabled={saving} onClick={()=>void reload()}>Discard changes</Button>}</>}</div></header>
-    {!canEdit&&<p className="text-caption text-text-muted">Project members can edit this workspace.</p>}
-    {(error||query.error)&&<div className="pt-error" role="alert"><p>{error||query.error?.message}</p><div className="pt-inline">{dirty&&<Button variant="secondary" onClick={()=>void save()} disabled={saving}>Retry save</Button>}{dirty&&<Button variant="secondary" onClick={downloadDraft}>Download draft</Button>}<Button variant="secondary" onClick={()=>void reload()} disabled={saving}>Load latest</Button></div></div>}
-    {stale&&<p role="status" className="pt-error">A newer version is available. Your draft is kept here; saving will check for a conflict.</p>}
-    <DndContext sensors={sensors} collisionDetection={toolCollision} onDragStart={e=>setDragTitle(e.active.id===PAD?'Tasks':String(e.active.id).startsWith('bank:')?TOOL_CATALOG.find(t=>`bank:${t.type}`===e.active.id)?.title??'Tool':board.tools.find(t=>t.id===e.active.id)?.title??'Tool')} onDragCancel={()=>setDragTitle(null)} onDragEnd={handleDrop}>
-      {bank&&<aside className="pt-bank widget-card" aria-label="Tool bank"><div className="pt-inline"><Search size={16}/><h3 className="text-section">Tool bank</h3><Button size="sm" variant="ghost" onClick={()=>setBank(false)}>Close</Button></div><Input label="Find a tool" placeholder="Search tools…" value={search} onChange={e=>setSearch(e.target.value)}/><div className="pt-bank-list">{filtered.map(t=><BankTool key={t.type} {...t} add={()=>add(t.type)} disabled={disabled||board.tools.length>=40}/>)}</div>{!filtered.length&&<p>No matching tools.</p>}{board.tools.length>=40&&<p>This project has reached its 40-tool limit.</p>}</aside>}
-      <SortableContext items={ids} strategy={rectSortingStrategy}><BoardGrid>
-        {ids.map((id,index) => {
-          const movement = { index, count:ids.length, disabled, move:(to:number)=>move(index,to) }
-          if (id === EMPTY) return <EmptySlot key={id} />
-          if (id === PAD) return <PadWidget key={id} {...movement}>{renderTasks(null)}</PadWidget>
-          const tool = board.tools.find(t => t.id === id)!
-          return <ToolCard key={id} tool={tool} {...movement} change={changeTool} remove={()=>{
-            if(window.confirm(`Remove “${tool.title}” and its content? Existing project tasks will stay.`)) boardState.remove(id)
-          }}>
-            <ProjectToolContent tool={tool} tools={board.tools} change={changeTool} disabled={disabled} objectives={objectives} renderTasks={renderTasks}/>
-          </ToolCard>
-        })}
-      </BoardGrid></SortableContext>
-      <DragOverlay>{dragTitle&&<div className="pt-drag-preview widget-card"><GripVertical size={18}/>{dragTitle}</div>}</DragOverlay>
-    </DndContext>
+  function reveal(id: string) {
+    setFront(id)
+    const box = boxes.find(b => b.id === id)
+    if (box) {
+      const zoom = Math.min(1, Math.max(.25, width / box.w))
+      setScale(zoom)
+      requestAnimationFrame(() => scrollToBox(box, zoom))
+    }
+  }
+  function layout(next: Frame[]) {
+    if (disabled) return
+    setScale(scale)
+    setPast([...past.slice(-29), boxes])
+    setFuture([])
+    change({ ...board, canvas: next })
+  }
+  function history(undo: boolean) {
+    const stack = undo ? past : future
+    if (!stack.length || disabled) return
+    const next = arrange(panels, stack[stack.length - 1], width)
+    if (undo) { setPast(past.slice(0,-1)); setFuture([...future, boxes]) }
+    else { setFuture(future.slice(0,-1)); setPast([...past, boxes]) }
+    const changed = next.find(b => !boxes.some(old => old.id === b.id && old.x === b.x && old.y === b.y && old.w === b.w && old.h === b.h))
+    setFront(undefined)
+    change({ ...board, canvas: next })
+    if (changed) requestAnimationFrame(() => scrollToBox(changed))
+  }
+  function zoom(value: number, home = false) {
+    const el = view.current!
+    const next = Math.min(1.5, Math.max(home ? .001 : .25, value))
+    const ratio = next / scale
+    const left = home ? 0 : (el.scrollLeft + el.clientWidth / 2) * ratio - el.clientWidth / 2
+    const top = home ? 0 : (el.scrollTop + el.clientHeight / 2) * ratio - el.clientHeight / 2
+    setScale(next)
+    requestAnimationFrame(() => el.scrollTo(left, top))
+  }
+  function add(type: ToolType, at?: Frame) {
+    if (disabled || board.tools.length >= 40) return
+    const tool = createTool(type)
+    const tools = [...board.tools, tool]
+    const next = arrange(panelsFor(tools, padIndex), boxes, width)
+    const placement = at ? { ...at, id: tool.id } : next.find(b => b.id === tool.id)!
+    setScale(scale)
+    change({ ...board, tools, canvas: bringForward(next, placement) })
+    if (!at) setBank(false)
+    setOptions(undefined)
+    setFuture([])
+    setFront(tool.id)
+    if (!at) requestAnimationFrame(() => scrollToBox(placement))
+  }
+  const drag = useCanvasDrag(view, plane, scale, snap, (box, added) => {
+    if (added) { add(box.id as ToolType, box); return }
+    if (boxes.some(b => b.id === box.id)) layout(bringForward(boxes, box))
+  })
+  function arrows(e: KeyboardEvent, box: Frame, mode: 'move' | 'resize') {
+    const step = e.shiftKey ? 48 : snap ? 16 : 8
+    const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0
+    const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0
+    if (!dx && !dy) return
+    e.preventDefault()
+    const next = adjust(box, mode, dx, dy, snap)
+    layout(bringForward(boxes, next))
+    requestAnimationFrame(() => scrollToBox(next))
+  }
+  function reset() {
+    layout(arrange(panels, undefined, width))
+    zoom(1, true)
+    setFront(undefined)
+  }
+  return <section className="project-tools sandbox" data-expanded={expanded || undefined} aria-label="Visual workspace" onKeyDown={e => {
+    if (e.key !== 'Escape' || drag.active) return
+    if (options) setOptions(undefined)
+    else if (bank) setBank(false)
+    else setExpanded(false)
+  }}>
+    <div className="sandbox-bar">
+      <div className="sandbox-group">
+        {expanded && canEdit && <button aria-expanded={bank} onClick={() => setBank(!bank)}><Plus size={15}/> Add a tool</button>}
+        <label className="sandbox-layers" title="Find a tool and bring it to the front">
+          <Layers size={15}/> Tools ({panels.length}) <ChevronDown size={14}/>
+          <select aria-label="Find a tool on the canvas" value="" onChange={e => reveal(e.target.value)}>
+            <option value="" disabled>Bring to front</option>
+            {panels.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+          </select>
+        </label>
+        {canEdit && <>
+          <button aria-label="Undo layout change" title="Undo layout change" disabled={!past.length} onClick={() => history(true)}><Undo2 size={16}/></button>
+          <button aria-label="Redo layout change" title="Redo layout change" disabled={!future.length} onClick={() => history(false)}><Redo2 size={16}/></button>
+          <button title="Arrange tools without overlaps" onClick={reset}><Grid2X2 size={15}/> Tidy up</button>
+          <button aria-pressed={snap} onClick={() => setSnap(!snap)} title="Snap to grid. Hold Alt to move freely."><span className="sandbox-switch"/> Snap</button>
+        </>}
+      </div>
+      <div className="sandbox-group">
+        <span role="status">
+          {saving ? 'Saving…' : dirty ? <button onClick={() => void save()}>Save now</button> : saved ? <><Check size={14}/> Saved</> : null}
+        </span>
+        <button aria-label="Zoom out" disabled={scale <= .25} onClick={() => zoom(scale - .1)}><Minus size={15}/></button>
+        <button title="Reset zoom" onClick={() => zoom(1, true)}>{Math.max(1, Math.round(scale * 100))}%</button>
+        <button aria-label="Zoom in" disabled={scale >= 1.5} onClick={() => zoom(Math.max(.25, scale + .1))}><Plus size={15}/></button>
+        <button title="Fit all tools in view" onClick={() => zoom(Math.min(1, width / right, (view.current!.clientHeight - 32) / bottom), true)}>Fit</button>
+        <button aria-label={expanded ? 'Restore project view' : 'Expand canvas'} title={expanded ? 'Restore project view' : 'Expand canvas'} onClick={() => setExpanded(!expanded)}>
+          {expanded ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}
+        </button>
+      </div>
+    </div>
+    {(error || query.error || stale) && <div role="alert" className="pt-error">
+      <p>{error || query.error?.message || 'A newer version is available. Your draft is still here.'}</p>
+      {dirty && <><Button variant="secondary" onClick={() => void save()} disabled={saving}>Retry save</Button>
+        <Button variant="secondary" onClick={downloadDraft}>Download draft</Button></>}
+      <Button variant="secondary" onClick={() => void reload()} disabled={saving}>Load latest</Button>
+    </div>}
+    {bank && canEdit && <aside className="sandbox-bank" aria-label="Tool bank">
+      {TOOL_CATALOG.map(({type,title}) => {
+        const Icon = icons[type]
+        return <div key={type}>
+          <button className="sandbox-grip" disabled={board.tools.length >= 40} aria-label={'Drag ' + title + ' onto canvas'}
+            title="Drag onto canvas" onPointerDown={e => drag.start(e, 'add', arrange([{type, title, wide: type === 'sketch', id: type}], [], width)[0])}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') add(type) }}><GripVertical size={15}/></button>
+          <button disabled={board.tools.length >= 40} onClick={() => add(type)} aria-label={'Add ' + title}><Icon size={16}/>{title}<Plus size={14}/></button>
+        </div>
+      })}
+      {board.tools.length >= 40 && <span>40-tool limit reached</span>}
+      <button aria-label="Close tool bank" onClick={() => setBank(false)}><X size={17}/></button>
+    </aside>}
+    <div ref={view} className="sandbox-view" style={{backgroundSize: 16 * scale + 'px ' + 16 * scale + 'px', backgroundPosition: (16 - 8 * scale) + 'px ' + (16 - 8 * scale) + 'px'}} data-drag={drag.active} data-snap={snap || undefined}
+      onPointerDown={e => {
+        if ((e.target as Element).closest('.sandbox-card')) return
+        setOptions(undefined)
+        setFront(undefined)
+        if (e.pointerType !== 'touch') drag.start(e, 'pan')
+      }}>
+      <div className="sandbox-extent" style={{width: (right + 240) * scale + 32, height: (bottom + 240) * scale + 32}}>
+        <div className="sandbox-plane" ref={plane} style={{ transform: 'scale(' + scale + ')' }}>
+          {panels.map(panel => {
+            const { id, type, title } = panel
+            const tool = board.tools.find(t => t.id === id)
+            const index = boxes.findIndex(b => b.id === id)
+            const box = boxes[index]!
+            const Icon = icons[type]
+            return <article key={id} data-tool-id={id} data-kind={type} data-front={front === id || undefined}
+              className={'sandbox-card' + (type === 'tasks' ? ' pt-notepad' : '')}
+              aria-label={title} onPointerDownCapture={() => setFront(id)} onFocusCapture={() => setFront(id)}
+              style={{transform: 'translate3d(' + box.x + 'px,' + box.y + 'px,0)', width: box.w, height: box.h, zIndex: front === id ? boxes.length + 1 : index + 1}}>
+              <header>
+                <button type="button" className="sandbox-move" disabled={disabled} aria-label={'Move ' + title}
+                  title={disabled ? title : 'Drag to move or use the arrow keys'}
+                  onPointerDown={e => drag.start(e, 'move', box)} onKeyDown={e => arrows(e, box, 'move')}>
+                  {!disabled && <GripVertical size={16}/>}<Icon size={17}/><span>{title}</span>
+                </button>
+                {tool && canEdit && <button type="button" className="sandbox-options" aria-expanded={options === id} aria-label={'Options for ' + title}
+                  onClick={e => {
+                    e.currentTarget.closest('article')?.querySelector('.sandbox-body')?.scrollTo(0,0)
+                    setOptions(options === id ? undefined : id)
+                  }}>{options === id ? <X size={17}/> : <Ellipsis size={19}/>}</button>}
+              </header>
+              <div className="sandbox-body">
+                {tool && options === id && canEdit && <div className="pt-options">
+                  <Input label="Tool name" value={tool.title} maxLength={160} onChange={e => changeTool({...tool, title:e.target.value})}/>
+                  <Button size="sm" variant="danger" onClick={() => {
+                    if (window.confirm('Remove “' + title + '” and its content? Existing project tasks will stay.')) {
+                      boardState.remove(id)
+                      setOptions(undefined)
+                    }
+                  }}>Remove tool</Button>
+                </div>}
+                {id === PAD ? renderTasks(null) : tool && <fieldset disabled={disabled} className="pt-tool-body">
+                  <ProjectToolContent tool={tool} tools={board.tools} change={changeTool} disabled={disabled} objectives={objectives} renderTasks={renderTasks}/>
+                </fieldset>}
+              </div>
+              {canEdit && <button className="sandbox-resize" type="button" aria-label={'Resize ' + title}
+                title="Drag to resize or use the arrow keys" onPointerDown={e => drag.start(e, 'resize', box)} onKeyDown={e => arrows(e, box, 'resize')}>
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M9 13 13 9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
+              </button>}
+            </article>
+          })}
+          <div hidden className="sandbox-ghost"/>
+        </div>
+      </div>
+    </div>
+    <footer><span>{canEdit ? <><MousePointer2 size={13}/> Drag titles to move · Pull the bottom right corner to resize · Drag empty space to pan</> : 'View only · Drag empty space to pan'}</span>
+      {dirty && <button disabled={saving} onClick={() => void reload()}>Discard changes</button>}
+    </footer>
   </section>
 }

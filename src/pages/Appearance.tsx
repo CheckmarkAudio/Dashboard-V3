@@ -1,3 +1,4 @@
+import PalettePicker from '../components/PalettePicker'
 import UpdateCheck from '../components/app/UpdateCheck'
 import TroubleshootingButton from '../components/TroubleshootingButton'
 import { isSampleMode } from '../preview/sampleMode'
@@ -25,6 +26,12 @@ export default function Appearance() {
   const [selected, setSelected] = useState(style)
   return <div className="appearance-page space-y-7">
     <PageHeader title="Appearance" icon={Palette} />
+    <PalettePicker />
+    <section className="appearance-preferences" aria-label="Display preferences">
+      <fieldset><legend>Light & dark</legend><div className="flex flex-wrap gap-2 mt-3">{(['light', 'dark', 'system'] as const).map(value => <button key={value} type="button" aria-pressed={preference === value} onClick={() => setPreference(value)} className="appearance-mode focus-ring capitalize">{value}</button>)}</div></fieldset>
+      <label className="flex items-center gap-3"><input type="checkbox" checked={reducedMotion} onChange={event => setReducedMotion(event.target.checked)} />Reduce motion</label>
+    </section>
+    <details className="appearance-layout"><summary>Portal layout</summary>
     <section aria-label="Portal style">
       <div className="appearance-styles">
         {styles.map(option => <button key={option.id} type="button" aria-pressed={selected === option.id} onClick={() => setSelected(option.id)} className="appearance-choice focus-ring">
@@ -34,10 +41,7 @@ export default function Appearance() {
       </div>
       <div className="flex items-center gap-4 mt-4"><Button disabled={selected === style} onClick={() => setStyle(selected)}>Apply style</Button><span className="text-xs text-text-muted">Saved on this browser</span></div>
     </section>
-    <section className="appearance-preferences" aria-label="Display preferences">
-      <fieldset><legend>Light & dark</legend><div className="flex flex-wrap gap-2 mt-3">{(['light', 'dark', 'system'] as const).map(value => <button key={value} type="button" aria-pressed={preference === value} onClick={() => setPreference(value)} className="appearance-mode focus-ring capitalize">{value}</button>)}</div></fieldset>
-      <label className="flex items-center gap-3"><input type="checkbox" checked={reducedMotion} onChange={event => setReducedMotion(event.target.checked)} />Reduce motion</label>
-    </section>
+    </details>
     {import.meta.env.DEV && <div className="flex flex-wrap items-center gap-3"><a className="appearance-mode focus-ring" href={isSampleMode() ? "/appearance?sample=0" : "/appearance?sample=1"}>{isSampleMode() ? "Exit sample preview" : "Open sample preview"}</a><span className="text-xs text-text-muted">Local sample data · read-only</span></div>}
     <section aria-labelledby="preview-pages"><h2 id="preview-pages" className="text-xl mb-4">Pages</h2><div className="appearance-pages">{[...memberPages, ...(profile ? [['My profile', `/profile/${profile.id}`] as [string, string]] : []), ...(canAccessAdmin ? adminPages : [])].map(([label, path]) => <Link key={path} to={path} className="appearance-page-link focus-ring">{label}<ArrowUpRight size={16} aria-hidden="true" /></Link>)}</div></section>
     <UpdateCheck />

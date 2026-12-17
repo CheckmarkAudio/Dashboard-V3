@@ -5,7 +5,7 @@
 @media(prefers-reduced-motion:no-preference) {
  .studio-buddy-trigger:is(:hover,[aria-expanded=true]) img {transform:rotate(-9deg) scale(1.08)}
 }
-.studio-buddy-panel {position:absolute;top:calc(100% + 7px);right:-36px;width:min(312px,calc(100vw - 80px));background:#1a191b;color:#fff8e8;border:1px solid #ffdf8d50;border-radius:16px;padding:12px 14px 14px;box-shadow:0 18px 46px #0006,0 3px 8px #0003;z-index:5}
+.studio-buddy-panel {position:absolute;max-height:calc(100dvh - 62px);overflow-y:auto;overscroll-behavior:contain;top:calc(100% + 7px);right:-36px;width:min(312px,calc(100vw - 80px));background:#1a191b;color:#fff8e8;border:1px solid #ffdf8d50;border-radius:16px;padding:12px 14px 14px;box-shadow:0 18px 46px #0006,0 3px 8px #0003;z-index:5}
 .studio-buddy-panel header,.studio-buddy-panel footer,.studio-linked {display:flex;align-items:center;gap:8px}
 .studio-buddy-panel header {justify-content:space-between;margin-bottom:10px;font-size:14px;font-weight:650}
 .studio-buddy-panel header button {display:grid;place-items:center;border-radius:50%;width:26px;height:26px;color:#ddd8cf}
