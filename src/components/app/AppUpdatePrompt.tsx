@@ -4,6 +4,31 @@ import { RefreshCw } from 'lucide-react'
 import { APP_RELEASE } from '../../app/release'
 import { availableUpdate, canAutoUpdate, type AvailableRelease } from './appUpdate'
 import './AppUpdatePrompt.css'
+import { desktopRelease } from './desktopRelease'
+
+function DesktopUpdateNotice() {
+ const release = desktopRelease(navigator.userAgent, APP_RELEASE.desktopVersion)
+ const key = 'desktop-later-' + APP_RELEASE.desktopVersion
+ const [later, setLater] = useState(() => {
+   try { return Number(localStorage.getItem(key)) > Date.now() } catch { return false }
+ })
+ if (!release?.download || later) return null
+ function dismiss() {
+   setLater(true)
+   try { localStorage.setItem(key, String(Date.now() + 86400000)) } catch { /* session only */ }
+ }
+ return <aside className="app-update-prompt" aria-label="Desktop update">
+   <div role="status"><RefreshCw size={20}/><div>
+     <strong>Workspace {release.latest} is ready</strong>
+     <p>{APP_RELEASE.message}</p>
+     <small>Save your work and quit Workspace before installing.</small>
+   </div></div>
+   <div className="app-update-actions">
+     <button type="button" onClick={dismiss}>Later</button>
+     <a href={release.download} target="_blank" rel="noreferrer">Download update</a>
+   </div>
+ </aside>
+}
 import { appUpdateBlockers } from './autoUpdateBlockers'
 
 type EditField=HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement|HTMLElement
@@ -56,6 +81,7 @@ export default function AppUpdatePrompt() {
   window.addEventListener('focus',wake);window.addEventListener('online',wake);document.addEventListener('visibilitychange',wake)
   return()=>{stopped=true;abort.abort();clearInterval(poll);clearInterval(applyTimer);window.removeEventListener('focus',wake);window.removeEventListener('online',wake);document.removeEventListener('visibilitychange',wake)}
  },[client])
- if(!next||deferred||(!next.announce&&!paused))return null
+ if(!next)return <DesktopUpdateNotice />
+ if(deferred||(!next.announce&&!paused))return null
  return <aside className="app-update-prompt" aria-label="Workspace update"><div role="status"><RefreshCw size={20}/><div><strong>{next.announce?next.title:'An app update is ready'}</strong>{next.announce&&<p>{next.message}</p>}<small>{paused?'Finish saving your edits. The update will wait.':'Updates automatically when you’re idle. No reinstall needed.'}</small></div></div><div className="app-update-actions"><button type="button" onClick={()=>{deferUntil.current=Date.now()+30*60*1000;setDeferred(true)}}>Later</button><button type="button" onClick={()=>window.location.reload()}>Update now</button></div></aside>
 }

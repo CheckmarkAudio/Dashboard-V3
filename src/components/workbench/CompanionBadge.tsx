@@ -5,6 +5,7 @@ import comet from '../../../desktop/companions/Comet.svg'
 import nova from '../../../desktop/companions/Nova.svg'
 import fuzz from '../../../desktop/companions/Fuzz.svg'
 import './CompanionBadge.css'
+import UpdateCheck from '../app/UpdateCheck'
 
 const faces = { Comet: comet, Nova: nova, Fuzz: fuzz }
 type Face = keyof typeof faces
@@ -76,6 +77,7 @@ export default function CompanionBadge() {
         </div>
         <p>{desktop ? 'This changes the header icon. For the floating pet, use View → Choose companion.' : 'Choose a face for this browser. Floating pets live in the desktop app.'}</p>
       </>}
+      <UpdateCheck />
       <footer>
         <Link to="/daily" onClick={() => setOpen(false)}><ListChecks size={16}/>My tasks</Link>
         <Link to="/messages" onClick={() => setOpen(false)}><MessagesSquare size={16}/>Messages</Link>
