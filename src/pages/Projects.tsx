@@ -1025,7 +1025,7 @@ export function ProjectTasksPane() {
   const { user } = useAuth()
   const [selected, select] = useState('')
   const projects = useQuery({ queryKey: projectKeys.list(), queryFn: fetchProjects })
-  const list = projects.data ?? []
+  const list = (projects.data ?? []).filter(p => p.status !== 'paused')
   const id = list.find(p => p.id === selected)?.id ?? list.find(p => p.status === 'active')?.id ?? list[0]?.id
   const detail = useQuery({
     queryKey: projectKeys.detail(id ?? ''),
@@ -1129,6 +1129,17 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
       void queryClient.invalidateQueries({ queryKey: projectKeys.detail(projectId) })
       refreshTaskSurfaces(queryClient)
     },
+  })
+  const closeProject = useMutation({
+    mutationFn: async (closed: boolean) => {
+      const { error } = await supabase.rpc('set_project_closed', { p_project: projectId, p_closed: closed })
+      if (error) throw error
+    },
+    onSuccess: async (_, closed) => {
+      await queryClient.invalidateQueries({ queryKey: projectKeys.all })
+      toast(closed ? 'Project closed. Find it under Closed.' : 'Project reopened', 'success')
+    },
+    onError: error => toast(error.message, 'error'),
   })
   const projectCompletionMutation = useMutation({
     mutationFn: (next: boolean) => completeProject(projectId, next),
@@ -1344,6 +1355,13 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
         ))}
       </div>
 
+      {canManageMembers && (project.status === 'active' || project.status === 'paused') && (
+        <Button size="sm" variant="secondary" loading={closeProject.isPending}
+          title="Closing defers the project without completing its tasks"
+          onClick={() => closeProject.mutate(project.status === 'active')}>
+          {project.status === 'paused' ? 'Reopen project' : 'Close project'}
+        </Button>
+      )}
       {editable && <Button size="sm" iconLeft={<Plus size={16} />} data-context-add="Add a tool" aria-expanded={deckTab === 'visual' && boardState.bank}
         onClick={() => { boardState.setBank(deckTab !== 'visual' || !boardState.bank); setDeckTab('visual') }}>Add a tool</Button>}
       </div>
@@ -1467,7 +1485,7 @@ function ProjectCounts({ projects, onChoose }: { projects: Project[]; onChoose?:
         const next = new URLSearchParams(params)
         next.set('filter', id)
         return <Link key={id} className="project-stat-chip focus-ring" onClick={event => { if (!event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey) (onChoose ?? choose)(id) }} aria-current={(params.get('filter') === 'new' ? 'progress' : params.get('filter') ?? lastFilter) === id ? 'true' : undefined} to={projectsListPath(next)}>
-          <strong>{!meta.data && id !== 'all' && id !== 'completed' ? '—' : projects.filter(p => matchesProjectFilter(p.status, id, meta.data?.[p.id])).length}</strong>{label}
+          <strong>{!meta.data && id !== 'all' && id !== 'completed' && id !== 'closed' ? '—' : projects.filter(p => matchesProjectFilter(p.status, id, meta.data?.[p.id])).length}</strong>{label}
         </Link>
       })}
       <button type="button" className="project-stat-chip focus-ring" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
@@ -1526,7 +1544,7 @@ function ProjectWorkspace({ projectId }: { projectId: string }) {
     </ProjectGalleryTools>
     <div className="workbench-detail-canvas">
       <article className="workbench-expanded-project" aria-label={title ?? 'Project'} style={{ viewTransitionName: projectSurfaceName(projectId) }} data-workbench-tone={projectTone(projectId)}>
-        <div className="workbench-expanded-toolbar"><span>Projects / {title ?? 'Project'}</span><button type="button" className="focus-ring" onClick={goBack} aria-label="Close project and return to all projects"><X size={18}/> Close project</button></div>
+        <div className="workbench-expanded-toolbar"><span>Projects / {title ?? 'Project'}</span><button type="button" className="focus-ring" onClick={goBack} aria-label="Return to all projects"><X size={18}/> Back to projects</button></div>
         <ProjectDetail key={projectId} projectId={projectId} onBack={goBack} />
       </article>
     </div>
@@ -1643,7 +1661,7 @@ function ProjectsGallery() {
       ) : (
         <div className="space-y-4">
           {!desktop && controls}
-          {!metaQuery.data && !['all','completed','active'].includes(filter) ? (
+          {!metaQuery.data && !['all','completed','active','closed'].includes(filter) ? (
             metaQuery.isError ? <button onClick={() => void metaQuery.refetch()}>Retry loading progress</button> : <p role="status">Loading progress…</p>
           ) : visible.length === 0 ? (
             <EmptyState

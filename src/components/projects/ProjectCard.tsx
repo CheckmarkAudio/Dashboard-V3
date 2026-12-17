@@ -111,7 +111,7 @@ export function ProjectCard({ project, href, previewHover = false, layout = 'til
         <ProjectCover project={project} />
       </span>
       <span className="project-card-corners" aria-hidden="true" />
-      <span className="project-card-gem" data-status={project.status}>{project.status}</span>
+      <span className="project-card-gem" data-status={project.status}>{project.status === 'paused' ? 'Closed' : project.status}</span>
       <span className="project-card-plate">
         <h2 className="project-card-title">{project.title}</h2>
         {description && <p className="project-card-copy">{description}</p>}
@@ -192,7 +192,7 @@ export function ProjectHero({
       <div className="project-hero-main">
         <div className="project-hero-titlerow">
           <h1 className="project-hero-title">{project.title}</h1>
-          <span className="project-card-gem" data-status={project.status}>{project.status}</span>
+          <span className="project-card-gem" data-status={project.status}>{project.status === 'paused' ? 'Closed' : project.status}</span>
         </div>
         {project.target_date && (
           <p className="project-hero-meta">
