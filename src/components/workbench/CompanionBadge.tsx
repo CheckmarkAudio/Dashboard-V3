@@ -5,6 +5,30 @@ import comet from '../../../desktop/companions/Comet.svg'
 import nova from '../../../desktop/companions/Nova.svg'
 import fuzz from '../../../desktop/companions/Fuzz.svg'
 import './CompanionBadge.css'
+import { desktopRelease } from '../app/desktopRelease'
+
+function DesktopUpdateCheck() {
+  const [status, setStatus] = useState('')
+  const [download, setDownload] = useState<string | null>(null)
+  async function check() {
+    setStatus('Checking…')
+    setDownload(null)
+    try {
+      const response = await fetch(import.meta.env.BASE_URL + 'app-release.json', {
+        cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(12000),
+      })
+      const release = response.ok && desktopRelease(navigator.userAgent, (await response.json()).desktopVersion)
+      if (!release) throw new Error()
+      setDownload(release.download)
+      setStatus(release.download ? 'Version ' + release.latest + ' available' : 'Desktop is up to date · ' + release.installed)
+    } catch { setStatus('Could not check for updates. Try again.') }
+  }
+  return <div className="desktop-update-check">
+    <button type="button" disabled={status === 'Checking…'} onClick={check}>Check for updates</button>
+    <p role="status">{status}</p>
+    {download && <a href={download} target="_blank" rel="noreferrer">Download update</a>}
+  </div>
+}
 
 const faces = { Comet: comet, Nova: nova, Fuzz: fuzz }
 type Face = keyof typeof faces
@@ -76,6 +100,7 @@ export default function CompanionBadge() {
         </div>
         <p>{desktop ? 'This changes the header icon. For the floating pet, use View → Choose companion.' : 'Choose a face for this browser. Floating pets live in the desktop app.'}</p>
       </>}
+      {desktop && <DesktopUpdateCheck />}
       <footer>
         <Link to="/daily" onClick={() => setOpen(false)}><ListChecks size={16}/>My tasks</Link>
         <Link to="/messages" onClick={() => setOpen(false)}><MessagesSquare size={16}/>Messages</Link>
