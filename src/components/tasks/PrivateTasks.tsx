@@ -74,13 +74,13 @@ function PersonalList({ owner, projectId }: { owner: string; projectId?: string 
           disabled={change.isPending} onChange={e => change.mutate({ id: task.id, patch: { is_completed: e.target.checked } })}/>
         <div className="min-w-0 flex-1">
           <p className={'daily-title break-words ' + (task.is_completed ? 'line-through text-text-muted' : 'font-semibold')}>{task.title}</p>
-          <div className="flex items-start gap-1">
+        </div>
+        <div className="flex items-center gap-1">
             <PrivacyLock/>
             {!task.is_completed && <TaskActions task={task}>
               <TaskShortcuts task={task} save={patch => save(task.id, patch)}/>
               <TaskProjectLink task={task} personal/>
             </TaskActions>}
-          </div>
         </div>
         <button className="p-2 focus-ring" aria-label="Edit private task" onClick={() => {
           const next = window.prompt('Edit private task', task.title)?.trim()

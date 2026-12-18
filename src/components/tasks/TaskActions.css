@@ -1,0 +1,28 @@
+.task-action-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(370px, calc(100vw - 16px));
+  max-height: min(360px, 80dvh);
+  overflow: auto;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 6px 24px #0003;
+  opacity: 0;
+  transform: translateY(-5px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .task-action-popover {
+    transition: opacity .18s, transform .18s, overlay .18s allow-discrete, display .18s allow-discrete;
+  }
+}
+.task-action-popover:popover-open { opacity: 1; transform: none }
+@supports not selector(:popover-open) {
+  .task-action-popover { display: none; z-index: 100; opacity: 1; transform: none }
+}
+@starting-style {
+  .task-action-popover:popover-open { opacity: 0; transform: translateY(-5px) }
+}
