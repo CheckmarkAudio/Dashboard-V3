@@ -151,6 +151,7 @@ const NOTES_STORAGE_KEY = 'checkmark-booking-notes'
 const EXPANDED_NOTES_STORAGE_KEY = 'checkmark-booking-notes-expanded'
 
 interface CalendarDayCardProps {
+  studioFilter?: string | null
   /** Optional controlled date. If provided, caller owns the state. */
   selectedDate?: string
   onSelectDate?: (nextDateKey: string) => void
@@ -162,6 +163,7 @@ interface CalendarDayCardProps {
 
 export default function CalendarDayCard({
   selectedDate: controlledDate,
+  studioFilter,
   onSelectDate,
   className = '',
   onBookingsChanged,
@@ -342,9 +344,9 @@ export default function CalendarDayCard({
   // Filter the fetched week down to the selected day, sort by time.
   const selectedBookings = useMemo(() => {
     return bookings
-      .filter((b) => b.date === selectedDate && b.status !== 'Cancelled')
+      .filter((b) => b.date === selectedDate && b.status !== 'Cancelled' && (!studioFilter || b.studio === studioFilter))
       .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime))
-  }, [bookings, selectedDate])
+  }, [bookings, selectedDate, studioFilter])
 
   // ─── Schedule shifts for the selected day (PR 5) ─────────────────
   // Pull every approved schedule entry (recurring + one-off) for just
@@ -588,7 +590,7 @@ export default function CalendarDayCard({
                     </span>
                     <span className="text-[9px] text-text-muted">{b.studio}</span>
                     <span className="text-[9px] text-text-light">·</span>
-                    <span className="text-[9px] text-text-muted">{b.assignee}</span>
+                    <span className="text-[12px] font-semibold text-text">Assigned to {b.assignee}</span>
                   </div>
                   <div className="flex items-center justify-between mt-1.5">
                     <span className="flex items-center gap-1 text-[10px] text-text-light">

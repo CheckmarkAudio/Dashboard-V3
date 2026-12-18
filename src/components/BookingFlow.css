@@ -1,0 +1,25 @@
+.booking-flow { width:min(94vw, 500px); max-height:90dvh; padding:clamp(16px,4vw,26px); overflow-y:auto; }
+.booking-flow::backdrop { background:#101014a8; backdrop-filter:blur(4px) }
+.booking-flow h2 { font-size:23px; font-weight:750; line-height:1.2; letter-spacing:-.035em; outline:none }
+.booking-flow label { display:block; min-width:0; font-size:13px; font-weight:650 }
+.booking-flow :is(input,select) { display:block; width:100%; min-width:0; min-height:44px; padding:9px 12px; margin-top:5px; border:1px solid var(--color-border); border-radius:12px; background:var(--color-surface-alt); color:var(--color-text); font:400 16px/1.35 var(--font-sans) }
+.booking-flow :focus-visible:not(h2) { outline:2px solid var(--scheme-link); outline-offset:2px }
+.booking-flow .session-stage { flex:1; padding:6px; border-bottom:3px solid var(--color-border); color:var(--color-text-muted); font-size:13px; font-weight:600 }
+.booking-flow .session-stage[aria-current] { border-color:var(--scheme-accent); color:var(--color-text) }
+.booking-flow .session-duration { min-height:44px; border:1px solid var(--color-border); border-radius:12px; font-size:15px; font-weight:700 }
+.booking-flow .session-duration:hover { border-color:var(--scheme-accent) }
+.booking-flow .session-duration[aria-pressed=true],.booking-flow .booking-primary,.booking-flow button[aria-pressed=true] { background:var(--scheme-accent); color:#151517; border-color:transparent }
+.booking-flow .booking-primary { display:flex; align-items:center; justify-content:center; gap:10px; min-height:48px; border-radius:14px; width:100%; font-size:16px; font-weight:750 }
+.booking-flow :is(.booking-primary,.session-duration):disabled { opacity:.5; cursor:not-allowed }
+.booking-flow .session-summary { padding:14px; background:var(--color-surface-alt); border-radius:14px; font-size:15px; overflow-wrap:anywhere; line-height:1.6 }
+.booking-flow .session-pop { position:relative; display:grid; place-items:center; margin:8px auto 18px; width:84px; height:84px; color:#17171a; background:var(--scheme-accent); border-radius:50% }
+.session-pop svg:last-child { position:absolute; bottom:0; right:0; border-radius:50%; background:#196749; color:white; padding:3px }
+@media (prefers-reduced-motion:no-preference) {
+  .session-pop { animation:session-pop .55s ease-out both }
+  .session-pop svg:last-child { animation:session-pop .3s .25s ease-out both }
+}
+@keyframes session-pop {
+  0% { opacity:0; transform:scale(.5) rotate(-16deg) }
+  60% { opacity:1; transform:scale(1.12) rotate(6deg) }
+  100% { opacity:1; transform:none }
+}
