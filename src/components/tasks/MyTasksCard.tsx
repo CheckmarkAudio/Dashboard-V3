@@ -64,7 +64,7 @@ import {
   rolePositionFor,
   isSelfAssigned,
 } from './shared'
-import { TaskShortcuts, useTaskCompletion } from './TaskShortcuts'
+import { TaskActions, TaskShortcuts, useTaskCompletion } from './TaskShortcuts'
 import QuickTask from './QuickTask'
 import TaskRequestModal from './requests/TaskRequestModal'
 import TaskDetailModal from './TaskDetailModal'
@@ -1198,6 +1198,14 @@ function AssignedTaskRow({
             {roleLabel && <span className="lowercase">{roleLabel}</span>}
             {roleLabel && shortName && <span aria-hidden="true">·</span>}
             {shortName && <span>{shortName}</span>}
+            {!done && task.can_complete && <TaskActions task={task}>
+              {shortcuts && <TaskShortcuts task={task} save={async patch => {
+                await adminUpdateAssignedTask(task.id, patch.due_date === null ? { clearDue: true } : patch)
+                await Promise.all([['assigned-tasks'], ['team-assigned-tasks'], adminTaskKeys.all]
+                  .map(queryKey => queryClient.invalidateQueries({ queryKey })))
+              }} />}
+              <TaskProjectLink task={task}/>
+            </TaskActions>}
           </div>
         )}
       </div>
@@ -1242,7 +1250,7 @@ function AssignedTaskRow({
             )}
           </div>
         )}
-        {!shortcuts && <span
+        {(done || pendingMeta || !task.can_complete) && <span
           className={`text-[12px] tabular-nums whitespace-nowrap ${
             dueLabel ? 'text-text-light' : 'text-text-light/30'
           }`}
@@ -1252,14 +1260,8 @@ function AssignedTaskRow({
         </span>}
         {dragHandle}
       </div>
-      {!done && !pendingMeta && task.can_complete && <div className="col-start-2 col-span-2 flex flex-wrap items-end gap-2">
-        {shortcuts && <TaskShortcuts task={task} save={async patch => {
-          await adminUpdateAssignedTask(task.id, patch.due_date === null ? { clearDue: true } : patch)
-          await Promise.all([['assigned-tasks'], ['team-assigned-tasks'], adminTaskKeys.all]
-            .map(queryKey => queryClient.invalidateQueries({ queryKey })))
-        }} />}
-        <TaskProjectLink task={task}/>
-      </div>}
+
+
     </div>
   )
 }
