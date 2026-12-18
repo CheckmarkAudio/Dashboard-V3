@@ -13,7 +13,7 @@ export function resolvePortalStyle(value: unknown): PortalStyle {
 export const PALETTE_KEY = 'checkmark.workspace.palette.v1'
 export const palettes = [
   { id: 'original', name: 'Original', note: 'Walnut, linen and soft blue' },
-  { id: 'headliner', name: 'Headliner', note: 'Companion yellow and charcoal' },
+  { id: 'headliner', name: 'Headliner', note: 'Default · Charcoal, cream and yellow' },
   { id: 'cool', name: 'Cool Mist', note: 'Sea glass, lilac and slate' },
   { id: 'warm', name: 'Warm Oak', note: 'Apricot, sand and terracotta' },
   { id: 'rich', name: 'Rich Color', note: 'Coral, iris and deep teal' },
@@ -21,5 +21,9 @@ export const palettes = [
 ] as const
 export type Palette = typeof palettes[number]['id']
 export function resolvePalette(value: unknown): Palette {
-  return palettes.find(({ id }) => id === value)?.id ?? 'original'
+  return palettes.find(({ id }) => id === value)?.id ?? 'headliner'
+}
+
+export function resolveThemePreference(value: unknown): 'light' | 'dark' | 'system' {
+  return value === 'light' || value === 'system' ? value : 'dark'
 }

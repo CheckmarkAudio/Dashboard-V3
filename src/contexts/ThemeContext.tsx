@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -10,6 +11,7 @@ import {
 } from 'react'
 import { useAuth } from './AuthContext'
 import { setUserPreference } from '../lib/preferences'
+import { resolveThemePreference } from '../lib/appearance'
 
 /**
  * Theme preference shape. `system` follows `prefers-color-scheme`,
@@ -37,24 +39,17 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
-// Start the approved redesign in light mode on existing and new browsers.
-// Versioned keys preserve prior choices for rollback and allow subsequent overrides.
+// Keep existing choices when the workspace default changes.
 const STORAGE_KEY = 'checkmark-theme-preference-v2'
 const PREFERENCE_KEY = 'theme_v2'
 
 function readStoredPreference(): ThemePreference {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (raw === 'light' || raw === 'dark' || raw === 'system') return raw
+    return resolveThemePreference(window.localStorage.getItem(STORAGE_KEY))
   } catch {
     // localStorage may be unavailable (private mode, SSR); fall through.
   }
-  // Skin pass 2026-05-06 — default flipped from 'dark' to 'light' per
-  // user direction "make light mode the standard page on log in." The
-  // dark-mode design is preserved (lock policy still in effect on
-  // shared tokens), but new users + users without a saved preference
-  // now land on light first.
-  return 'light'
+  return resolveThemePreference(null)
 }
 
 function systemPrefersLight(): boolean {
@@ -84,7 +79,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   // Apply resolved theme to `<html data-theme=…>` so CSS variable
   // overrides in index.css take effect. Runs on every resolve change.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const preview = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('previewTheme') : null
     const activeTheme = preview === 'dark' || preview === 'light' ? preview : resolved
     document.documentElement.dataset.theme = activeTheme
