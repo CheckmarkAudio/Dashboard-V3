@@ -5,7 +5,7 @@
 // (`spawn_recurring_session_instances`) inserts a fresh instance per
 // cadence whenever the next instance is within 30 days.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from './Toast'
@@ -17,13 +17,14 @@ import { fetchTeamMembers, teamMemberKeys } from '../lib/queries/teamMembers'
 import {
   clientKeys,
   createClient as createClientRpc,
+  updateClient,
   searchClients,
   type Client,
 } from '../lib/queries/clients'
 import { findSessionConflict } from '../domain/sessions/queries'
 import type { Session, TeamMember } from '../types'
 import { localDateKey } from '../lib/dates'
-import { X, AlertTriangle, Loader2, Plus, Mail } from 'lucide-react'
+import { X, AlertTriangle, Loader2, Plus, Mail, Headphones, Check, ArrowRight } from 'lucide-react'
 
 const BOOKING_TYPES: { key: BookingType; label: string }[] = [
   { key: 'engineering', label: 'Engineering' },
@@ -48,41 +49,10 @@ const BOOKING_TYPE_TO_SESSION_TYPE: Record<BookingType, Session['session_type']>
   consultation: 'meeting',
 }
 
-const STUDIOS: StudioSpace[] = ['Studio A', 'Studio B', 'External Location', 'Virtual Session']
+const STUDIOS: StudioSpace[] = ['Studio B', 'Studio A', 'External Location', 'Virtual Session']
 
-// 2026-05-07 — half-hour granularity for the quick-tap pills.
-// Real bookings frequently land on :30 (lessons, consults). The
-// native HH:MM input below the pills covers anything else.
-function buildTimePresets(): string[] {
-  const out: string[] = []
-  // 7 AM through 8 PM, every 30 minutes.
-  for (let h = 7; h <= 20; h++) {
-    const ampm = h >= 12 ? 'PM' : 'AM'
-    const hr = h % 12 || 12
-    out.push(`${hr}:00 ${ampm}`)
-    if (h < 20) out.push(`${hr}:30 ${ampm}`)
-  }
-  return out
-}
-const TIME_PRESETS = buildTimePresets()
-
-// Add `delta` minutes to an "HH:mm" string and clamp to the day.
-function shiftClock(value: string, deltaMin: number): string {
-  const [h = 0, m = 0] = value.split(':').map((n) => Number(n) || 0)
-  let total = h * 60 + m + deltaMin
-  if (total < 0) total = 0
-  if (total > 23 * 60 + 45) total = 23 * 60 + 45
-  const nh = Math.floor(total / 60)
-  const nm = total % 60
-  return `${nh.toString().padStart(2, '0')}:${nm.toString().padStart(2, '0')}`
-}
-
-// Difference in minutes between two "HH:mm" strings.
-function clockDiff(start: string, end: string): number {
-  const [sh = 0, sm = 0] = start.split(':').map((n) => Number(n) || 0)
-  const [eh = 0, em = 0] = end.split(':').map((n) => Number(n) || 0)
-  return eh * 60 + em - (sh * 60 + sm)
-}
+import './BookingFlow.css'
+import { shiftClock, clockDiff } from '../domain/sessions/bookingTime'
 
 function splitClockParts(value: string): [string, string] {
   const [left = '', right = ''] = value.split(':')
@@ -92,14 +62,6 @@ function splitClockParts(value: string): [string, string] {
 function parseClock(value: string): [number, number] {
   const [hours, minutes] = splitClockParts(value)
   return [Number(hours), Number(minutes)]
-}
-
-function to24(t: string): string {
-  const [time = '00:00', period = 'AM'] = t.split(' ')
-  let [h, m] = parseClock(time)
-  if (period === 'PM' && h !== 12) h += 12
-  if (period === 'AM' && h === 12) h = 0
-  return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`
 }
 
 function to12(t: string): string {
@@ -123,12 +85,14 @@ const SESSION_TYPE_TO_BOOKING: Record<string, BookingType> = {
 
 export default function CreateBookingModal({
   onClose,
+  onBooked,
   prefillDate,
   prefillTime,
   prefillStudio,
   editSessionId,
 }: {
   onClose: () => void
+  onBooked?: (date: string, studio: StudioSpace) => void
   prefillDate?: string
   prefillTime?: string
   // 2026-07-24 — when the Calendar's Bookings tab is filtered to one
@@ -175,7 +139,19 @@ export default function CreateBookingModal({
   // client. Admin can leave both blank and fill in later via the
   // Clients admin page; capturing them here is just a courtesy so
   // the booking confirmation email (PR #52) has somewhere to go.
-  const [showInlineAddForm, setShowInlineAddForm] = useState(false)
+  const [step, setStep] = useState(0)
+  const [saved, setSaved] = useState(false)
+  const panel = useRef<HTMLDialogElement>(null)
+  const email = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const dialog = panel.current
+    dialog?.showModal()
+    return () => dialog?.close()
+  }, [])
+  useEffect(() => {
+    panel.current?.scrollTo(0, 0)
+    panel.current?.querySelector('h2')?.focus({ preventScroll: true })
+  }, [step, saved])
   const [newClientEmail, setNewClientEmail] = useState('')
   const [newClientPhone, setNewClientPhone] = useState('')
 
@@ -194,16 +170,9 @@ export default function CreateBookingModal({
     clientQuery.trim().length > 0 && !exactMatch && !selectedClient
 
   const [bookingType, setBookingType] = useState<BookingType>('engineering')
-  const [date, setDate] = useState(prefillDate ?? '')
+  const [date, setDate] = useState(prefillDate || (editSessionId ? '' : todayYMD()))
   const [startTime, setStartTime] = useState(prefillTime || '10:00')
-  const [endTime, setEndTime] = useState(() => {
-    if (prefillTime) {
-      const [h, m] = parseClock(prefillTime)
-      return `${(h + 1).toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`
-    }
-    return '12:00'
-  })
-
+  const [endTime, setEndTime] = useState(() => prefillTime ? shiftClock(prefillTime, 60) : '12:00')
   // 2026-05-07 — when the user picks a new start time, slide the end
   // time forward by the same delta so the duration stays the same
   // (and the end never lands BEFORE the start). If duration was zero
@@ -225,7 +194,7 @@ export default function CreateBookingModal({
     if (self) setAssignedTo(self)
   }, [assignedTo, profile?.id, activeMembers])
 
-  const [studio, setStudio] = useState<StudioSpace>(prefillStudio ?? 'Studio A')
+  const [studio, setStudio] = useState<StudioSpace>(prefillStudio ?? 'Studio B')
 
   // Conflict state — auto-clears when inputs change.
   const [conflictWarning, setConflictWarning] = useState<string | null>(null)
@@ -287,7 +256,10 @@ export default function CreateBookingModal({
   // doesn't flag itself as a conflict ("Megan is booked … from 12-1"
   // when Megan IS the row being edited).
   useEffect(() => {
-    if (!date || !startTime || !endTime || !studio) return
+    setConflictWarning(null)
+    setConfirmedOverride(false)
+    setCheckingConflict(false)
+    if ((!isEditMode && step === 0) || !date || !startTime || !endTime || !studio || endTime <= startTime) return
     let cancelled = false
     setCheckingConflict(true)
     findSessionConflict({
@@ -317,24 +289,31 @@ export default function CreateBookingModal({
       })
       .finally(() => { if (!cancelled) setCheckingConflict(false) })
     return () => { cancelled = true }
-  }, [date, startTime, endTime, studio, editSessionId])
-
-  // PR #51 — must have either a selected existing client OR a
-  // non-empty typed name (which we'll auto-create on submit).
-  const hasClient = Boolean(selectedClient) || clientQuery.trim().length > 0
-
-  const canSubmit =
-    description.trim() &&
-    hasClient &&
-    date &&
-    startTime &&
-    endTime &&
-    studio &&
-    assignedTo &&
-    !submitting
+  }, [date, startTime, endTime, studio, editSessionId, isEditMode, step === 0])
+  const duration = clockDiff(startTime, endTime)
+  const validTime = Boolean(date && (isEditMode || date >= todayYMD()) && startTime && endTime && duration > 0)
+  const clientName = selectedClient?.name ?? clientQuery.trim()
+  const engineer = activeMembers.find(member => member.id === assignedTo)?.display_name
+  const canSubmit = clientName && validTime && assignedTo && !checkingConflict && !submitting && !saved
+  const blocked = Boolean(conflictWarning && !confirmedOverride)
+  const dateLabel = date && new Date(date + 'T12:00:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'})
+  function chooseClient(client: Client | null) {
+    setSelectedClient(client)
+    setClientQuery(client?.name ?? '')
+    setNewClientEmail(client?.email ?? '')
+    setNewClientPhone(client?.phone ?? '')
+    setClientDropdownOpen(false)
+  }
+  function next() {
+    if (step === 0 && !selectedClient && exactMatch) chooseClient(exactMatch)
+    setClientDropdownOpen(false)
+    setSubmitError(null)
+    setStep(step + 1)
+  }
 
   const handleSubmit = async () => {
-    if (!canSubmit) return
+    if (!canSubmit || blocked || email.current?.reportValidity() === false) return
+    setSubmitting(true)
     setSubmitError(null)
 
     // Final conflict check right before insert — guards against the
@@ -350,26 +329,41 @@ export default function CreateBookingModal({
         excludeId: editSessionId ?? null,
       })
       if (conflict && !confirmedOverride) {
+        setSubmitting(false)
         setConflictWarning(
           `Schedule conflict: "${conflict.client_name ?? 'another session'}" is booked at ${conflict.room ?? 'this studio'} from ${to12(conflict.start_time)} to ${to12(conflict.end_time)}. Confirm to override.`,
         )
         return
       }
     } catch (err) {
-      // If the conflict check itself fails, don't block — surface a
-      // small warning and let the admin choose to proceed.
-      setSubmitError(
-        `Couldn't verify conflicts (${(err as Error).message}). Proceeding anyway.`,
-      )
+      setSubmitting(false)
+      setSubmitError("Couldn't check studio availability. Please try again.")
+      return
     }
-
-    setSubmitting(true)
 
     // PR #51 — resolve the client. If the admin selected an existing
     // row, use it. Otherwise create one inline (with optional email +
     // phone if they were captured in the inline-add form). Either way
     // we end up with `clientToLink` populated.
-    let clientToLink: Client | null = selectedClient
+    let clientToLink = selectedClient ?? exactMatch ?? null
+    if (selectedClient && !isEditMode) {
+      const addedEmail = !selectedClient.email && newClientEmail.trim()
+      const addedPhone = !selectedClient.phone && newClientPhone.trim()
+      if (addedEmail || addedPhone) {
+        try {
+          clientToLink = await updateClient(selectedClient.id, {
+            ...(addedEmail ? { email: addedEmail } : {}),
+            ...(addedPhone ? { phone: addedPhone } : {}),
+          })
+          setSelectedClient(clientToLink)
+          void queryClient.invalidateQueries({ queryKey: clientKeys.all })
+        } catch (err) {
+          setSubmitting(false)
+          setSubmitError('Could not save contact details: ' + (err as Error).message)
+          return
+        }
+      }
+    }
     if (!clientToLink && clientQuery.trim()) {
       try {
         clientToLink = await createClientRpc({
@@ -377,6 +371,7 @@ export default function CreateBookingModal({
           email: newClientEmail.trim() || null,
           phone: newClientPhone.trim() || null,
         })
+        setSelectedClient(clientToLink)
         // Invalidate so the Clients admin page + booking-modal
         // typeahead reflect the new row immediately.
         void queryClient.invalidateQueries({ queryKey: clientKeys.all })
@@ -524,53 +519,41 @@ export default function CreateBookingModal({
     }
 
     setSubmitting(false)
-    onClose()
+    if (isEditMode) onClose()
+    else {
+      setSaved(true)
+      onBooked?.(date, studio)
+    }
   }
 
+  const summary = <div className="session-summary">
+    <strong>{clientName} · {studio}</strong>
+    <p>{dateLabel} · {to12(startTime)} – {to12(endTime)}</p>
+    <p>Assigned to {engineer || 'team member'}{recurring !== 'off' && ' · ' + recurring}</p>
+  </div>
+  const final = isEditMode || step === 2
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-surface rounded-2xl border border-border w-full max-w-lg mx-4 p-6 shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between mb-5">
+    <dialog ref={panel} className="booking-flow m-auto bg-surface text-text rounded-2xl border border-border shadow-2xl"
+      aria-labelledby="booking-heading" onCancel={event => { event.preventDefault(); if (!submitting) onClose() }}>
+      {saved ? <div role="status" className="text-center space-y-4 py-3">
+        <div className="session-pop"><Headphones size={44}/><Check size={24}/></div>
+        <h2 id="booking-heading" tabIndex={-1}>You’re on the calendar!</h2>
+        {summary}
+        <p className="text-sm text-text-muted">Booking saved · Pending confirmation</p>
+        <button className="booking-primary" onClick={onClose}>Done</button>
+      </div> : <>
+        <div className="flex items-center justify-between gap-3 mb-4">
           <div>
-            <h2 className="text-lg font-bold text-text">
-              {isEditMode ? 'Edit Booking' : 'Book a Session'}
-            </h2>
-            <p className="text-[11px] text-text-muted mt-0.5">
-              {isEditMode
-                ? 'Update any field below — saves directly to the session.'
-                : (
-                  <>
-                    Auto-assigned to <span className="text-gold font-semibold">Book</span> KPI stage
-                  </>
-                )}
-            </p>
+            {!isEditMode && <p className="text-xs font-semibold text-text-muted mb-1">Book a session · {step + 1} of 3</p>}
+            <h2 id="booking-heading" tabIndex={-1}>{isEditMode ? 'Edit booking' : ['Who are you booking?', 'When’s the session?', 'Contact details'][step]}</h2>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-surface-hover text-text-muted">
-            <X size={18} />
-          </button>
+          <button disabled={submitting} aria-label="Close booking" onClick={onClose} className="p-2 rounded-full hover:bg-surface-hover"><X size={20}/></button>
         </div>
-
-        <div className="space-y-4">
-          {/* Description */}
-          <div>
-            <label className="text-xs font-semibold text-text-muted uppercase tracking-wide block mb-1.5">
-              Booking Description
-            </label>
-            <input
-              type="text"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Session description"
-              className="w-full bg-surface-alt border border-border rounded-xl px-3 py-2.5 text-sm placeholder:text-text-light focus:border-gold"
-            />
-          </div>
-
-          {/* Client picker (PR #51) — typeahead against the real
-              `clients` table. Shows matching clients + an "Add new"
-              option when the typed name doesn't match. Picking an
-              existing client populates `selectedClient`; "Add new"
-              expands an optional email + phone form before save. */}
+        {!isEditMode && <div className="flex gap-1 mb-5">{['Who','When','Contact'].map((name,i) =>
+          <button key={name} disabled={i >= step || submitting} className="session-stage" aria-current={i === step ? 'step' : undefined}
+            onClick={() => setStep(i)}>{name}</button>)}</div>}
+        <fieldset disabled={submitting} className="space-y-4 min-w-0">
+        {(isEditMode || step === 0) && <>
           <div className="relative">
             <label className="text-xs font-semibold text-text-muted uppercase tracking-wide block mb-1.5">
               Client
@@ -598,7 +581,7 @@ export default function CreateBookingModal({
                   onClick={() => {
                     setSelectedClient(null)
                     setClientQuery('')
-                    setShowInlineAddForm(false)
+                    setNewClientEmail(''); setNewClientPhone('')
                   }}
                   className="p-1 rounded-lg hover:bg-surface-hover text-text-muted"
                   aria-label="Change client"
@@ -610,18 +593,21 @@ export default function CreateBookingModal({
               <>
                 <input
                   type="text"
-                  value={clientQuery}
+                  aria-label="Client name" value={clientQuery}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' && !isEditMode && clientName && assignedTo && !clientResults.isFetching) next()
+                  }}
                   onChange={(e) => {
                     setClientQuery(e.target.value)
                     setClientDropdownOpen(true)
-                    setShowInlineAddForm(false)
+                    setNewClientEmail(''); setNewClientPhone('')
                   }}
                   onFocus={() => setClientDropdownOpen(true)}
                   placeholder="Search clients or type a new name..."
                   className="w-full bg-surface-alt border border-border rounded-xl px-3 py-2.5 text-sm placeholder:text-text-light focus:border-gold focus:outline-none"
                 />
                 {clientDropdownOpen && (
-                  <div className="absolute z-10 top-full left-0 right-0 mt-1 bg-surface-alt border border-border rounded-xl overflow-hidden shadow-lg max-h-72 overflow-y-auto">
+                  <div className="relative mt-1 bg-surface-alt border border-border rounded-xl overflow-hidden shadow-lg max-h-40 overflow-y-auto">
                     {clientResults.isLoading ? (
                       <div className="px-3 py-3 flex items-center gap-2 text-text-muted text-[12px]">
                         <Loader2 size={12} className="animate-spin" aria-hidden="true" />
@@ -633,9 +619,7 @@ export default function CreateBookingModal({
                           key={c.id}
                           type="button"
                           onClick={() => {
-                            setSelectedClient(c)
-                            setClientQuery(c.name)
-                            setClientDropdownOpen(false)
+                            chooseClient(c)
                           }}
                           className="w-full text-left px-3 py-2 hover:bg-surface-hover transition-colors flex items-center gap-2"
                         >
@@ -667,10 +651,9 @@ export default function CreateBookingModal({
                       <button
                         type="button"
                         onClick={() => {
-                          setShowInlineAddForm(true)
                           setClientDropdownOpen(false)
                         }}
-                        className={`w-full text-left px-3 py-2 hover:bg-surface-hover transition-colors flex items-center gap-2 text-gold ${
+                        className={`w-full text-left px-3 py-2 hover:bg-surface-hover transition-colors flex items-center gap-2 text-text ${
                           matches.length > 0 ? 'border-t border-border' : ''
                         }`}
                       >
@@ -682,194 +665,9 @@ export default function CreateBookingModal({
                     )}
                   </div>
                 )}
-                {showInlineAddForm && (
-                  <div className="mt-2 p-3 rounded-xl bg-gold/5 border border-gold/20 space-y-2">
-                    <p className="text-[11px] text-gold font-semibold uppercase tracking-wide">
-                      New client: {clientQuery.trim()}
-                    </p>
-                    <p className="text-[11px] text-text-muted">
-                      Optional — add their email + phone now so we can send booking
-                      confirmations and reminders. You can fill these in later from{' '}
-                      <span className="font-semibold text-text">Clients</span>.
-                    </p>
-                    <input
-                      type="email"
-                      value={newClientEmail}
-                      onChange={(e) => setNewClientEmail(e.target.value)}
-                      placeholder="client@example.com"
-                      className="w-full bg-surface-alt border border-border rounded-lg px-3 py-2 text-sm placeholder:text-text-light focus:border-gold focus:outline-none"
-                    />
-                    <input
-                      type="tel"
-                      value={newClientPhone}
-                      onChange={(e) => setNewClientPhone(e.target.value)}
-                      placeholder="(555) 123-4567"
-                      className="w-full bg-surface-alt border border-border rounded-lg px-3 py-2 text-sm placeholder:text-text-light focus:border-gold focus:outline-none"
-                    />
-                  </div>
-                )}
               </>
             )}
           </div>
-
-          {/* Type of work */}
-          <div>
-            <label className="text-xs font-semibold text-text-muted uppercase tracking-wide block mb-1.5">
-              Type of Work
-            </label>
-            <div className="flex flex-wrap gap-1.5">
-              {BOOKING_TYPES.map((bt) => (
-                <button
-                  key={bt.key}
-                  onClick={() => setBookingType(bt.key)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${bookingType === bt.key ? 'bg-gold text-black border-gold shadow-sm' : 'bg-surface-alt text-text-muted border-border hover:text-text hover:border-border-light'}`}
-                >
-                  {bt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Session date */}
-          <div>
-            <label className="text-xs font-semibold text-text-muted uppercase tracking-wide block mb-1.5">
-              Session Date
-            </label>
-            <input
-              type="date"
-              value={date}
-              min={todayYMD()}
-              onChange={(e) => setDate(e.target.value)}
-              className="w-full bg-surface-alt border border-border rounded-xl px-3 py-2.5 text-sm focus:border-gold"
-            />
-          </div>
-
-          {/* Time selection — flexible picker (PR #156).
-              Three layers:
-                1. Native HH:MM input (15-min snap via step) for any
-                   arbitrary time + ± 15-min nudge buttons.
-                2. Quick-tap pills at 30-min granularity for common
-                   slots (covers ~95% of bookings in one click).
-                3. Live "From – To" summary + duration label.
-              When the From time changes, the To time slides forward
-              by the same delta so the duration stays the same and
-              the end never lands before the start. */}
-          <div>
-            <label className="text-xs font-semibold text-text-muted uppercase tracking-wide block mb-1.5">From</label>
-            <div className="flex items-center gap-1.5 mb-2">
-              <button
-                type="button"
-                onClick={() => setStartTimeAndShiftEnd(shiftClock(startTime, -15))}
-                aria-label="Nudge start time back 15 minutes"
-                className="px-2 py-1.5 rounded-lg border border-border bg-surface-alt text-text-muted hover:text-text hover:border-border-light text-[11px] font-bold focus-ring"
-              >
-                –15m
-              </button>
-              <input
-                type="time"
-                step={900}
-                value={startTime}
-                onChange={(e) => setStartTimeAndShiftEnd(e.target.value)}
-                className="bg-surface-alt border border-border rounded-xl px-3 py-2 text-sm text-text focus:border-gold focus:outline-none tabular-nums"
-              />
-              <button
-                type="button"
-                onClick={() => setStartTimeAndShiftEnd(shiftClock(startTime, 15))}
-                aria-label="Nudge start time forward 15 minutes"
-                className="px-2 py-1.5 rounded-lg border border-border bg-surface-alt text-text-muted hover:text-text hover:border-border-light text-[11px] font-bold focus-ring"
-              >
-                +15m
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-1">
-              {TIME_PRESETS.map((t) => {
-                const val = to24(t)
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setStartTimeAndShiftEnd(val)}
-                    className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition-all tabular-nums ${startTime === val ? 'bg-gold/12 text-gold border-gold/25' : 'text-text-light border-border hover:text-text-muted hover:border-border-light'}`}
-                  >
-                    {t}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-text-muted uppercase tracking-wide block mb-1.5">To</label>
-            <div className="flex items-center gap-1.5 mb-2">
-              <button
-                type="button"
-                onClick={() => setEndTime(shiftClock(endTime, -15))}
-                aria-label="Nudge end time back 15 minutes"
-                className="px-2 py-1.5 rounded-lg border border-border bg-surface-alt text-text-muted hover:text-text hover:border-border-light text-[11px] font-bold focus-ring"
-              >
-                –15m
-              </button>
-              <input
-                type="time"
-                step={900}
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                className="bg-surface-alt border border-border rounded-xl px-3 py-2 text-sm text-text focus:border-gold focus:outline-none tabular-nums"
-              />
-              <button
-                type="button"
-                onClick={() => setEndTime(shiftClock(endTime, 15))}
-                aria-label="Nudge end time forward 15 minutes"
-                className="px-2 py-1.5 rounded-lg border border-border bg-surface-alt text-text-muted hover:text-text hover:border-border-light text-[11px] font-bold focus-ring"
-              >
-                +15m
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-1">
-              {TIME_PRESETS.map((t) => {
-                const val = to24(t)
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setEndTime(val)}
-                    className={`px-2 py-1 rounded-lg text-[11px] font-medium border transition-all tabular-nums ${endTime === val ? 'bg-gold/12 text-gold border-gold/25' : 'text-text-light border-border hover:text-text-muted hover:border-border-light'}`}
-                  >
-                    {t}
-                  </button>
-                )
-              })}
-            </div>
-            <p className="text-[10px] text-text-light mt-1.5">
-              {to12(startTime)} – {to12(endTime)}
-              {(() => {
-                const mins = clockDiff(startTime, endTime)
-                if (mins <= 0) return <span className="ml-2 text-rose-400">· end is before start</span>
-                const h = Math.floor(mins / 60), m = mins % 60
-                const dur = h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`
-                return <span className="ml-2 text-text-muted">· {dur}</span>
-              })()}
-              {checkingConflict && <span className="ml-2 text-text-light/70">· checking availability…</span>}
-            </p>
-          </div>
-
-          {/* Studio space */}
-          <div>
-            <label className="text-xs font-semibold text-text-muted uppercase tracking-wide block mb-1.5">
-              Studio Space
-            </label>
-            <div className="flex flex-wrap gap-1.5">
-              {STUDIOS.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setStudio(s)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${studio === s ? 'bg-gold/10 text-gold border-gold/30' : 'bg-surface-alt text-text-muted border-border hover:text-text'}`}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* Assigned To — dropdown of active team members */}
           <div>
             <label className="text-xs font-semibold text-text-muted uppercase tracking-wide block mb-1.5">
@@ -888,7 +686,7 @@ export default function CreateBookingModal({
                 No active team members to assign. Add someone from Team Manager first.
               </p>
             ) : (
-              <select
+              <select aria-label="Assigned to"
                 value={assignedTo}
                 onChange={(e) => setAssignedTo(e.target.value)}
                 className="w-full bg-surface-alt border border-border rounded-xl px-3 py-2.5 text-sm focus:border-gold"
@@ -903,12 +701,63 @@ export default function CreateBookingModal({
               </select>
             )}
           </div>
-
-          {/* Recurring — 2026-05-07: live. Picking weekly/monthly stores
-              recurrence_spec on the row; the daily 11:00 UTC cron
-              spawns the next instance whenever it falls within 30
-              days. The original row stays the editable template (each
-              spawn copies its current content forward). */}
+          {/* Type of work */}
+          <div>
+            <label className="text-xs font-semibold text-text-muted uppercase tracking-wide block mb-1.5">
+              Type of Work
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {BOOKING_TYPES.map((bt) => (
+                <button
+                  key={bt.key} aria-pressed={bookingType === bt.key}
+                  onClick={() => setBookingType(bt.key)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${bookingType === bt.key ? 'bg-gold text-black border-gold shadow-sm' : 'bg-surface-alt text-text-muted border-border hover:text-text hover:border-border-light'}`}
+                >
+                  {bt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>}
+        {(isEditMode || step === 1) && <>
+          {!isEditMode && <p className="font-semibold break-words">{clientName} · {engineer}</p>}
+          {/* Studio space */}
+          <div>
+            <label className="text-xs font-semibold text-text-muted uppercase tracking-wide block mb-1.5">
+              Studio Space
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {STUDIOS.map((s) => (
+                <button
+                  key={s} aria-pressed={studio === s}
+                  onClick={() => setStudio(s)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${studio === s ? 'bg-gold text-black border-gold' : 'bg-surface-alt text-text-muted border-border hover:text-text'}`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <label>Date<input type="date" value={date} min={isEditMode ? undefined : todayYMD()} onChange={e => setDate(e.target.value)}/></label>
+            <label>Start time<input type="time" step={900} value={startTime} onChange={e => setStartTimeAndShiftEnd(e.target.value)}/></label>
+          </div>
+          <div>
+            <strong className="text-sm">Duration</strong>
+            <div className="grid grid-cols-3 gap-2 mt-2">
+              {[30,60,90,120,180,240].map(minutes => {
+                const end = shiftClock(startTime, minutes)
+                return <button type="button" key={minutes} disabled={!startTime || clockDiff(startTime, end) !== minutes}
+                  className="session-duration" aria-pressed={duration === minutes && !!endTime}
+                  onClick={() => setEndTime(end)}>{minutes < 60 ? '30 min' : minutes / 60 + ' hr'}</button>
+              })}
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <label>End time<input type="time" value={endTime} onChange={e => setEndTime(e.target.value)}/></label>
+            <span role="status" className="text-sm font-semibold">{!validTime ? 'Choose a valid date and time' :
+              checkingConflict ? 'Checking room…' : to12(startTime) + ' – ' + to12(endTime) + ' · ' + duration + ' min'}</span>
+          </div>
           <div>
             <label className="text-xs font-semibold text-text-muted uppercase tracking-wide block mb-1.5">
               Recurring
@@ -924,7 +773,7 @@ export default function CreateBookingModal({
                     onClick={() => setRecurring(opt)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
                       active
-                        ? 'bg-gold/15 text-gold border-gold/40'
+                        ? 'bg-gold text-black border-gold'
                         : 'bg-surface-alt text-text-muted border-border hover:text-text hover:border-border-light'
                     }`}
                   >
@@ -939,7 +788,29 @@ export default function CreateBookingModal({
               </p>
             )}
           </div>
-
+        </>}
+        {final && <>
+          {!isEditMode && summary}
+          {(!isEditMode || !selectedClient) && <>
+            <p className="text-sm text-text-muted">Optional · {selectedClient ? 'Saved details are shown below. New details will be added to this client.' : 'Add an email or phone now, or leave both blank.'}</p>
+            <label>Email<input ref={email} type="email" readOnly={!!selectedClient?.email} value={newClientEmail} onChange={e => setNewClientEmail(e.target.value)} placeholder="client@example.com"/></label>
+            <label>Phone<input type="tel" readOnly={!!selectedClient?.phone} value={newClientPhone} onChange={e => setNewClientPhone(e.target.value)} placeholder="Phone number"/></label>
+          </>}
+          {/* Description */}
+          <div>
+            <label className="text-xs font-semibold text-text-muted uppercase tracking-wide block mb-1.5">
+              Session notes (optional)
+            </label>
+            <input
+              type="text"
+              aria-label="Session notes" value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Session description"
+              className="w-full bg-surface-alt border border-border rounded-xl px-3 py-2.5 text-sm placeholder:text-text-light focus:border-gold"
+            />
+          </div>
+        </>}
+        {(isEditMode || step > 0) && <>
           {/* Conflict warning — auto-clears when resolved */}
           {conflictWarning && (
             <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 flex items-start gap-2.5">
@@ -954,38 +825,33 @@ export default function CreateBookingModal({
                     onClick={() => setConfirmedOverride(true)}
                     className="mt-2 text-[11px] font-semibold text-red-400 underline hover:text-red-300"
                   >
-                    Override and book anyway
+                    Allow this overlap
                   </button>
                 )}
                 {confirmedOverride && (
-                  <p className="mt-1 text-[10px] text-gold">Override confirmed. Admin will be notified.</p>
+                  <p className="mt-1 text-[10px] text-gold">Overlap allowed.</p>
                 )}
               </div>
             </div>
           )}
-
+        </>}
           {/* Submit error */}
           {submitError && (
             <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 flex items-start gap-2.5">
               <AlertTriangle size={16} className="text-amber-400 shrink-0 mt-0.5" />
-              <p className="text-xs text-amber-300">{submitError}</p>
+              <p role="alert" className="text-sm text-text">{submitError}</p>
             </div>
           )}
+        </fieldset>
+        <div className="flex gap-3 mt-5">
+          {!isEditMode && step > 0 && <button className="px-4 rounded-xl border border-border" disabled={submitting} onClick={() => { setSubmitError(null); setStep(step-1) }}>Back</button>}
+          <button className="booking-primary" onClick={final ? handleSubmit : next}
+            disabled={final ? !canSubmit || blocked : step === 0 ? !clientName || !assignedTo || clientResults.isFetching : !validTime || checkingConflict || blocked}>
+            {submitting ? 'Saving…' : final ? (isEditMode ? 'Save changes' : 'Book ' + studio) + (confirmedOverride ? ' (override)' : '') : step === 0 ? 'Choose a time' : 'Contact details'}
+            {!final && <ArrowRight size={18}/>}
+          </button>
         </div>
-
-        <button
-          onClick={handleSubmit}
-          disabled={!canSubmit || (!!conflictWarning && !confirmedOverride) || submitting}
-          className={`mt-5 w-full py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${canSubmit && (!conflictWarning || confirmedOverride) && !submitting ? 'bg-gold text-black hover:bg-gold-muted' : 'bg-surface-alt text-text-light cursor-not-allowed border border-border'}`}
-        >
-          {submitting && <Loader2 size={14} className="animate-spin" />}
-          {submitting
-            ? 'Saving…'
-            : isEditMode
-              ? (conflictWarning && confirmedOverride ? 'Save Changes (Override)' : 'Save Changes')
-              : (conflictWarning && confirmedOverride ? 'Create Booking (Override)' : 'Create Booking')}
-        </button>
-      </div>
-    </div>
+      </>}
+    </dialog>
   )
 }

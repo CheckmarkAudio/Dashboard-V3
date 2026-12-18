@@ -382,10 +382,10 @@ export default function Calendar() {
   // any other value actually seen on a booking this week (e.g. a legacy
   // or unusual room string) so the filter never silently hides bookings.
   const studioFilterOptions = useMemo(() => {
-    const known = ['Studio A', 'Studio B', 'External Location', 'Virtual Session']
+    const known = ['Studio B', 'Studio A', 'External Location', 'Virtual Session']
     const seen = new Set(Object.keys(studioCounts))
     const extra = [...seen].filter((s) => !known.includes(s)).sort()
-    return [...known.filter((s) => seen.has(s)), ...extra]
+    return [...known.filter((s) => s === 'Studio B' || seen.has(s)), ...extra]
   }, [studioCounts])
 
   const bookingsByDate = useMemo(() => {
@@ -601,6 +601,16 @@ export default function Calendar() {
         <CreateBookingModal
           onClose={() => { setShowBooking(false); setBookingPrefillDate(''); setBookingPrefillTime(''); void refetch() }}
           prefillDate={bookingPrefillDate}
+          onBooked={(key, room) => {
+            const day = new Date(key + 'T12:00:00')
+            setSelectedDate(key)
+            setActiveTab('bookings')
+            setWeekOffset(weekOffsetForDate(key))
+            setMonthStart(new Date(day.getFullYear(), day.getMonth(), 1, 12))
+            if ([0,6].includes(day.getDay())) setShowWeekends(true)
+            if (selectedStudio && selectedStudio !== room) setSelectedStudio(null)
+            setMonthTick(tick => tick + 1)
+          }}
           prefillTime={bookingPrefillTime}
           prefillStudio={asStudioSpace(selectedStudio)}
         />
@@ -731,7 +741,11 @@ export default function Calendar() {
           schedule, then the filter pills last. */}
       <header className="studio-page-heading">
         <div><h1>Calendar</h1></div>
-        <button type="button" onClick={() => setShowBooking(true)} className="studio-primary focus-ring"><Plus size={16} /> New booking</button>
+        <button type="button" onClick={() => {
+          const first = calendarDays.find(day => day.key >= TODAY_KEY)?.key
+          setBookingPrefillDate(selectedDate >= TODAY_KEY && (showMonthGrid || WEEK.some(d => d.key === selectedDate)) ? selectedDate : first ?? TODAY_KEY)
+          setShowBooking(true)
+        }} className="studio-primary focus-ring"><Plus size={18} /> Book a session</button>
       </header>
       <div className="calendar-filter-bar flex items-center gap-3 flex-wrap mb-3 min-w-0">
         <div className="flex items-center gap-2">
@@ -847,7 +861,7 @@ export default function Calendar() {
               different axis (room, not person). Only rendered when
               there's more than one distinct room booked this week —
               a single-studio week has nothing to filter. */}
-          {studioFilterOptions.length > 1 && activeTab === 'bookings' && (
+          {activeTab === 'bookings' && (
             <div className="flex items-center gap-2 flex-wrap">
               <Filter size={14} className="text-text-muted" aria-hidden="true" />
               <button
@@ -857,7 +871,7 @@ export default function Calendar() {
                 title="Show every studio's bookings"
                 className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
                   !studioFilterActive
-                    ? 'bg-sky-700/15 text-sky-100 border-sky-500/30'
+                    ? 'bg-gold text-black border-gold'
                     : 'bg-surface-alt text-text-muted border-border hover:text-text'
                 }`}
               >
@@ -878,7 +892,7 @@ export default function Calendar() {
                     title={isOn ? 'Back to all studios' : `Show only ${studio}`}
                     className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
                       isOn
-                        ? 'bg-sky-700/15 text-sky-100 border-sky-500/40 ring-1 ring-sky-500/20'
+                        ? 'bg-gold text-black border-gold'
                         : studioFilterActive
                           ? 'bg-surface-alt/60 text-text-light border-border/60 opacity-60 hover:opacity-100 hover:text-text'
                           : 'bg-surface-alt text-text-muted border-border hover:text-text'
@@ -916,7 +930,7 @@ export default function Calendar() {
             onMonthChange={changeMonth}
             onToday={() => { setMonthStart(new Date(new Date().getFullYear(), new Date().getMonth(), 1, 12)); setSelectedDate(TODAY_KEY) }}
           />
-          <CalendarDayCard selectedDate={selectedDate} onSelectDate={setSelectedDate} className="pmc-day" onBookingsChanged={() => setMonthTick((tick) => tick + 1)} />
+          <CalendarDayCard key={monthTick} studioFilter={selectedStudio} selectedDate={selectedDate} onSelectDate={setSelectedDate} className="pmc-day" onBookingsChanged={() => setMonthTick((tick) => tick + 1)} />
         </div>
       )}
       {!showMonthGrid && (
@@ -934,7 +948,7 @@ export default function Calendar() {
             from over-sizing when the card has more content than the
             available space. */}
         <div className="calendar-supporting-panels">
-          <CalendarDayCard
+          <CalendarDayCard key={monthTick} studioFilter={activeTab === 'bookings' ? selectedStudio : null}
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
             className="flex-1 min-h-0"
@@ -1216,16 +1230,16 @@ export default function Calendar() {
                         {heightPx > 56 && <p className="calendar-event-time">{formatTime12(b.startTime)}</p>}
                         <div className="flex items-center gap-1">
                           {b.status === 'Confirmed' && <span className={`w-1.5 h-1.5 rounded-full ${color.accent} shrink-0`} />}
-                          <p className="calendar-event-title truncate">{b.client}</p>
+                          <p className="calendar-event-title truncate">{b.client}{heightPx < 55 && ` · ${b.assignee}`}</p>
                         </div>
-                        {heightPx > 100 && (
+                        {heightPx >= 55 && (
                           <div className="flex items-center gap-1 mt-0.5">
-                            {assigneeMember && (
+                            {heightPx > 100 && assigneeMember && (
                               <span className="shrink-0">
                                 <MemberAvatar member={assigneeMember} size="xs" />
                               </span>
                             )}
-                            <p className="text-[8px] text-text-muted truncate leading-tight">{b.assignee}</p>
+                            <p className="text-[11px] font-semibold text-text truncate leading-tight">{b.assignee}</p>
                           </div>
                         )}
                         {heightPx > 100 && groupSize === 1 && (

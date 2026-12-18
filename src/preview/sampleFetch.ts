@@ -50,6 +50,8 @@ export const sampleFetch: typeof fetch = async (input, init) => {
     if (value.startsWith('eq.')) rows = rows.filter(row => String(row[key]) === value.slice(3))
     if (value.startsWith('neq.')) rows = rows.filter(row => String(row[key]) !== value.slice(4))
     if (value.startsWith('gte.')) rows = rows.filter(row => String(row[key]) >= value.slice(4))
+    if (value.startsWith('gt.')) rows = rows.filter(row => String(row[key]) > value.slice(3))
+    if (value.startsWith('lt.')) rows = rows.filter(row => String(row[key]) < value.slice(3))
     if (value.startsWith('in.(')) rows = rows.filter(row => value.slice(4, -1).split(',').includes(String(row[key])))
     if (value.startsWith('lte.')) rows = rows.filter(row => String(row[key]) <= value.slice(4))
   }

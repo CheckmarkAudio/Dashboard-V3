@@ -1198,14 +1198,7 @@ function AssignedTaskRow({
             {roleLabel && <span className="lowercase">{roleLabel}</span>}
             {roleLabel && shortName && <span aria-hidden="true">·</span>}
             {shortName && <span>{shortName}</span>}
-            {!done && task.can_complete && <TaskActions task={task}>
-              {shortcuts && <TaskShortcuts task={task} save={async patch => {
-                await adminUpdateAssignedTask(task.id, patch.due_date === null ? { clearDue: true } : patch)
-                await Promise.all([['assigned-tasks'], ['team-assigned-tasks'], adminTaskKeys.all]
-                  .map(queryKey => queryClient.invalidateQueries({ queryKey })))
-              }} />}
-              <TaskProjectLink task={task}/>
-            </TaskActions>}
+
           </div>
         )}
       </div>
@@ -1258,10 +1251,16 @@ function AssignedTaskRow({
         >
           {dueLabel ?? '—'}
         </span>}
+            {!done && !pendingMeta && task.can_complete && <TaskActions task={task}>
+              {shortcuts && <TaskShortcuts task={task} save={async patch => {
+                await adminUpdateAssignedTask(task.id, patch.due_date === null ? { clearDue: true } : patch)
+                await Promise.all([['assigned-tasks'], ['team-assigned-tasks'], adminTaskKeys.all]
+                  .map(queryKey => queryClient.invalidateQueries({ queryKey })))
+              }} />}
+              <TaskProjectLink task={task}/>
+            </TaskActions>}
         {dragHandle}
       </div>
-
-
     </div>
   )
 }

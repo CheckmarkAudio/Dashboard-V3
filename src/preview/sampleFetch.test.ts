@@ -2,6 +2,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { sampleFetch } from './sampleFetch.ts'
 
+test('Studio B conflict checks exclude sessions that start at the end of a slot', async () => {
+  const url = 'https://example.test/rest/v1/sessions?room=eq.Studio%20B&end_time=gt.10:00:00&start_time=lt.'
+  const check = async (end: string) => (await (await sampleFetch(url + end)).json() as {client_name:string}[])
+    .some(row => row.client_name === 'Vocal session')
+  assert.equal(await check('12:30:00'), false)
+  assert.equal(await check('12:45:00'), true)
+})
+
 test('sample writes and unknown RPCs fail without touching the network', async () => {
   const originalFetch = globalThis.fetch
   let calls = 0
