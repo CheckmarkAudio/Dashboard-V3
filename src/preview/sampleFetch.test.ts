@@ -65,3 +65,17 @@ test('sample preview can read inspiration images and save them in memory', async
   })
   assert.equal(deleted.status, 200)
 })
+
+test('a watch assignment shares its identity and completion with the recipient queue', async () => {
+  const rpc = async (name:string, body:object) => (await sampleFetch('https://example.test/rest/v1/rpc/'+name, {method:'POST',body:JSON.stringify(body)})).json()
+  const recipient = '00000000-0000-4000-8000-000000000001'
+  const video = 'https://youtu.be/example'
+  await rpc('assign_custom_task_to_members', {p_member_ids:[recipient],p_title:'Watch: studio',p_description:video,p_category:'Watch list'})
+  const [item] = await rpc('get_member_assigned_tasks',{p_user_id:recipient})
+  assert.equal(item.description,video)
+  assert.equal(item.is_completed,false)
+  await rpc('complete_assigned_task',{p_assigned_task_id:item.id,p_is_completed:true})
+  const [teamItem] = await rpc('get_team_assigned_tasks',{})
+  assert.equal(teamItem.id,item.id)
+  assert.equal(teamItem.is_completed,true)
+})

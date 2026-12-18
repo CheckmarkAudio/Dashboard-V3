@@ -76,6 +76,7 @@ type SourceFilter = 'all' | 'assigned' | 'self'
 
 interface MyTasksCardProps {
   embedded?: boolean
+  startWithAllSources?: boolean
 }
 
 const HIGHLIGHT_EVENT = 'highlight-task'
@@ -97,7 +98,7 @@ interface PendingMeta {
   requestId?: string | null
 }
 
-export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {}) {
+export default function MyTasksCard({ embedded = false, startWithAllSources = false }: MyTasksCardProps = {}) {
   const { profile } = useAuth()
   const titleInput = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
@@ -110,7 +111,7 @@ export default function MyTasksCard({ embedded = false }: MyTasksCardProps = {})
   // ledger PR where stages will surface as real KPIs). Splits My Tasks
   // by who put the task in the queue: someone else (admin / approver)
   // vs the user themselves.
-  const [sourceFilter, setSourceFilter] = useSavedTab<SourceFilter>('task-source','all',['all','assigned','self'])
+  const [sourceFilter, setSourceFilter] = useSavedTab<SourceFilter>('task-source','all',['all','assigned','self'], startWithAllSources ? 'all' : undefined)
   // 2026-05-17 (Task tweaks PR) — Priority filter, per-session. When
   // on, only is_required tasks render. Stacks with sourceFilter.
   const [priorityOnly, setPriorityOnly] = useState(false)

@@ -6,7 +6,7 @@ import { createTool, removeTool, type BoardRecord, type ProjectTool, type ToolBo
 import { fetchProjectTools, saveProjectTools, projectToolKeys } from '../../lib/queries/projectTools'
 import { useAuth } from '../../contexts/AuthContext'
 
-export function useProjectToolBoard(projectId: string, canEdit: boolean, onDirtyChange: (dirty: boolean) => void) {
+export function useProjectToolBoard(projectId: string, canEdit: boolean, onDirtyChange: (dirty: boolean) => void, saveDelay = 1200) {
   const client = useQueryClient()
   const { user } = useAuth()
   const draftKey = ['project-tools-draft', user?.id, projectId] as const
@@ -67,9 +67,10 @@ export function useProjectToolBoard(projectId: string, canEdit: boolean, onDirty
   }
   useEffect(() => {
     if (!canEdit || !draft || !base || saving || error || query.data?.revision !== base.revision) return
-    const timer = window.setTimeout(() => void save(), 1200)
+    if (!saveDelay) { void save(); return }
+    const timer = window.setTimeout(() => void save(), saveDelay)
     return () => window.clearTimeout(timer)
-  }, [draft, base, saving, error, canEdit, query.data?.revision])
+  }, [draft, base, saving, error, canEdit, query.data?.revision, saveDelay])
 
   function downloadDraft() {
     if (!draft) return

@@ -14,13 +14,9 @@ export default function PrivateTasks({ projectId }: { projectId?: string }) {
   return profile && <PersonalList key={profile.id} owner={profile.id} projectId={projectId} />
 }
 
-function PersonalList({ owner, projectId }: { owner: string; projectId?: string }) {
-  const client = useQueryClient()
-  const { toast } = useToast()
-  const [title, setTitle] = useState('')
-  const input = useRef<HTMLInputElement>(null)
+export function usePrivateTasks(owner: string) {
   const queryKey = ['private-tasks', owner]
-  const tasks = useQuery({
+  return useQuery({
     queryKey, gcTime: 0,
     queryFn: async () => {
       const { data, error } = await supabase.from('private_tasks')
@@ -30,6 +26,15 @@ function PersonalList({ owner, projectId }: { owner: string; projectId?: string 
       return data as Personal[]
     },
   })
+}
+
+function PersonalList({ owner, projectId }: { owner: string; projectId?: string }) {
+  const client = useQueryClient()
+  const { toast } = useToast()
+  const [title, setTitle] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const queryKey = ['private-tasks', owner]
+  const tasks = usePrivateTasks(owner)
   const refresh = () => client.invalidateQueries({ queryKey })
   const save = async (id: string, patch: Partial<Omit<Personal, 'id'>> | null) => {
     const table = supabase.from('private_tasks')
@@ -53,7 +58,7 @@ function PersonalList({ owner, projectId }: { owner: string; projectId?: string 
   const visible = (tasks.data ?? []).filter(task => !projectId || task.project_id === projectId)
   if (projectId && !visible.length) return null
   const list = <div className="flex flex-col h-full gap-3">
-    <p className="flex items-center gap-2 text-sm text-text-muted"><LockKeyhole size={16}/> Only you can see this list. Nothing is shared with Team Tasks.</p>
+    <p className="flex items-center gap-2 text-sm text-text-muted"><LockKeyhole size={16}/> Only you</p>
     {!projectId && <form className="flex rounded-2xl p-1.5 bg-gold/10 ring-1 ring-gold/40 focus-within:ring-gold"
       onSubmit={e => {
         e.preventDefault()
