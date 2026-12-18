@@ -11,7 +11,7 @@ export type Linkable = { id: string; project_id?: string | null; project_objecti
 export function PrivacyLock() {
   const [shown, setShown] = useState(false)
   return <button type="button" aria-label="Only visible to you" title="Only visible to you"
-    className="inline-flex items-center gap-1 text-xs text-text-muted focus-ring"
+    className="inline-flex min-h-7 items-center gap-1 text-xs text-text-muted focus-ring"
     onClick={() => setShown(!shown)} onBlur={() => setShown(false)}>
     <LockKeyhole size={15}/>{shown && 'Only visible to you'}
   </button>
@@ -58,8 +58,7 @@ export function TaskProjectLink({ task, personal = false }: { task: Linkable; pe
   const label = task.project_id ? linked?.title ?? 'Linked project' : 'Add to project'
   const objectiveName = linked?.project_objectives.find(o => o.id === task.project_objective_id)?.title
   return <div className="flex flex-wrap gap-2 items-center max-w-full" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-    {personal && <PrivacyLock/>}
-    <button type="button" aria-expanded={open} className="focus-ring inline-flex items-center gap-2 text-left text-xs font-semibold rounded-full border border-border hover:border-gold px-3 min-h-9 max-w-full"
+    <button type="button" aria-expanded={open} className="focus-ring inline-flex items-center gap-2 text-left text-xs font-semibold rounded-full border border-border hover:border-gold px-2 min-h-7 pointer-coarse:min-h-10 max-w-full"
       onClick={() => { setProject(''); setObjective(''); setOpen(!open) }}>
       <FolderPlus size={15} className="shrink-0"/><span className="break-words min-w-0">{label}{objectiveName && ' / ' + objectiveName}</span>
     </button>

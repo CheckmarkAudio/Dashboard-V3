@@ -5,9 +5,9 @@ import { LockKeyhole, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { useToast } from '../Toast'
-import { TaskShortcuts, type TaskOptions } from './TaskShortcuts'
+import { TaskActions, TaskShortcuts, type TaskOptions } from './TaskShortcuts'
 
-type Personal = Linkable & TaskOptions & { id: string; title: string; is_completed: boolean }
+type Personal = Linkable & TaskOptions & { created_at: string; id: string; title: string; is_completed: boolean }
 
 export default function PrivateTasks({ projectId }: { projectId?: string }) {
   const { profile } = useAuth()
@@ -24,7 +24,7 @@ function PersonalList({ owner, projectId }: { owner: string; projectId?: string 
     queryKey, gcTime: 0,
     queryFn: async () => {
       const { data, error } = await supabase.from('private_tasks')
-        .select('id,project_id,project_objective_id,title,is_required,due_date,is_completed').eq('owner_id', owner)
+        .select('id,created_at,project_id,project_objective_id,title,is_required,due_date,is_completed').eq('owner_id', owner)
         .order('is_completed').order('is_required', { ascending: false }).order('created_at', { ascending: false })
       if (error) throw error
       return data as Personal[]
@@ -74,7 +74,13 @@ function PersonalList({ owner, projectId }: { owner: string; projectId?: string 
           disabled={change.isPending} onChange={e => change.mutate({ id: task.id, patch: { is_completed: e.target.checked } })}/>
         <div className="min-w-0 flex-1">
           <p className={'daily-title break-words ' + (task.is_completed ? 'line-through text-text-muted' : 'font-semibold')}>{task.title}</p>
-          {!task.is_completed ? <div className="flex flex-wrap items-end gap-2"><TaskShortcuts task={task} save={patch => save(task.id, patch)}/><TaskProjectLink task={task} personal/></div> : <PrivacyLock/>}
+          <div className="flex items-start gap-1">
+            <PrivacyLock/>
+            {!task.is_completed && <TaskActions task={task}>
+              <TaskShortcuts task={task} save={patch => save(task.id, patch)}/>
+              <TaskProjectLink task={task} personal/>
+            </TaskActions>}
+          </div>
         </div>
         <button className="p-2 focus-ring" aria-label="Edit private task" onClick={() => {
           const next = window.prompt('Edit private task', task.title)?.trim()
