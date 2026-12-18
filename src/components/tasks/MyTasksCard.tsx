@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom'
 import { TaskProjectLink } from './TaskProjectLink'
 import { useSavedTab } from '../../hooks/useSavedTab'
 import { copyText, useWorkspaceContextMenu } from '../WorkspaceContextMenu'
@@ -204,6 +205,23 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
     enabled: Boolean(profile?.id),
     refetchInterval: 60_000,
   })
+
+  const location = useLocation()
+  const handledAlert = useRef<string | null>(null)
+  useEffect(() => {
+    const batchId = location.state?.assignmentBatch
+    if (!startWithAllSources || !batchId || handledAlert.current === location.key) return
+    const matches = tasksQuery.data?.filter(task => task.batch?.id === batchId)
+    const task = matches?.find(t => !t.is_completed) ?? matches?.[0]
+    if (!task) return
+    handledAlert.current = location.key
+    setSourceFilter('all')
+    setPriorityOnly(false)
+    if (task.is_completed) setCompletionView('all')
+    setHighlightedId(task.id)
+    requestAnimationFrame(() => rowRefs.current.get(task.id)?.scrollIntoView({block:'center'}))
+    window.setTimeout(() => setHighlightedId(current => current === task.id ? null : current), HIGHLIGHT_DURATION_MS)
+  }, [location.key, location.state, tasksQuery.data, startWithAllSources])
 
   useEffect(() => {
     if (!profile?.id) return
