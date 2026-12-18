@@ -32,16 +32,19 @@ function Measurements({ tool, change, expanded = false }: {expanded?: boolean; t
     </form>
   </>
 }
-function Shopping({ tool, measurements, change }: { tool: Extract<ProjectTool, {type:'shopping'}>; measurements: Measurement[]; change: (tool: ProjectTool) => void }) {
+export function Shopping({ tool, measurements, change, compact = false }: { compact?: boolean; tool: Extract<ProjectTool, {type:'shopping'}>; measurements: Measurement[]; change: (tool: ProjectTool) => void }) {
   const [name,setName] = useState('')
   const { details, loading } = useLinkDetails(name)
   return <>
-    {tool.items.map(item => { const entry = measurements.find(e => e.id === item.measurementId); return <div className="pt-shopping-item" key={item.id}>
-      <label className="pt-check"><input type="checkbox" aria-label={item.name} checked={item.done} onChange={e => change({ ...tool, items: tool.items.map(i => i.id === item.id ? { ...i, done:e.target.checked } : i) })} />{item.url ? <span>{item.done ? 'Bought' : 'Mark as bought'}</span> : <span className={item.done ? 'line-through text-text-muted' : ''}>{item.name}</span>}</label>
-      <ShoppingLink item={item} />
-      <label className="pt-link-label">Measurements<select aria-label={`Measurements for ${item.name}`} value={item.measurementId ?? ''} onChange={e => change({ ...tool, items: tool.items.map(i => i.id === item.id ? { ...i, measurementId:e.target.value || null } : i) })}><option value="">None</option>{measurements.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+    {tool.items.map(item => { const entry = measurements.find(e => e.id === item.measurementId); const actions = <>
+      {(!compact || measurements.length > 0 || item.measurementId) && <label className="pt-link-label">Measurements<select aria-label={`Measurements for ${item.name}`} value={item.measurementId ?? ''} onChange={e => change({ ...tool, items: tool.items.map(i => i.id === item.id ? { ...i, measurementId:e.target.value || null } : i) })}><option value="">None</option>{measurements.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
       {entry && <div className="pt-linked-measure"><MeasurementValues entry={entry} />{entry.notes && <p>{entry.notes}</p>}</div>}
       <Button size="sm" variant="ghost" onClick={() => { if (window.confirm(`Remove “${item.name}” from this shopping list?`)) change({ ...tool, items: tool.items.filter(i => i.id !== item.id) }) }}>Remove item</Button>
+      </>
+      return <div className="pt-shopping-item" key={item.id}>
+      <label className="pt-check"><input type="checkbox" aria-label={item.name} checked={item.done} onChange={e => change({ ...tool, items: tool.items.map(i => i.id === item.id ? { ...i, done:e.target.checked } : i) })} />{item.url ? <span>{item.done ? 'Bought' : 'Mark as bought'}</span> : <span className={item.done ? 'line-through text-text-muted' : ''}>{item.name}</span>}</label>
+      <ShoppingLink item={item} />
+      {compact ? <details><summary aria-label={`Options for ${item.name}`}>Options</summary>{actions}</details> : actions}
     </div> })}
     <form className="pt-add-form" onSubmit={e => { e.preventDefault(); if (loading || !name.trim() || (!details && name.trim().length > 160) || tool.items.length >= 200) return; change({ ...tool, items:[...tool.items,{id:crypto.randomUUID(),...(details ?? {name:name.trim()}),done:false,measurementId:null}] }); setName('') }}>
       {details && <ShoppingLink item={details} />}

@@ -15,7 +15,7 @@ import type { PortalStyle } from '../lib/appearance'
 const styles: { id: PortalStyle; name: string }[] = [
   { id: 'classic', name: 'Classic' }, { id: 'soft-gold', name: 'Soft Gold' }, { id: 'studio', name: 'Studio' },
 ]
-const memberPages: [string, string][] = [['Overview', '/'], ['Tasks', '/daily'], ['Projects', '/projects'], ['Calendar', '/calendar'], ['Booking & clients', '/sessions'], ['Forum & messages', '/content'], ['Media library', '/add-media']]
+const memberPages: [string, string][] = [['Overview', '/'], ['Tasks', '/daily'], ['Projects', '/projects'], ['Calendar', '/calendar'], ['Booking & clients', '/sessions'], ['Forum & messages', '/content'], ['Media library', '/add-media'], ['Task widget view', '/daily?view=widgets']]
 const adminPages: [string, string][] = [['Dashboard', '/admin'], ['Assign', '/admin/templates'], ['Assignment tools', '/admin/assign-classic'], ['Members', '/admin/my-team'], ['Template library', '/admin/template-library'], ['Analytics', '/admin/health'], ['Settings', '/admin/settings']]
 
 export default function Appearance() {

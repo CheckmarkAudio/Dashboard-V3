@@ -1,15 +1,16 @@
 import { useSavedTab } from '../hooks/useSavedTab'
 import { useQuery } from '@tanstack/react-query'
 import { fetchMemberAssignedTasks } from '../lib/queries/assignments'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import ShoppingLists from '../components/tasks/ShoppingLists'
+import WatchList from '../components/tasks/WatchList'
 import QuickTask from '../components/tasks/QuickTask'
 import {
   ChevronLeft,
   ChevronRight,
-  ZoomIn,
+  ZoomIn, ShoppingCart, CirclePlay,
   FolderKanban,
-  LayoutGrid,
   ListChecks,
   LockKeyhole,
   MonitorCog,
@@ -20,7 +21,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { Button, PageHeader } from '../components/ui'
 import { ProjectTasksPane } from './Projects'
 import MyTasksCard from '../components/tasks/MyTasksCard'
-import PrivateTasks from '../components/tasks/PrivateTasks'
+import PrivateTasks, { usePrivateTasks } from '../components/tasks/PrivateTasks'
 import {
   StudioAssignedTasksCard,
   TeamAssignedTasksCard,
@@ -36,27 +37,28 @@ import './DailyChecklist.css'
  * Worker-obviousness pass — starts on My Tasks, then lets the user
  * switch into secondary contexts from a sidebar. The old WorkspacePanel
  * rendered every task widget as equal-weight columns; that layout remains
- * available as a page-level Widget View toggle.
+ * available from Appearance.
  *
  * File name stays `DailyChecklist` for backward compat with route
  * mapping; the page title stays 'Tasks'.
  */
-type TaskPaneId = 'projects' | 'my_tasks' | 'team_tasks' | 'studio_tasks' | 'private'
-type TaskViewMode = 'focused' | 'widgets'
+type TaskPaneId = 'projects' | 'my_tasks' | 'team_tasks' | 'studio_tasks' | 'shopping' | 'watch'
 
 const TASK_PANES = [
-  { key: 'my_tasks', title: 'My Tasks', icon: ListChecks },
-  { key: 'private', title: 'Private Tasks', icon: LockKeyhole },
-  { key: 'projects', title: 'Project Tasks', icon: FolderKanban },
-  { key: 'team_tasks', title: 'Team Tasks', icon: Users },
-  { key: 'studio_tasks', title: 'Studio Tasks', icon: MonitorCog },
+  { key: 'my_tasks', title: 'My Tasks', label: 'My Tasks', section: 'Personal', icon: ListChecks },
+  { key: 'projects', title: 'Projects', label: 'Projects', section: 'Shared', icon: FolderKanban },
+  { key: 'team_tasks', title: 'Team', label: 'Team', section: 'Shared', icon: Users },
+  { key: 'studio_tasks', title: 'Studio', label: 'Studio', section: 'Shared', icon: MonitorCog },
+  { key: 'shopping', title: 'Shopping list', label: 'Shopping list', section: 'Lists', icon: ShoppingCart },
+  { key: 'watch', title: 'Watch list', label: 'Watch list', section: 'Lists', icon: CirclePlay },
 ] as const
 const TASK_SIZES = ['Compact', 'Standard', 'Focus in'] as const
 const DEFAULT_TASK_PANE = TASK_PANES[0]!
 
 function renderTaskPane(paneId: TaskPaneId): ReactNode {
   switch (paneId) {
-    case 'private': return <PrivateTasks />
+    case 'shopping': return <ShoppingLists />
+    case 'watch': return <WatchList />
     case 'projects': return <ProjectTasksPane />
     case 'team_tasks':
       return <TeamAssignedTasksCard />
@@ -64,7 +66,18 @@ function renderTaskPane(paneId: TaskPaneId): ReactNode {
       return <StudioAssignedTasksCard />
     case 'my_tasks':
     default:
-      return <MyTasksCard embedded />
+      return (
+        <div className="my-task-columns">
+          <section aria-label="Public">
+            <h3><Users size={16}/> Public</h3>
+            <MyTasksCard embedded startWithAllSources />
+          </section>
+          <section aria-label="Private">
+            <h3><LockKeyhole size={16}/> Private</h3>
+            <PrivateTasks />
+          </section>
+        </div>
+      )
   }
 }
 
@@ -74,12 +87,14 @@ function TaskProgress({ id }: { id: string }) {
     queryFn: () => fetchMemberAssignedTasks(id, { includeCompleted:true }),
     refetchInterval: 60000,
   })
-  if (!data) return null
-  const done = data.filter(task => task.is_completed).length
+  const { data: personal } = usePrivateTasks(id)
+  if (!data || !personal) return null
+  const total = data.length + personal.length
+  const done = [...data, ...personal].filter(task => task.is_completed).length
   return <div className="desk-counts">
-    <span>My tasks <strong>{done}/{data.length}</strong></span>
-    <progress aria-label="My tasks complete" max={data.length || 1} value={done}/>
-    <span>Open <strong>{data.length - done}</strong></span>
+    <span>Completed <strong>{done}/{total}</strong></span>
+    <progress aria-label="My tasks complete" max={total || 1} value={done}/>
+    <span>Open <strong>{total - done}</strong></span>
   </div>
 }
 
@@ -87,27 +102,21 @@ export default function DailyChecklist() {
   useDocumentTitle('Tasks - Checkmark Workspace')
   const { profile, appRole } = useAuth()
   const location = useLocation()
-  const [activePaneId, setActivePaneId] = useSavedTab<TaskPaneId>('daily','my_tasks',TASK_PANES.map(p=>p.key), location.state?.myTasks ? 'my_tasks' : undefined)
-  const [viewMode, setViewMode] = useState<TaskViewMode>('focused')
+  const [activePaneId, setActivePaneId] = useState<TaskPaneId>('my_tasks')
+  const navigate = useNavigate()
   useEffect(() => {
-    if (location.state?.myTasks) {
-      setActivePaneId('my_tasks')
-      setViewMode('focused')
-    }
+    setActivePaneId('my_tasks')
   }, [location.key])
-  const activePane = useMemo(
-    () => TASK_PANES.find((pane) => pane.key === activePaneId) ?? DEFAULT_TASK_PANE,
-    [activePaneId],
-  )
+  const activePane = TASK_PANES.find(pane => pane.key === activePaneId) ?? DEFAULT_TASK_PANE
   const [size, setSize] = useSavedTab<typeof TASK_SIZES[number]>('task-size', 'Standard', TASK_SIZES)
   const wide = useMediaQuery('(min-width: 1100px)')
   const [collapsed, setCollapsed] = useState(false)
 
-  if (viewMode === 'widgets') return (
+  if (new URLSearchParams(location.search).get('view') === 'widgets') return (
     <div className="portal-task-page space-y-5">
       <div>
         <PageHeader icon={ListChecks} title="Tasks" actions={
-          <Button variant="secondary" onClick={() => setViewMode('focused')} iconLeft={<ListChecks size={16} />}>
+          <Button variant="secondary" onClick={() => navigate('/daily', {replace:true})} iconLeft={<ListChecks size={16} />}>
             Main View
           </Button>
         } />
@@ -129,15 +138,17 @@ export default function DailyChecklist() {
         </header>
         {profile?.id && <TaskProgress id={profile.id} />}
         <nav aria-label="Task lists">
-          {TASK_PANES.map(({ key, title, icon: Icon }) => (
-            <button key={key} type="button" aria-label={title} title={title}
-              aria-current={activePane.key === key ? 'page' : undefined} onClick={() => setActivePaneId(key)}>
-              <Icon size={16}/><span>{title}</span>
-            </button>
+          {['Personal', 'Shared', 'Lists'].map(section => (
+            <div key={section} className="task-nav-group" role="group" aria-label={section}>
+              {section !== 'Personal' && <span aria-hidden="true">{section}</span>}
+              {TASK_PANES.filter(p => p.section === section).map(({key,label,icon:Icon}) => (
+                <button key={key} type="button" aria-label={label} title={label}
+                  aria-current={activePane.key === key ? 'page' : undefined} onClick={() => setActivePaneId(key)}>
+                  <Icon size={16}/><span>{label}</span>
+                </button>
+              ))}
+            </div>
           ))}
-          <button type="button" title="Widget View" aria-label="Widget View" onClick={() => setViewMode('widgets')}>
-            <LayoutGrid size={16}/><span>Widget View</span>
-          </button>
         </nav>
       </aside>
       <section className="task-sheet bg-surface" aria-label={activePane.title}>
@@ -153,7 +164,7 @@ export default function DailyChecklist() {
             ))}
           </div>
         </header>
-        {activePane.key !== 'my_tasks' && activePane.key !== 'private' && (
+        {['projects', 'team_tasks', 'studio_tasks'].includes(activePane.key) && (
           <div className="px-4 pt-3">
             <QuickTask/>
             <p className="mt-1 text-xs text-text-muted">Adds to My Tasks and Team Tasks</p>

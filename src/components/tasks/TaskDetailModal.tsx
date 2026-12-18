@@ -1,3 +1,4 @@
+import { webLink } from '../../domain/projectTools/links'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -593,7 +594,9 @@ export default function TaskDetailModal({
           <section>
             <Label>Description</Label>
             <p className="text-[13px] text-text leading-relaxed mt-1 whitespace-pre-line">
-              {task.description}
+              {task.category === 'Watch list' && webLink(task.description)
+                ? <a className="underline" href={webLink(task.description)} target="_blank" rel="noreferrer">Watch video ↗</a>
+                : task.description}
             </p>
           </section>
         ) : (

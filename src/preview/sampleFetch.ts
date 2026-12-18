@@ -1,8 +1,8 @@
 import { sampleProjectToolRpc } from './projectToolsSample.ts'
-import { sampleTables, sampleTasks, sampleSessions, sampleThreads, today } from './fixtures.ts'
+import { sampleMembers, sampleTables, sampleTasks, sampleSessions, sampleThreads, today } from './fixtures.ts'
 
 // Deliberately no network fallback. Unknown reads are empty; all writes fail
-// explicitly, except project toolboard edits held in memory. This adapter cannot
+// explicitly, except watch tasks and project toolboard edits held in memory. This adapter cannot
 // upload, send messages, or modify live records.
 export const sampleFetch: typeof fetch = async (input, init) => {
   const request = input instanceof Request ? input : new Request(input, init)
@@ -13,6 +13,24 @@ export const sampleFetch: typeof fetch = async (input, init) => {
   const blocked = () => respond({ message:'Sample preview is read-only. No changes were saved.', code:'SAMPLE_READ_ONLY' }, 403)
   if (url.pathname.includes('/rpc/')) {
     const rpc = url.pathname.split('/').pop()
+    if (rpc === 'assign_custom_task_to_members' || rpc === 'complete_assigned_task') {
+      const args = JSON.parse((typeof init?.body === 'string' ? init.body : await request.text()) || '{}')
+      if (rpc === 'complete_assigned_task') {
+        const video = sampleTasks.find(t => t.id === args.p_assigned_task_id && t.category === 'Watch list')
+        if (!video || typeof args.p_is_completed !== 'boolean') return blocked()
+        video.is_completed = args.p_is_completed
+        return respond(video)
+      }
+      const member = sampleMembers.find(m => m.id === args.p_member_ids?.[0])
+      if (args.p_category !== 'Watch list' || !member || typeof args.p_description !== 'string') return blocked()
+      const id = crypto.randomUUID()
+      sampleTasks.unshift(Object.assign({...sampleTasks[0]!}, {
+        id, title:args.p_title, category:args.p_category, description:args.p_description,
+        assigned_to:member.id, assigned_to_name:member.display_name, project_id:null, due_date:null,
+        is_completed:false, project_task_images:[], batch:{id, assigned_by:'dev-user',assignment_type:'custom_task'},
+      }))
+      return respond({batch_id:id,task_count:1,recipient_count:1,notification_count:0})
+    }
     if (rpc === 'save_project_toolboard') {
       const args = JSON.parse(typeof init?.body === 'string' ? init.body : await request.text())
       const result = sampleProjectToolRpc(rpc, args)!
