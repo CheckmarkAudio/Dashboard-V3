@@ -9,11 +9,8 @@ const AppearanceContext = createContext<{ palette: Palette; setPalette: (value: 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
   const desktop = useDesktopWorkspace()
   const [palette, setPaletteState] = useState<Palette>(() => {
-    try {
-      const stored = localStorage.getItem(PALETTE_KEY)
-      if (import.meta.env.DEV && __SAMPLE_BUILD__ && stored === null) return 'headliner'
-      return resolvePalette(stored)
-    } catch { return 'original' }
+    try { return resolvePalette(localStorage.getItem(PALETTE_KEY)) }
+    catch { return resolvePalette(null) }
   })
   useLayoutEffect(() => {
     document.documentElement.dataset.palette = palette

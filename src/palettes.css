@@ -343,3 +343,21 @@
 :root[data-theme=light][data-palette=headliner] .task-desk .desk-counts {border-color:#24231c2b}
 :root[data-theme=light][data-palette=headliner] .task-desk .task-sheet {box-shadow:var(--desk-shadow)}
 :root[data-theme=light][data-palette=headliner] .studio-buddy-panel .desktop-update-check :is(button,a) {color:var(--scheme-link)}
+
+/* Carry the gallery's dark desk, cream writing surfaces and yellow controls
+   through the other workbench views without changing the daylight palette. */
+:root:root:root[data-theme=dark][data-palette=headliner] .workbench-shell {
+  --color-text:var(--scheme-ink);
+  --color-text-muted:#50535a;
+  --color-text-light:#595c63;
+  --color-border:#cac9c5;
+  --color-surface-lifted:#fffefa;
+}
+:root:root:root[data-theme=dark][data-palette=headliner] .workbench-shell .workbench-route :is(.portal-page-header,.studio-page-heading,.calendar-page > .studio-page-heading,.media-workspace > .studio-page-heading) h1 {
+  font-family:var(--font-sans);
+  font-weight:680;
+  letter-spacing:-.035em;
+  color:var(--scheme-ink);
+}
+:root[data-palette=headliner] .workbench-shell .desk-counts progress {accent-color:var(--scheme-accent)}
+:root[data-palette=headliner] .workbench-shell .desk-counts progress::-webkit-progress-value {background:var(--scheme-accent)}
