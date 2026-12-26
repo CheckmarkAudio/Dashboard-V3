@@ -1,3 +1,5 @@
+import { TaskDates } from '../TaskSchedule'
+import { taskDescription, validTaskDates } from '../../../lib/taskDates'
 import { useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Building2, Flag, Send, Users } from 'lucide-react'
@@ -58,6 +60,7 @@ export default function AdminTaskCreateModal({
   // ─── Form state — mirrors TaskRequestModal order exactly ──────────
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [startDate, setStartDate] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [priority, setPriority] = useState(false)
   const [recurrence, setRecurrence] = useState<RecurrenceFrequency>('off')
@@ -77,7 +80,7 @@ export default function AdminTaskCreateModal({
         [
           {
             title: title.trim(),
-            description: description.trim() || null,
+            description: taskDescription(description, startDate),
             category: stage,
             due_date: dueDate || null,
             is_required: priority,
@@ -110,11 +113,11 @@ export default function AdminTaskCreateModal({
   })
 
   const canSubmit = useMemo(() => {
-    if (assignMutation.isPending) return false
+    if (assignMutation.isPending || !validTaskDates(startDate, dueDate)) return false
     if (title.trim().length === 0) return false
     if (scope === 'member' && selectedIds.size === 0) return false
     return true
-  }, [assignMutation.isPending, title, selectedIds.size, scope])
+  }, [assignMutation.isPending, title, selectedIds.size, scope, startDate, dueDate])
 
   function toggleRecipient(id: string) {
     setSelectedIds((prev) => {
@@ -225,14 +228,7 @@ export default function AdminTaskCreateModal({
         </Field>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="Due date (optional)">
-            <input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl bg-surface border border-border text-sm focus-ring text-text"
-            />
-          </Field>
+          <TaskDates startDate={startDate} dueDate={dueDate} onStart={setStartDate} onDue={setDueDate} />
 
           <Field label="Priority">
             <button

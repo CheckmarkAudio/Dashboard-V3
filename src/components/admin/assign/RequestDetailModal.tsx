@@ -1,3 +1,4 @@
+import { readTaskDates, taskCalendarDate } from '../../../lib/taskDates'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -51,6 +52,9 @@ export default function RequestDetailModal({
 
   const isDelete = request.kind === 'delete'
   const isEdit = request.kind === 'edit'
+  const { description, start_date } = request.kind === 'create'
+    ? readTaskDates({ description: request.description })
+    : { description: request.description, start_date: null }
   const isCreate = request.kind === 'create'
 
   const invalidate = () => {
@@ -245,9 +249,14 @@ export default function RequestDetailModal({
 
         {isCreate && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12px]">
+            {start_date && (
+              <DetailRow label="Starts">
+                {taskCalendarDate(start_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+              </DetailRow>
+            )}
             {request.due_date && (
               <DetailRow label="Due">
-                {new Date(request.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                {taskCalendarDate(request.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
               </DetailRow>
             )}
             {request.category && <DetailRow label="Stage">{request.category}</DetailRow>}
@@ -263,9 +272,9 @@ export default function RequestDetailModal({
         {/* Description / reason — common to all kinds. */}
         <section>
           <Label>{isDelete || isEdit ? 'Reason' : 'Description'}</Label>
-          {request.description ? (
+          {description ? (
             <p className="text-[13px] text-text leading-relaxed mt-1 whitespace-pre-line">
-              {request.description}
+              {description}
             </p>
           ) : (
             <p className="text-[12px] text-text-light italic mt-1">

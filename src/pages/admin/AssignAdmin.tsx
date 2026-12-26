@@ -1,3 +1,5 @@
+import { TaskDates } from '../../components/tasks/TaskSchedule'
+import { adminTaskChanges, validTaskDates } from '../../lib/taskDates'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -1249,6 +1251,7 @@ function SingleTaskEditModal({
   const [title, setTitle] = useState(task.title)
   const [description, setDescription] = useState(task.description ?? '')
   const [category, setCategory] = useState<string>(task.category ?? '')
+  const [startDate, setStartDate] = useState(task.start_date ?? '')
   const [dueDate, setDueDate] = useState(task.due_date ?? '')
   const [recurrence, setRecurrence] = useState<RecurrenceFrequency>(
     () => specToFreq(task.recurrence_spec),
@@ -1278,25 +1281,13 @@ function SingleTaskEditModal({
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const payload: Parameters<typeof adminUpdateAssignedTask>[1] = {}
-      if (title.trim() !== task.title) {
-        payload.title = title.trim()
-      }
-      const trimmedDesc = description.trim()
-      const currentDesc = task.description ?? ''
-      if (trimmedDesc !== currentDesc) {
-        if (trimmedDesc) payload.description = trimmedDesc
-        else payload.clearDescription = true
-      }
+      const payload: Parameters<typeof adminUpdateAssignedTask>[1] = adminTaskChanges(
+        task, { title, description, startDate, dueDate },
+      )
       const currentCategory = task.category ?? ''
       if (category !== currentCategory) {
         if (category) payload.category = category
         else payload.clearCategory = true
-      }
-      const currentDue = task.due_date ?? ''
-      if (dueDate !== currentDue) {
-        if (dueDate) payload.due_date = dueDate
-        else payload.clearDue = true
       }
       // Recurrence — diff against current. Off → clear; otherwise set.
       const currentFreq = specToFreq(task.recurrence_spec)
@@ -1409,13 +1400,7 @@ function SingleTaskEditModal({
                 <option value="book">Book</option>
               </select>
             </div>
-            <Input
-              id="edit-task-due"
-              label="Due date"
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-            />
+            <TaskDates startDate={startDate} dueDate={dueDate} onStart={setStartDate} onDue={setDueDate} />
           </div>
 
           {/* Recurrence — diffs against current spec at submit. */}
@@ -1541,7 +1526,7 @@ function SingleTaskEditModal({
             variant="primary"
             onClick={() => mutation.mutate()}
             loading={mutation.isPending}
-            disabled={!title.trim()}
+            disabled={!title.trim() || !validTaskDates(startDate, dueDate)}
           >
             Save changes
           </Button>

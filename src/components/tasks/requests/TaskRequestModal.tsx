@@ -1,3 +1,5 @@
+import { TaskDates } from '../TaskSchedule'
+import { taskDescription, validTaskDates } from '../../../lib/taskDates'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Flag, Plus, Send, Trash2 } from 'lucide-react'
@@ -15,6 +17,7 @@ interface RequestDraft {
   tempId: string
   title: string
   description: string
+  startDate: string
   dueDate: string
   priority: boolean
   recurrence: RecurrenceFrequency
@@ -28,6 +31,7 @@ function emptyRequestDraft(): RequestDraft {
         : Math.random().toString(36).slice(2),
     title: '',
     description: '',
+    startDate: '',
     dueDate: '',
     priority: false,
     recurrence: 'off',
@@ -60,7 +64,7 @@ export default function TaskRequestModal({ onClose }: { onClose: () => void }) {
         .map((draft) =>
           submitTaskRequest({
             title: draft.title.trim(),
-            description: draft.description.trim() || null,
+            description: taskDescription(draft.description, draft.startDate),
             due_date: draft.dueDate || null,
             recurrence_spec: recurrenceToSpec(draft.recurrence),
             is_required: draft.priority,
@@ -84,7 +88,8 @@ export default function TaskRequestModal({ onClose }: { onClose: () => void }) {
   })
 
   const validDraftCount = drafts.filter((draft) => draft.title.trim().length > 0).length
-  const canSubmit = validDraftCount > 0 && !submitMutation.isPending
+  const canSubmit = validDraftCount > 0 &&
+    drafts.every(d => !d.title.trim() || validTaskDates(d.startDate, d.dueDate)) && !submitMutation.isPending
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -205,14 +210,8 @@ function RequestDraftCard({
       </Field>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Field label="Due date (optional)">
-          <input
-            type="date"
-            value={draft.dueDate}
-            onChange={(event) => onChange({ dueDate: event.target.value })}
-            className="w-full px-3 py-2.5 rounded-xl bg-surface border border-border text-sm focus-ring text-text"
-          />
-        </Field>
+        <TaskDates startDate={draft.startDate} dueDate={draft.dueDate}
+          onStart={startDate => onChange({ startDate })} onDue={dueDate => onChange({ dueDate })} />
 
         <Field label="Priority">
           <button
