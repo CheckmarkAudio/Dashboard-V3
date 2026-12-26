@@ -33,7 +33,7 @@ export function TaskActions({ task, children }: {
   const deadline = Date.parse(task.created_at) + 6000
   const [mode, setMode] = useState<'auto' | 'hover' | 'open' | 'closed'>(() => {
     const remaining = deadline - Date.now()
-    return remaining > 0 && remaining <= 6000 ? 'auto' : 'closed'
+    return window.matchMedia('(hover: hover) and (pointer: fine)').matches && remaining > 0 && remaining <= 6000 ? 'auto' : 'closed'
   })
   const root = useRef<HTMLDivElement>(null)
   const menu = useRef<HTMLDivElement>(null)

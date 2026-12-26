@@ -7,7 +7,7 @@ import ShoppingLists from '../components/tasks/ShoppingLists'
 import WatchList from '../components/tasks/WatchList'
 import QuickTask from '../components/tasks/QuickTask'
 import {
-  ChevronLeft,
+  ChevronDown, ChevronLeft,
   ChevronRight,
   ZoomIn, ShoppingCart, CirclePlay,
   FolderKanban,
@@ -28,7 +28,8 @@ import {
 } from '../components/tasks/AssignedTaskBoards'
 import WorkspacePanel from '../components/dashboard/WorkspacePanel'
 import { TASKS_WIDGET_DEFINITIONS } from '../components/dashboard/widgetRegistry'
-import { useMediaQuery } from '../hooks/useDesktopWorkspace'
+import { useDesktopWorkspace, useMediaQuery } from '../hooks/useDesktopWorkspace'
+import { useAppearance } from '../contexts/AppearanceContext'
 import './DailyChecklist.css'
 
 /**
@@ -109,6 +110,9 @@ export default function DailyChecklist() {
   }, [location.key])
   const activePane = TASK_PANES.find(pane => pane.key === activePaneId) ?? DEFAULT_TASK_PANE
   const [size, setSize] = useSavedTab<typeof TASK_SIZES[number]>('task-size', 'Standard', TASK_SIZES)
+  const { style } = useAppearance()
+  const desktop = useDesktopWorkspace()
+  const phone = !desktop && style !== 'classic'
   const wide = useMediaQuery('(min-width: 1100px)')
   const [collapsed, setCollapsed] = useState(false)
 
@@ -128,7 +132,22 @@ export default function DailyChecklist() {
 
   return (
     <div className="portal-task-page task-desk" data-size={size}>
-      <aside className={wide && collapsed ? 'workbench-project-rail' : 'workbench-project-tools'} aria-label="Task sections">
+      {phone ? <div className="phone-task-controls">
+        <div className="phone-title-row">
+          <div className="phone-choice">
+            <h1>{activePane.title}</h1><ChevronDown size={21} aria-hidden="true"/>
+            <select aria-label="Task list" value={activePaneId} onChange={event => setActivePaneId(event.target.value as TaskPaneId)}>
+              {TASK_PANES.map(pane => <option key={pane.key} value={pane.key}>{pane.label}</option>)}
+            </select>
+          </div>
+          <label className="phone-choice phone-type-size">Aa<ChevronDown size={15} aria-hidden="true"/>
+            <select aria-label="Task text size" value={size} onChange={event => setSize(event.target.value as typeof size)}>
+              {TASK_SIZES.map(option => <option key={option}>{option}</option>)}
+            </select>
+          </label>
+        </div>
+        {activePane.key === 'my_tasks' && profile?.id && <TaskProgress id={profile.id}/>}
+      </div> : <aside className={wide && collapsed ? 'workbench-project-rail' : 'workbench-project-tools'} aria-label="Task sections">
         <header>
           <h1>Tasks</h1>
           {wide && <button type="button" aria-label={collapsed ? 'Expand task tools' : 'Collapse task tools'}
@@ -150,9 +169,9 @@ export default function DailyChecklist() {
             </div>
           ))}
         </nav>
-      </aside>
+      </aside>}
       <section className="task-sheet bg-surface" aria-label={activePane.title}>
-        <header>
+        {!phone && <header>
           <h2>{activePane.title}</h2>
           <div role="group" aria-label="Task size">
             {TASK_SIZES.map(option => (
@@ -163,7 +182,7 @@ export default function DailyChecklist() {
               </button>
             ))}
           </div>
-        </header>
+        </header>}
         {['projects', 'team_tasks', 'studio_tasks'].includes(activePane.key) && (
           <div className="px-4 pt-3">
             <QuickTask/>

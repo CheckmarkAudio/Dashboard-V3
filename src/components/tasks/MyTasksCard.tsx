@@ -446,7 +446,7 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
   const hasAnyPending = pendingVisibleTasks.length > 0 || pendingNewRequests.length > 0
 
   const toolbar = (
-    <div className="shrink-0 space-y-2 mb-2">
+    <div className="task-entry shrink-0 space-y-2 mb-2">
       <QuickTask input={titleInput} rowRefs={rowRefs} onCreated={() => {
         setPriorityOnly(false)
         setSourceFilter('all')
@@ -491,7 +491,7 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
           line. "Self Assigned" shortened to "Self" so the full row
           fits comfortably in the narrow widget column. Due header
           uses `ml-auto` so it always anchors to the right edge. */}
-      <div className="shrink-0 flex items-center gap-1.5 px-2 mb-1 flex-wrap">
+      <div className="task-filters shrink-0 flex items-center gap-1.5 px-2 mb-1 flex-wrap">
         <CompletedToggle show={showCompleted} onToggle={() => setCompletionView(showCompleted ? 'open' : 'all')} />
         <PriorityToggle
           active={priorityOnly}

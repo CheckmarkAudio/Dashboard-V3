@@ -4,13 +4,12 @@ import MediaShortcut from './media/MediaShortcut'
 import { useDesktopWorkspace } from '../hooks/useDesktopWorkspace'
 import WorkbenchHeader from './workbench/WorkbenchHeader'
 import './workbench/Workbench.css'
+import './app/PhoneWorkspace.css'
 import AppNavigation, { ConnectionStatus } from './app/AppNavigation'
 import QuickSend from './messages/QuickSend'
 import SamplePreviewBadge from './SamplePreviewBadge'
-import AppearanceLink from './AppearanceLink'
 import { Suspense, useState, useRef, useEffect, type ComponentType } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { useFocusTrap } from '../hooks/useFocusTrap'
@@ -19,23 +18,20 @@ import { useQuickKeyListener } from '../hooks/useQuickKeyListener'
 import { usePresenceHeartbeat } from '../lib/presence/usePresenceHeartbeat'
 import { APP_ROUTES } from '../app/routes'
 import ErrorBoundary from './ErrorBoundary'
-import HeaderActivityBar from './HeaderActivityBar'
 import WorkspaceJump from './WorkspaceJump'
 import NotificationsBell from './notifications/NotificationsBell'
-import MessagesBell from './messages/MessagesBell'
 import CommunicationNotifier from './communication/CommunicationNotifier'
 import { DmDockProvider } from './messages/DmDockContext'
 import DmDock from './messages/DmDock'
 import FlywheelDemoBadge from './flywheel/FlywheelDemoBadge'
 import ForcePasswordChangeModal from './auth/ForcePasswordChangeModal'
 import MemberAvatar from './members/MemberAvatar'
-import { fetchTeamSiteBranding, teamSiteBrandingKeys } from '../lib/queries/teamSiteBranding'
 import type { LucideProps } from 'lucide-react'
 import {
   LayoutDashboard, Users, Calendar, Settings, Gauge,
-  Menu, X, ChevronDown, ClipboardList, CheckSquare,
+  X, ChevronDown, ClipboardList, CheckSquare,
   BarChart3, Briefcase, MessageSquare, Sun, Moon,
-  Loader2, FolderUp, FolderKanban, Palette, Pencil,
+  Loader2, FolderUp, FolderKanban, Palette,
 } from 'lucide-react'
 
 /**
@@ -110,6 +106,10 @@ const mainLinks: NavLinkDef[] = [
   { to: APP_ROUTES.member.addMedia, icon: FolderUp, label: 'Media' },
 ]
 
+const phoneMoreLinks = mainLinks.filter(({to}) =>
+  to !== APP_ROUTES.member.tasks && to !== APP_ROUTES.member.projects && to !== APP_ROUTES.member.addMedia
+)
+
 /* ── Menu-Sidebar v5.2 — Admin menu ──
    "Flywheel" removed in April 2026; everything merged into Analytics.
    Same chart content now lives under /admin/health. */
@@ -144,27 +144,11 @@ export default function Layout() {
   const desktop = useDesktopWorkspace()
   const { resolved: resolvedTheme, toggle: toggleTheme } = useTheme()
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [adminExpanded, setAdminExpanded] = useState(true)
-
-  const siteBrandingQuery = useQuery({
-    queryKey: teamSiteBrandingKeys.current(),
-    queryFn: fetchTeamSiteBranding,
-    enabled: Boolean(profile?.id),
-    staleTime: 5 * 60_000,
-  })
-  const siteBranding = siteBrandingQuery.data
-  const siteBannerOpacity = siteBranding?.site_banner_url
-    ? Math.max(0, Math.min(100, siteBranding.site_banner_opacity)) / 100
-    : 0
-  const siteBannerThemeOpacity = siteBranding?.site_banner_url
-    ? 1 - siteBannerOpacity
-    : 1
-  const siteBannerReadabilityOpacity = siteBranding?.site_banner_url
-    ? 0.28 + siteBannerThemeOpacity * 0.32
-    : 1
+  const [adminExpanded, setAdminExpanded] = useState(desktop)
 
   const navigate = useNavigate()
   const location = useLocation()
+  useEffect(() => { setSidebarOpen(false) }, [location.key, desktop])
   usePresenceHeartbeat(profile?.id)
   const mainRef = useRef<HTMLElement>(null)
   useEffect(() => { mainRef.current?.scrollTo({ top: 0 }) }, [location.pathname])
@@ -174,16 +158,12 @@ export default function Layout() {
   useQuickKeyListener()
 
   useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 760px)')
-    const closeOnDesktop = () => { if (desktop.matches) setSidebarOpen(false) }
-    desktop.addEventListener('change', closeOnDesktop)
-    return () => desktop.removeEventListener('change', closeOnDesktop)
-  }, [])
-
-  useEffect(() => {
     if (!sidebarOpen) return
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSidebarOpen(false)
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      // Let an open search, notification or message dialog handle Escape first.
+      if (e.target instanceof Element && e.target.closest('[role="dialog"]') !== drawerRef.current) return
+      setSidebarOpen(false)
     }
     document.addEventListener('keydown', handleEscape)
     return () => document.removeEventListener('keydown', handleEscape)
@@ -196,7 +176,7 @@ export default function Layout() {
     <div className="flex flex-col h-full">
       <nav className="flex-1 px-3 pt-4 pb-3 space-y-0.5 overflow-y-auto" aria-label="Main navigation">
         <p className="px-3 pt-2 pb-2 text-label">Workspace</p>
-        {mainLinks.map(link => (
+        {(desktop ? mainLinks : phoneMoreLinks).map(link => (
           <NavItem key={link.to} link={link} onNavigate={closeDrawer} />
         ))}
 
@@ -236,190 +216,46 @@ export default function Layout() {
   return (
     <DmDockProvider>
     <div
-      className={desktop ? "workbench-shell" : "dashboard-shell workspace-shell"}
+      className={desktop ? "workbench-shell" : "dashboard-shell workspace-shell phone-workspace"}
     >
       <a href="#main-content" className="skip-link">Skip to main content</a>
 
-      {!desktop && <aside className="workspace-sidebar hidden lg:flex" aria-label="Workspace sidebar">
-        <NavLink to="/" className="workspace-brand focus-ring">
-          {/* Preserve the original headphones-and-microphone logo and brand name. */}
-          <HeadsetMark className="w-10 h-10"/>
-          <span><strong><AudioWordmark/></strong><small>Workspace</small></span>
-        </NavLink>
-        {renderSidebar('desktop-admin-nav')}
-        <button className="workspace-account focus-ring" onClick={() => profile?.id && navigate(`/profile/${profile.id}`)} disabled={!profile?.id}>
-          <MemberAvatar member={profile} size="sm" />
-          <span><strong>{profile?.display_name ?? 'Your profile'}</strong><small>{appRole} · Account</small></span>
-        </button>
-      </aside>}
       <div className="workspace-body">
-      {/* Workspace tools and the existing configurable site banner. */}
-      {desktop ? <WorkbenchHeader openMenu={() => setSidebarOpen(true)} links={[...mainLinks, { to: '/messages', icon: MessageSquare, label: 'Messages' }, appearanceLink, ...(canAccessAdmin ? [...adminLinks, settingsLink] : [])]} /> : <header className="workspace-header relative border-b border-border shrink-0 z-40 bg-surface">
-        <div className="workspace-header-banner relative">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          {siteBranding?.site_banner_url ? (
-            <>
-              <img
-                src={siteBranding.site_banner_url}
-                alt=""
-                className={[
-                  'absolute inset-0 h-full w-full',
-                  siteBranding.site_banner_fit === 'contain'
-                    ? 'object-contain'
-                    : siteBranding.site_banner_fit === 'original'
-                      ? 'object-none object-center'
-                      : 'object-cover',
-                ].join(' ')}
-                style={{ opacity: siteBannerOpacity }}
-              />
-              <div
-                className="absolute inset-0 bg-[radial-gradient(circle_at_18%_0%,rgba(212,170,74,0.14),transparent_32%),linear-gradient(90deg,rgba(255,255,255,0.03),transparent_42%,rgba(212,170,74,0.05))]"
-                style={{ opacity: siteBannerThemeOpacity }}
-              />
-              <div
-                className="absolute inset-0 bg-gradient-to-r from-bg/38 via-bg/10 to-bg/30"
-                style={{ opacity: siteBannerReadabilityOpacity }}
-              />
-            </>
-          ) : (
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_0%,rgba(212,170,74,0.10),transparent_32%),linear-gradient(90deg,rgba(255,255,255,0.03),transparent_42%,rgba(212,170,74,0.05))]" />
-          )}
-          <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold/28 to-transparent" />
-        </div>
-        {canAccessAdmin && (
-          <NavLink
-            to={`${APP_ROUTES.admin.settings}?section=branding`}
-            className="workspace-edit-header focus-ring"
-            aria-label="Edit header"
-            title="Edit header"
-          >
-            <Pencil size={12} aria-hidden="true" />
-            <span>Edit header</span>
-          </NavLink>
-        )}
+      {desktop && <WorkbenchHeader openMenu={() => setSidebarOpen(true)} links={[...mainLinks, { to: '/messages', icon: MessageSquare, label: 'Messages' }, appearanceLink, ...(canAccessAdmin ? [...adminLinks, settingsLink] : [])]} />}
 
-        <div className="workspace-toolbar relative z-10">
-          {/* Mobile hamburger */}
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="workspace-mobile-trigger p-2 rounded-xl hover:bg-surface-hover transition-colors text-text-muted lg:hidden mr-2"
-            aria-label="Open navigation menu"
-          >
-            <Menu size={20} aria-hidden="true" />
-          </button>
-
-          {/* Left: Logo + brand. The two-line text block hides below md
-              so the logo alone stays visible at narrow widths — matches
-              GitHub's approach of compressing the brand chrome before
-              compressing the nav. */}
-          <div className="workspace-mobile-brand flex items-center gap-3 min-w-0 shrink-0 lg:hidden">
-            <HeadsetMark className="w-10 h-10"/>
-            <div className="leading-tight hidden md:block">
-              <h1 className="font-bold text-[15px] tracking-[-0.02em] text-text whitespace-nowrap"><AudioWordmark/></h1>
-              <p className="text-[12px] brand-caption font-medium whitespace-nowrap">Workspace</p>
-            </div>
-          </div>
-
-          <WorkspaceJump links={[...mainLinks, appearanceLink, ...(canAccessAdmin ? [...adminLinks, settingsLink,
-            { to: APP_ROUTES.admin.templateLibrary, icon: ClipboardList, label: 'Template library' },
-            { to: APP_ROUTES.admin.assignClassic, icon: ClipboardList, label: 'Classic assignment tools' },
-          ] : [])]} />
-          {/* Cross-workspace controls */}
-          <div className="workspace-utilities flex items-center gap-3 min-w-0">
-            {/* Skin pass 2026-05-06 — SocialLinks (the small Instagram /
-                TikTok / YouTube icons that were here as frontend-only
-                stubs) removed per user direction "remove the small
-                social media icons in the very top of the website." The
-                live follower-count SocialStatsBar used by Overview/Hub stays —
-                that's a separate component with real counts and compact route
-                action-strip variants. */}
-
-            {/* Skin pass 2026-05-06 — Book a Session moved back to the
-                Overview page (sits to the right of the member panel
-                via MemberHighlights' actions slot) per user feedback.
-                Layout's top-bar reserves space for cross-app utilities
-                only (activity bar, theme toggle, profile, bell). */}
-
-
-
-
-            {/* Theme toggle — light/dark. System preference stays accessible
-                via ThemeContext for anyone who wants a future Settings UI. */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="shrink-0 p-2 rounded-lg text-text-muted hover:bg-surface-hover hover:text-gold transition-colors focus-ring"
-              aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
-              title={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
-            >
-              {resolvedTheme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-            </button>
-
-            {/* Communication shortcuts stay together beside the account control. */}
-            <SamplePreviewBadge />
-            <AppearanceLink />
-            <QuickKeys/><MediaShortcut />
-            <MessagesBell />
-            <NotificationsBell />
-
-            {/* Profile — clickable to the signed-in user's own profile */}
-            <button
-              onClick={() => profile?.id && navigate(`/profile/${profile.id}`)}
-              disabled={!profile?.id}
-              aria-label="Open my profile"
-              className="workspace-profile flex items-center gap-3 hover:opacity-80 transition-opacity cursor-pointer focus-ring rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {/* Avatar — Lean 7 super-PR uses the canonical
-                  `<MemberAvatar />` so an uploaded profile photo
-                  shows up in the top bar instead of just the
-                  initial. Wrapped with the existing thicker ring
-                  per the mockup. */}
-              <span
-                className="ring-[3px] ring-white/12 rounded-full shrink-0 inline-flex"
-                title={profile?.email ?? 'Signed in'}
-              >
-                <MemberAvatar member={profile} size="md" />
-              </span>
-              <div className="workspace-profile-name text-right hidden sm:block">
-                <p className="text-[13px] font-semibold text-text tracking-tight truncate max-w-[140px]">
-                  {profile?.display_name ?? 'User'}
-                </p>
-                <p className="text-[11px] text-text-light truncate max-w-[180px]">
-                  {appRole}
-                </p>
-              </div>
-            </button>
-          </div>
-        </div>
-        </div>
-        <div className="workspace-time-zone relative z-10" aria-label="Activity timeline">
-          <div className="workspace-time-zone-inner">
-            <div className="workspace-activity"><HeaderActivityBar /></div>
-          </div>
-        </div>
-      </header>}
-
-      {/* ── Mobile drawer (unchanged — uses vertical sidebar JSX) ── */}
-      {sidebarOpen && (
-        <div className="workspace-mobile-drawer fixed inset-0 z-50" ref={drawerRef} role="dialog" aria-modal="true" aria-label="Navigation menu">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" role="presentation" onClick={() => setSidebarOpen(false)} />
+      {/* Keep the phone tools mounted so closing More preserves message drafts. */}
+      {(!desktop || sidebarOpen) && (
+        <div hidden={!sidebarOpen} className="workspace-mobile-drawer fixed inset-0 z-50" ref={drawerRef} role={sidebarOpen ? "dialog" : undefined} aria-modal={sidebarOpen || undefined} aria-label="Navigation menu">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" role="presentation" onClick={closeDrawer} />
           <aside className="relative w-[220px] bg-surface h-full shadow-2xl animate-slide-in">
-            <button
-              onClick={() => setSidebarOpen(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-surface-hover text-text-muted"
-              aria-label="Close navigation menu"
-            >
-              <X size={18} aria-hidden="true" />
-            </button>
+            <button type="button" onClick={closeDrawer} className="phone-close absolute top-4 right-4 p-1.5 rounded-lg hover:bg-surface-hover text-text-muted"
+              aria-label="Close navigation menu"><X size={20} /></button>
+            {!desktop && <>
+              <div className="phone-wordmark"><HeadsetMark/><AudioWordmark/></div>
+              <SamplePreviewBadge/>
+              <WorkspaceJump links={[...mainLinks, { to:'/messages', icon:MessageSquare, label:'Messages' }, appearanceLink, ...(canAccessAdmin ? [...adminLinks, settingsLink,
+                { to: APP_ROUTES.admin.templateLibrary, icon: ClipboardList, label: 'Template library' },
+                { to: APP_ROUTES.admin.assignClassic, icon: ClipboardList, label: 'Classic assignment tools' },
+              ] : [])]}/>
+              <div className="phone-account">
+                <button className="focus-ring" onClick={() => profile?.id && navigate(`/profile/${profile.id}`)} disabled={!profile?.id}>
+                  <MemberAvatar member={profile} size="sm" />
+                  <span><strong>{profile?.display_name ?? 'Your profile'}</strong><small>{appRole} · Account</small></span>
+                </button>
+                <NotificationsBell/>
+              </div>
+              <QuickSend/>
+            </>}
             {renderSidebar('mobile-admin-nav')}
             <NavItem link={appearanceLink} onNavigate={closeDrawer} />
-            <button type="button" className="p-3 focus-ring" onClick={toggleTheme}>{resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
+            <button type="button" className="p-3 focus-ring" onClick={toggleTheme}>{!desktop && (resolvedTheme === 'dark' ? <Sun size={16}/> : <Moon size={16}/>)} {resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
+            {!desktop && <>
+              <div className="phone-shortcuts"><QuickKeys/><MediaShortcut/></div>
+            </>}
           </aside>
         </div>
       )}
-
       <ConnectionStatus />
-      {!desktop && <QuickSend />}
       {/* Routed pages retain their existing state, permissions, and actions. */}
       <main ref={mainRef} id="main-content" className="workspace-main flex-1 flex flex-col min-w-0" tabIndex={-1}>
         <div className="workspace-content flex-1 p-4 lg:p-7">
