@@ -56,6 +56,10 @@ export interface AssignmentBatchRef {
 export type AssignedTaskScope = 'member' | 'studio'
 
 export interface AssignedTask {
+  // Decoded by readTaskDates at the RPC boundary.
+  start_date?: string | null
+  legacy_window?: string
+  legacy_header?: string
   project_id?: string | null
   project_objective_id?: string | null
   completed_by_name?: string | null

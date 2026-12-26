@@ -1,3 +1,5 @@
+import { compareStarts } from '../../lib/taskDates'
+import { TaskScheduleTabs, useTaskSchedule } from './TaskSchedule'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, Check, Inbox, Loader2, Plus } from 'lucide-react'
@@ -28,9 +30,10 @@ import {
 // which created a visible "double box" (outer widget card + inner
 // widget-style card with a bolder heading inside it).
 
-export function TeamAssignedTasksCard() {
+export function TeamAssignedTasksCard({ showSchedule = false }: { showSchedule?: boolean } = {}) {
   return (
     <AssignmentBoardBody
+      showSchedule={showSchedule}
       emptyTitle="No team tasks"
       emptyBody="Shared tasks will appear here."
       queryKeyPrefix="team-assigned-tasks"
@@ -64,12 +67,14 @@ function AssignmentBoardBody({
   emptyBody,
   queryKeyPrefix,
   queryFn,
+  showSchedule = false,
   sectionedByStudioSpace = false,
 }: {
   emptyTitle: string
   emptyBody: string
   queryKeyPrefix: string
   queryFn: (userId: string, opts?: { includeCompleted?: boolean }) => Promise<AssignedTask[]>
+  showSchedule?: boolean
   sectionedByStudioSpace?: boolean
 }) {
   const { profile } = useAuth()
@@ -147,6 +152,7 @@ function AssignmentBoardBody({
       <div className="min-w-0 flex-1">
         <p className={'daily-title break-words ' + (task.is_completed ? 'line-through text-text-muted' : 'font-semibold')}>{task.title}</p>
         {task.is_completed && task.completed_by_name && <p className="text-sm font-semibold text-gold">Completed by {task.completed_by_name}</p>}
+        {task.start_date && <p className="text-xs text-gold">Starts {formatDueShort(task.start_date)}</p>}
         {label && <p className="text-xs text-text-muted">Assigned to {label}</p>}
         {!task.can_complete && !task.is_completed && <p className="text-xs text-text-muted">Project members only</p>}
       </div>
@@ -157,10 +163,11 @@ function AssignmentBoardBody({
   // Pre-filter tasks (completed eye) — used both for the visible list
   // and for the Priority pill's count (so the count reflects what the
   // user could see, not the whole archive).
+  const schedule = useTaskSchedule(tasksQuery.data, showSchedule ? 'scheduled' : 'active')
   const preFilteredTasks = useMemo(() => {
-    const tasks = tasksQuery.data ?? []
+    const tasks = schedule.tasks
     return showCompleted ? tasks : tasks.filter((task) => !task.is_completed)
-  }, [showCompleted, tasksQuery.data])
+  }, [showCompleted, schedule.tasks])
 
   // Priority count drives the pill's tabular suffix.
   const priorityCount = useMemo(
@@ -171,12 +178,14 @@ function AssignmentBoardBody({
   const visibleTasks = useMemo(() => {
     const filtered = priorityOnly ? preFilteredTasks.filter((t) => t.is_required) : preFilteredTasks
     return [...filtered].sort((a, b) => {
+      const startOrder = compareStarts(a, b, schedule.today)
+      if (startOrder) return startOrder
       const aDue = a.due_date ?? '9999-12-31'
       const bDue = b.due_date ?? '9999-12-31'
       if (aDue !== bDue) return aDue.localeCompare(bDue)
       return a.title.localeCompare(b.title)
     })
-  }, [preFilteredTasks, priorityOnly])
+  }, [preFilteredTasks, priorityOnly, schedule.today])
 
   // For the Studio Tasks widget: group visible tasks by studio_space.
   // Sections render in a fixed order (Control Room · Studio A · Studio B)
@@ -199,6 +208,7 @@ function AssignmentBoardBody({
 
   return (
     <div className="flex flex-col h-full min-h-0">
+      <TaskScheduleTabs schedule={schedule} />
       {/* PR #69 — `Due` column header anchors the right-side date so
           users know it's the due date, not assignment date. Stage
           filter (PR #36) deferred to the flywheel-event-ledger PR.
@@ -243,8 +253,11 @@ function AssignmentBoardBody({
             <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-surface-alt ring-1 ring-border mb-2">
               <Inbox size={18} className="text-text-light" aria-hidden="true" />
             </div>
-            <p className="text-[14px] font-medium text-text">{emptyTitle}</p>
-            <p className="text-[12px] text-text-light mt-0.5 max-w-[28ch]">{emptyBody}</p>
+            <p className="text-[14px] font-medium text-text">{priorityOnly ? 'No priority tasks' : schedule.count ? 'No active tasks' : emptyTitle}</p>
+            <p className="text-[12px] text-text-light mt-0.5 max-w-[28ch]">{
+              priorityOnly ? 'Turn off Priority to see other tasks.' :
+              schedule.nextStart ? 'Next start is ' + formatDueShort(schedule.nextStart) + '. See Scheduled for upcoming work.' : emptyBody
+            }</p>
           </div>
         ) : sectionedVisibleTasks ? [NO_SPACE_KEY, ...STUDIO_SECTION_KEYS].map(key => {
           const bucket = sectionedVisibleTasks.get(key)
