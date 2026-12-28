@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { useAppearance } from '../contexts/AppearanceContext'
 import PrivateTasks from '../components/tasks/PrivateTasks'
 import { useSavedTab } from '../hooks/useSavedTab'
@@ -1054,6 +1055,8 @@ export function ProjectTasksPane() {
   </div>
 }
 
+const ProjectChat = lazy(() => import('./Content'))
+
 function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () => void }) {
   const { user } = useAuth()
   const [toolsDirty, setToolsDirty] = useState(false)
@@ -1075,9 +1078,9 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
   const [editingProject, setEditingProject] = useState(false)
   const params = new URLSearchParams(window.location.search)
   const preview = import.meta.env.DEV ? params.get('previewTab') : null
-  const [deckTab, setDeckTab] = useSavedTab<'list'|'cards'|'visual'|'stats'|'objectives'>(
-    'project:'+projectId,'list',['list','cards','visual','stats','objectives'],
-    params.has('task') ? 'list' : preview === 'visual' || preview === 'stats' || preview === 'cards' ? preview : undefined,
+  const [deckTab, setDeckTab] = useSavedTab<'list'|'cards'|'visual'|'stats'|'objectives'|'chat'>(
+    'project:'+projectId,'list',['list','cards','visual','stats','objectives','chat'],
+    params.has('task') ? 'list' : params.get('chat') === '1' ? 'chat' : preview === 'visual' || preview === 'stats' || preview === 'cards' ? preview : undefined,
   )
   const [moreOpen, setMoreOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -1351,7 +1354,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="project-deck-tabs" role="tablist" aria-label="Project views">
-        {([['list', 'List view'], ['cards', 'Cards'], ['visual', 'Visual view'], ['stats', 'Stats']] as const).map(([id, label]) => (
+        {([['list', 'List view'], ['chat', 'Chat'], ['cards', 'Cards'], ['visual', 'Visual view'], ['stats', 'Stats']] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" className="focus-ring" aria-selected={deckTab === id || (deckTab === 'objectives' && id === 'cards')} onClick={() => setDeckTab(id)}>{label}</button>
         ))}
       </div>
@@ -1367,6 +1370,9 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
         onClick={() => { boardState.setBank(deckTab !== 'visual' || !boardState.bank); setDeckTab('visual') }}>Add a tool</Button>}
       </div>
       <PrivateTasks projectId={project.id}/>
+      {deckTab === 'chat' && <Suspense fallback={<p>Opening chat…</p>}>
+        <ProjectChat embeddedProject={project}/>
+      </Suspense>}
       {deckTab === 'visual' && (
         <ProjectToolsBoard
           key={project.id}

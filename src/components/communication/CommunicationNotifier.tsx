@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { dmKeys } from '../../lib/queries/dms'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { MessageSquare, X } from 'lucide-react'
@@ -41,6 +43,8 @@ function messageSnippet(content: string | null | undefined): string {
 
 function channelHref(channel: ChatChannelRow, messageId?: string): string {
   const hash = messageId ? `#message-${messageId}` : ''
+  const room = /^prj-([a-f0-9]{8})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{12})$/i.exec(channel.slug)
+  if (channel.kind === 'group' && room) return '/content?project=' + room.slice(1).join('-') + hash
   if (channel.kind === 'dm' || channel.kind === 'group') {
     return `/content?dm=${channel.id}${hash}`
   }
@@ -70,6 +74,7 @@ async function fetchMessage(messageId: string): Promise<ChatMessageRow | null> {
 export default function CommunicationNotifier() {
   const { profile } = useAuth()
   const navigate = useNavigate()
+  const client = useQueryClient()
   const [notices, setNotices] = useState<CommunicationNotice[]>([])
   const sound = getCommunicationSoundPreference(profile?.preferences)
 
@@ -101,10 +106,11 @@ export default function CommunicationNotifier() {
           void (async () => {
             const channel = await fetchChannel(message.channel_id)
             if (!channel || (channel.kind !== 'dm' && channel.kind !== 'group')) return
+            if (!channel.slug.startsWith('prj-')) void client.invalidateQueries({queryKey:dmKeys.list()})
             pushNotice({
               kind: 'dm',
               icon: '💬',
-              title: `${message.sender_name} sent a DM`,
+              title: channel.slug.startsWith('prj-') ? `${message.sender_name} posted in project chat` : `${message.sender_name} sent a DM`,
               body: messageSnippet(message.content),
               href: channelHref(channel, message.id),
             })
@@ -160,7 +166,7 @@ export default function CommunicationNotifier() {
     return () => {
       supabase.removeChannel(sub)
     }
-  }, [profile?.id, pushNotice])
+  }, [profile?.id, pushNotice, client])
 
   if (notices.length === 0) return null
 

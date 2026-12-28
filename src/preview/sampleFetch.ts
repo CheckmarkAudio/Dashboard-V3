@@ -1,9 +1,10 @@
 import { sampleProjectToolRpc } from './projectToolsSample.ts'
-import { sampleMembers, sampleTables, sampleTasks, sampleSessions, sampleThreads, today } from './fixtures.ts'
+import { sampleProjects, sampleMembers, sampleTables, sampleTasks, sampleSessions, sampleThreads, today } from './fixtures.ts'
 
 // Deliberately no network fallback. Unknown reads are empty; all writes fail
-// explicitly, except watch tasks and project toolboard edits held in memory. This adapter cannot
-// upload, send messages, or modify live records.
+// explicitly except isolated, in-memory edits. No messages leave the preview.
+const sampleGroups: Array<{channel_id:string;title:string|null;kind:'group';members:typeof sampleMembers;unread_count:number}> = []
+const samplePins = new Set<string>()
 export const sampleFetch: typeof fetch = async (input, init) => {
   const request = input instanceof Request ? input : new Request(input, init)
   const url = new URL(request.url)
@@ -11,6 +12,24 @@ export const sampleFetch: typeof fetch = async (input, init) => {
   const headers = new Headers(init?.headers ?? request.headers)
   const respond = (body: unknown, status = 200, count?: number) => new Response(JSON.stringify(body), {status, headers:{'Content-Type':'application/json', ...(count === undefined ? {} : {'Content-Range':`0-${Math.max(0,count-1)}/${count}`})}})
   const blocked = () => respond({ message:'Sample preview is read-only. No changes were saved.', code:'SAMPLE_READ_ONLY' }, 403)
+  const threads = [...sampleGroups,...sampleThreads]
+  if (url.pathname.endsWith('/rest/v1/dm_pins')) {
+    if (method==='GET') return respond([...samplePins].reverse().map(channel_id=>({channel_id})))
+    const id = method==='POST' && request.body ? (await request.json()).channel_id : url.searchParams.get('channel_id')?.slice(3)
+    if (!threads.some(t=>t.channel_id===id)) return blocked()
+    if (method==='POST') samplePins.add(id)
+    else if (method==='DELETE') samplePins.delete(id)
+    else return blocked()
+    return respond(null)
+  }
+  if (url.pathname.endsWith('/rest/v1/chat_messages') && method === 'POST') {
+    if (!request.body) return blocked()
+    const row = await request.json()
+    if (!sampleProjects.some(p => 'room-'+p.id === row.channel_id) && !threads.some(g=>g.channel_id===row.channel_id)) return blocked()
+    const message = {...row,id:crypto.randomUUID(),created_at:new Date().toISOString(),edited_at:null}
+    sampleTables.chat_messages!.push(message)
+    return respond(message,201)
+  }
   if (url.pathname.includes('/rpc/')) {
     const rpc = url.pathname.split('/').pop()
     if (rpc === 'assign_custom_task_to_members' || rpc === 'complete_assigned_task') {
@@ -43,7 +62,26 @@ export const sampleFetch: typeof fetch = async (input, init) => {
       if (!result) return blocked()
       return respond(result.body, result.status)
     }
-    if (rpc === 'get_dm_threads') return respond(sampleThreads)
+    if (rpc === 'open_project_chat') {
+      const {p_project_id} = await request.json()
+      return sampleProjects.some(p=>p.id===p_project_id) ? respond('room-'+p_project_id) : blocked()
+    }
+    if (rpc === 'create_group_dm') {
+      const {p_members,p_title} = await request.json()
+      const members = sampleMembers.filter(m=>m.id!=='dev-user' && p_members?.includes(m.id))
+      if (members.length < 2) return blocked()
+      const channel_id = crypto.randomUUID()
+      sampleGroups.unshift({channel_id,kind:'group',title:p_title,members,unread_count:0})
+      return respond(channel_id)
+    }
+    if (rpc === 'mark_channel_read' && request.body) {
+      const {p_channel_id} = await request.json()
+      const thread = threads.find(t=>t.channel_id===p_channel_id)
+      if (!thread) return blocked()
+      thread.unread_count = 0
+      return respond(null)
+    }
+    if (rpc === 'get_dm_threads') return respond([...sampleGroups,...sampleThreads])
     if (rpc === 'find_or_create_dm') {
       const body = JSON.parse(typeof init?.body === 'string' ? init.body : await request.text())
       const thread = sampleThreads.find(item => item.members.some(member => member.id === body.p_other))

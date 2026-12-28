@@ -80,6 +80,26 @@ test('a watch assignment shares its identity and completion with the recipient q
   assert.equal(teamItem.is_completed,true)
 })
 
+test('Forum and Projects share one conversation per project, separate from DMs and other projects', async () => {
+  const base = 'https://example.test/rest/v1/'
+  const open = async (id:string) => sampleFetch(base+'rpc/open_project_chat', {
+    method:'POST',body:JSON.stringify({p_project_id:id}),
+  })
+  const room = await (await open('sample-project-0')).json()
+  assert.equal(room, 'room-sample-project-0')
+  assert.equal((await open('unknown')).status,403)
+  const sent = await sampleFetch(base+'chat_messages',{method:'POST',body:JSON.stringify({channel_id:room, content:'Review'})})
+  assert.equal(sent.status,201)
+  const read = async (project:string) => {
+    const channel = await (await open(project)).json()
+    return (await sampleFetch(base+'chat_messages?channel_id=eq.'+channel)).json()
+  }
+  assert.equal((await read('sample-project-0'))[0].content,'Review')
+  assert.deepEqual(await read('sample-project-1'),[])
+  const dms = await (await sampleFetch(base+'rpc/get_dm_threads')).json()
+  assert.ok(!dms.some((dm:{channel_id:string}) => dm.channel_id === room))
+})
+
 test('private task examples stay in the sample owner’s list', async () => {
   const tasks = async (owner: string) =>
     (await sampleFetch('https://example.test/rest/v1/private_tasks?owner_id=eq.' + owner)).json()

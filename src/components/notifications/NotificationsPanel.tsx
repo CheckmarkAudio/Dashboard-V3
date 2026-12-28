@@ -1,3 +1,4 @@
+import { isNewAssignment, showAssignmentAlert } from './assignmentAlerts'
 import { useEffect, useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -124,12 +125,6 @@ const STATUS_STYLES: Record<ChannelDisplayStatus, string> = {
   resolved: 'bg-emerald-500/15 border border-emerald-400/35 text-emerald-300',
 }
 
-const TASK_LIST_NOTIFICATION_TYPES = new Set([
-  'task_assigned',
-  'template_assigned',
-  'partial_template_assigned',
-])
-
 function StatusPill({ status, count }: { status: ChannelDisplayStatus; count: number }) {
   const label =
     status === 'new'
@@ -151,10 +146,6 @@ function StatusPill({ status, count }: { status: ChannelDisplayStatus; count: nu
 function isRecentChannel(c: ChannelNotification): boolean {
   if (!c.latest_created_at) return false
   return Date.now() - new Date(c.latest_created_at).getTime() <= RECENT_REMINDER_WINDOW_MS
-}
-
-function routesToTaskList(n: AssignmentNotification): boolean {
-  return TASK_LIST_NOTIFICATION_TYPES.has(n.notification_type)
 }
 
 function relativeTime(iso: string): string {
@@ -306,7 +297,7 @@ export default function NotificationsPanel({ onItemClick, compact = false, eyebr
 
   const assignmentsQuery = useQuery({
     queryKey: ['overview-assignment-notifications', profile?.id],
-    queryFn: () => fetchAssignmentNotifications(profile!.id, { unreadOnly: true, limit: 20 }),
+    queryFn: () => fetchAssignmentNotifications(profile!.id, { unreadOnly: true, limit: 200 }),
     enabled: Boolean(profile?.id),
     refetchInterval: 60_000,
   })
@@ -327,35 +318,10 @@ export default function NotificationsPanel({ onItemClick, compact = false, eyebr
     }
   }, [queryClient, instanceId])
 
-  // Realtime — assignment_notifications for the current user.
-  // Same per-instance suffix as above so simultaneous mounts each get
-  // their own dedicated channel.
-  useEffect(() => {
-    if (!profile?.id) return
-    const sub = supabase
-      .channel(`overview-assignment-notifications:${profile.id}:${instanceId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'assignment_notifications',
-          filter: `recipient_id=eq.${profile.id}`,
-        },
-        () => {
-          void queryClient.invalidateQueries({ queryKey: ['overview-assignment-notifications', profile.id] })
-        },
-      )
-      .subscribe()
-    return () => {
-      void supabase.removeChannel(sub)
-    }
-  }, [queryClient, profile?.id, instanceId])
-
   const channels = notifQuery.data ?? []
   const channelUnread = channels.reduce((acc, c) => acc + (c.unread_count ?? 0), 0)
   const assignments = assignmentsQuery.data ?? []
-  const visibleAssignments = assignments.filter((n) => !n.is_read && !routesToTaskList(n))
+  const visibleAssignments = assignments.filter((n) => showAssignmentAlert(n, profile?.id))
   const assignmentUnread = visibleAssignments.length
   const expandedLatestId =
     channels.find((c) => c.channel_id === expandedChannelId)?.latest_id ?? null
@@ -449,6 +415,13 @@ export default function NotificationsPanel({ onItemClick, compact = false, eyebr
     void markAssignmentNotificationRead(n.id).catch(() => {
       void queryClient.invalidateQueries({ queryKey: cacheKey })
     })
+
+    if (isNewAssignment(n)) {
+      void queryClient.invalidateQueries({queryKey: ['assigned-tasks', profile.id]})
+      navigate('/daily', {state: {myTasks:true, assignmentBatch:n.batch_id}})
+      onItemClick?.()
+      return
+    }
 
     if (n.session_id) {
       // 2026-05-07 link audit — was `window.location.href = '/sessions'`
@@ -1001,6 +974,33 @@ export default function NotificationsPanel({ onItemClick, compact = false, eyebr
  */
 export function useTotalUnreadCount(): number {
   const { profile } = useAuth()
+  const queryClient = useQueryClient()
+  const instanceId = useId()
+  // Realtime — assignment_notifications for the current user.
+  // Same per-instance suffix as above so simultaneous mounts each get
+  // their own dedicated channel.
+  useEffect(() => {
+    if (!profile?.id) return
+    const sub = supabase
+      .channel(`overview-assignment-notifications:${profile.id}:${instanceId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'assignment_notifications',
+          filter: `recipient_id=eq.${profile.id}`,
+        },
+        () => {
+          void queryClient.invalidateQueries({ queryKey: ['overview-assignment-notifications', profile.id] })
+        },
+      )
+      .subscribe()
+    return () => {
+      void supabase.removeChannel(sub)
+    }
+  }, [queryClient, profile?.id, instanceId])
+
   const channelsQuery = useQuery({
     queryKey: ['overview-notifications'],
     queryFn: fetchChannelNotifications,
@@ -1008,7 +1008,7 @@ export function useTotalUnreadCount(): number {
   })
   const assignmentsQuery = useQuery({
     queryKey: ['overview-assignment-notifications', profile?.id],
-    queryFn: () => fetchAssignmentNotifications(profile!.id, { unreadOnly: true, limit: 20 }),
+    queryFn: () => fetchAssignmentNotifications(profile!.id, { unreadOnly: true, limit: 200 }),
     enabled: Boolean(profile?.id),
     refetchInterval: 60_000,
   })
@@ -1016,6 +1016,6 @@ export function useTotalUnreadCount(): number {
   const assignments = assignmentsQuery.data ?? []
   return (
     channels.reduce((acc, c) => acc + (c.unread_count ?? 0), 0) +
-    assignments.filter((n) => !n.is_read && !routesToTaskList(n)).length
+    assignments.filter((n) => showAssignmentAlert(n, profile?.id)).length
   )
 }
