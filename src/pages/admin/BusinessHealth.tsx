@@ -1,3 +1,4 @@
+import { taskCalendarDate } from '../../lib/taskDates'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
@@ -157,7 +158,7 @@ function localDateKey(d: Date): string {
 
 function isoToLocalDateKey(iso: string | null | undefined): string | null {
   if (!iso) return null
-  const d = new Date(iso)
+  const d = taskCalendarDate(iso)
   if (Number.isNaN(d.valueOf())) return null
   return localDateKey(d)
 }

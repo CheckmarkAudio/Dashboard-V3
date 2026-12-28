@@ -1,3 +1,6 @@
+import { useTaskToday } from '../../hooks/useTaskToday'
+import { TaskDates } from '../tasks/TaskSchedule'
+import { taskDescription, validTaskDates } from '../../lib/taskDates'
 import { useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Building2, Calendar, CalendarCheck, Send, Users, Zap } from 'lucide-react'
@@ -43,6 +46,7 @@ export default function QuickAssignModal({
   const queryClient = useQueryClient()
 
   const [title, setTitle] = useState('')
+  const [startDate, setStartDate] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [scope, setScope] = useState<AssignedTaskScope>(initialScope)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
@@ -52,10 +56,7 @@ export default function QuickAssignModal({
   // scope both wired in migration 20260503040000).
   const [recurrence, setRecurrence] = useState<RecurrenceFrequency>('off')
 
-  const todayISO = useMemo(() => {
-    const d = new Date()
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  }, [])
+  const todayISO = useTaskToday()
   const isToday = dueDate === todayISO
 
   const assignMutation = useMutation({
@@ -65,7 +66,7 @@ export default function QuickAssignModal({
         [
           {
             title: title.trim(),
-            description: null,
+            description: taskDescription('', startDate),
             category: null,
             due_date: dueDate || null,
             is_required: false,
@@ -103,11 +104,11 @@ export default function QuickAssignModal({
   }
 
   const canSubmit = useMemo(() => {
-    if (assignMutation.isPending) return false
+    if (assignMutation.isPending || !validTaskDates(startDate, dueDate)) return false
     if (title.trim().length === 0) return false
     if (scope === 'member' && selectedIds.size === 0) return false
     return true
-  }, [assignMutation.isPending, title, selectedIds.size, scope])
+  }, [assignMutation.isPending, title, selectedIds.size, scope, startDate, dueDate])
 
   function toggleRecipient(id: string) {
     setSelectedIds((prev) => {
@@ -211,14 +212,8 @@ export default function QuickAssignModal({
           />
         </label>
 
-        {/* Date row with the one-tap "Today" affordance. The big
-            CalendarCheck button on the left fills today; users can
-            still type any other date in the input. */}
-        <div>
-          <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-text-light">
-            Due
-          </span>
-          <div className="mt-1.5 flex items-stretch gap-2">
+        <TaskDates startDate={startDate} dueDate={dueDate} onStart={setStartDate} onDue={setDueDate} />
+        <div className="flex h-9">
             <button
               type="button"
               onClick={() => setDueDate(isToday ? '' : todayISO)}
@@ -235,15 +230,8 @@ export default function QuickAssignModal({
               ) : (
                 <Calendar size={14} strokeWidth={2.2} aria-hidden="true" />
               )}
-              Today
+              Due today
             </button>
-            <input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="flex-1 px-3 py-2.5 rounded-xl bg-surface border border-border text-sm focus-ring text-text"
-            />
-          </div>
         </div>
 
         <RecurrencePicker value={recurrence} onChange={handleRecurrenceChange} />

@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { useAppearance } from '../contexts/AppearanceContext'
 import PrivateTasks from '../components/tasks/PrivateTasks'
 import { useSavedTab } from '../hooks/useSavedTab'
 import { TaskOrder } from '../components/projects/TaskOrder'
@@ -1477,7 +1478,7 @@ export default function Projects() {
   return <ProjectsGallery />
 }
 
-function ProjectCounts({ projects, onChoose }: { projects: Project[]; onChoose?: (id: ProjectListFilter) => void }) {
+function ProjectCounts({ projects, onChoose, phoneFilter }: { phoneFilter?: ProjectListFilter; projects: Project[]; onChoose?: (id: ProjectListFilter) => void }) {
   const [params] = useSearchParams()
   const [lastFilter,choose] = useSavedTab<ProjectListFilter>('projects','all',PROJECT_LIST_FILTERS.map(f=>f.id))
   const [expanded, setExpanded] = useState(false)
@@ -1487,7 +1488,17 @@ function ProjectCounts({ projects, onChoose }: { projects: Project[]; onChoose?:
   const totals = Object.values(meta.data ?? {})
   return <div>
     <div className="project-stats-strip" aria-label="Project overview stats">
-      {PROJECT_LIST_FILTERS.map(({id, label}) => {
+      {phoneFilter ? <label className="phone-choice">
+        {PROJECT_LIST_FILTERS.find(item => item.id === phoneFilter)?.label ?? 'Active'}
+        <strong>{projects.filter(project => matchesProjectFilter(project.status, phoneFilter, meta.data?.[project.id])).length}</strong>
+        <ChevronDown size={16} aria-hidden="true"/>
+        <select aria-label="Filter projects" value={phoneFilter} onChange={event => onChoose?.(event.target.value as ProjectListFilter)}>
+          {phoneFilter === 'active' && <option value="active">Active</option>}
+          {PROJECT_LIST_FILTERS.map(({id, label}) => <option value={id} key={id}>
+            {label} ({projects.filter(project => matchesProjectFilter(project.status, id, meta.data?.[project.id])).length})
+          </option>)}
+        </select>
+      </label> : PROJECT_LIST_FILTERS.map(({id, label}) => {
         const next = new URLSearchParams(params)
         next.set('filter', id)
         return <Link key={id} className="project-stat-chip focus-ring" onClick={event => { if (!event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey) (onChoose ?? choose)(id) }} aria-current={(params.get('filter') === 'new' ? 'progress' : params.get('filter') ?? lastFilter) === id ? 'true' : undefined} to={projectsListPath(next)}>
@@ -1516,6 +1527,7 @@ function ProjectCounts({ projects, onChoose }: { projects: Project[]; onChoose?:
 
 function ProjectWorkspace({ projectId }: { projectId: string }) {
   const desktop = useDesktopWorkspace()
+  const { style } = useAppearance()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const listPath = projectsListPath(searchParams)
@@ -1564,7 +1576,7 @@ function ProjectWorkspace({ projectId }: { projectId: string }) {
           Projects
         </Link>
       </nav>
-      <ProjectCounts projects={projectsQuery.data ?? []} />
+      {style === 'classic' && <ProjectCounts projects={projectsQuery.data ?? []} />}
       <ProjectDetail key={projectId} projectId={projectId} onBack={goBack} />
     </div>
   )
@@ -1595,7 +1607,9 @@ function ProjectsGallery() {
     } catch { /* Browser-only preference. */ }
     return 'l'
   })
-  const view = desktop && savedView === 'list' ? 'l' : savedView
+  const { style } = useAppearance()
+  const phone = !desktop && style !== 'classic'
+  const view = phone || (desktop && savedView === 'list') ? 'l' : savedView
   function chooseView(next: ProjectViewSize) {
     setView(next)
     try { sessionStorage.setItem('checkmark-projects-view', next) } catch { /* Browser-only preference. */ }
@@ -1615,7 +1629,7 @@ function ProjectsGallery() {
     window.setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   }
 
-  const controls = <>
+  const controls = phone ? <ProjectCounts projects={projects} phoneFilter={filter} onChoose={setFilter}/> : <>
           <ProjectCounts key={filter} projects={projects} onChoose={rememberFilter} />
           <div className="project-grid-toolbar">
             <div className="project-view-toggle" role="group" aria-label="Project layout">
@@ -1639,7 +1653,13 @@ function ProjectsGallery() {
     <div className={desktop ? "project-grid-page workbench-gallery" : "project-grid-page animate-fade-in space-y-6"}>
       {desktop && <ProjectGalleryTools onCreate={openCreateForm}>{controls}</ProjectGalleryTools>}
       <div className={desktop ? "workbench-project-canvas" : "space-y-6"}>
-      {!desktop && <PageHeader
+      {phone && <div className="phone-title-row">
+        <h1>Projects</h1>
+        <button type="button" className="phone-create focus-ring" data-context-add="New project" onClick={openCreateForm}>
+          <Plus size={18} aria-hidden="true"/>New project
+        </button>
+      </div>}
+      {!desktop && !phone && <PageHeader
         icon={FolderKanban}
         title="Projects"
         actions={
@@ -1688,7 +1708,7 @@ function ProjectsGallery() {
                 }
                 return <ProjectCard key={project.id} project={card} href={projectDetailPath(project.id, searchParams)} layout={view === 'list' ? 'row' : 'tile'} previewHover={import.meta.env.DEV && searchParams.get('previewHover') === project.id} />
               })}
-              {!desktop && <NewProjectTile data-context-add="New project" onClick={openCreateForm} />}
+              {!desktop && !phone && <NewProjectTile data-context-add="New project" onClick={openCreateForm} />}
             </div>
           )}
         </div>

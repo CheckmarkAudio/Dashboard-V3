@@ -1,3 +1,5 @@
+import { taskChanges, validTaskDates } from '../../lib/taskDates'
+import { TaskDates } from './TaskSchedule'
 import { webLink } from '../../domain/projectTools/links'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -27,7 +29,7 @@ import {
   type ProposedTaskEdit,
 } from '../../lib/queries/taskRequests'
 import { submitTaskTransferRequest, taskReassignKeys } from '../../lib/queries/taskReassign'
-import { adminTaskKeys, adminUpdateAssignedTask } from '../../lib/queries/adminTasks'
+import { adminDeleteAssignedTasks, adminTaskKeys, adminUpdateAssignedTask } from '../../lib/queries/adminTasks'
 import type { AssignedTask } from '../../types/assignments'
 import { FLYWHEEL_STAGES, type FlywheelStage } from './requests/formAtoms'
 
@@ -57,7 +59,7 @@ import { FLYWHEEL_STAGES, type FlywheelStage } from './requests/formAtoms'
  * for users who can't act on the task.
  */
 
-type Compose = null | 'transfer' | 'delete' | 'edit'
+type Compose = null | 'transfer' | 'delete' | 'edit' | 'admin-delete'
 
 export default function TaskDetailModal({
   task,
@@ -91,6 +93,15 @@ export default function TaskDetailModal({
   })
 
   const done = task.is_completed
+  // Member-only entry points: own active member-scope tasks. Server
+  // RPCs enforce the same rules.
+  const canRequest =
+    !done &&
+    task.scope === 'member' &&
+    Boolean(profile?.id) &&
+    task.assigned_to === profile?.id
+
+  const deleteFlow = isAdmin ? 'admin-delete' : canRequest ? 'delete' : null
   const stage = FLYWHEEL_STAGES.find((s) => s.key === task.category) ?? null
 
   // ─── Composer state — single state machine for all flows ────────
@@ -101,7 +112,8 @@ export default function TaskDetailModal({
   // right form. `done` tasks can't be edited; coerce to null so the
   // modal doesn't render an edit form that would no-op on submit.
   const [compose, setCompose] = useState<Compose>(
-    initialCompose === 'edit' && task.is_completed ? null : initialCompose,
+    initialCompose === 'delete' ? deleteFlow :
+      initialCompose === 'edit' && done ? null : initialCompose,
   )
   const [transferTargetId, setTransferTargetId] = useState('')
   const [transferReason, setTransferReason] = useState('')
@@ -110,6 +122,7 @@ export default function TaskDetailModal({
   // current values determines what goes in `proposed`.
   const [editTitle, setEditTitle] = useState(task.title)
   const [editDescription, setEditDescription] = useState(task.description ?? '')
+  const [editStartDate, setEditStartDate] = useState(task.start_date ?? '')
   const [editDueDate, setEditDueDate] = useState(task.due_date ?? '')
   const [editCategory, setEditCategory] = useState<string>(task.category ?? '')
   const [editReason, setEditReason] = useState('')
@@ -117,6 +130,7 @@ export default function TaskDetailModal({
   const openEdit = () => {
     setEditTitle(task.title)
     setEditDescription(task.description ?? '')
+    setEditStartDate(task.start_date ?? '')
     setEditDueDate(task.due_date ?? '')
     setEditCategory(task.category ?? '')
     setEditReason('')
@@ -190,29 +204,17 @@ export default function TaskDetailModal({
   // fields that differ from current go in `proposed` — server applies
   // the diff at approve time. Same approve_task_request dispatcher.
   const editProposed = useMemo<ProposedTaskEdit>(() => {
-    const out: ProposedTaskEdit = {}
-    const trimmedTitle = editTitle.trim()
-    if (trimmedTitle.length > 0 && trimmedTitle !== task.title) {
-      out.title = trimmedTitle
-    }
-    const desc = editDescription.trim()
-    const currentDesc = (task.description ?? '').trim()
-    if (desc !== currentDesc) {
-      out.description = desc.length === 0 ? null : desc
-    }
-    const due = editDueDate.trim()
-    const currentDue = task.due_date ?? ''
-    if (due !== currentDue) {
-      out.due_date = due.length === 0 ? null : due
-    }
+    const out: ProposedTaskEdit = taskChanges(task, {
+      title: editTitle, description: editDescription, startDate: editStartDate, dueDate: editDueDate,
+    })
     const currentCat = task.category ?? ''
     if (editCategory !== currentCat) {
       out.category = editCategory.length === 0 ? null : editCategory
     }
     return out
-  }, [editTitle, editDescription, editDueDate, editCategory, task.title, task.description, task.due_date, task.category])
+  }, [editTitle, editDescription, editStartDate, editDueDate, editCategory, task])
 
-  const editHasChanges = Object.keys(editProposed).length > 0
+  const editHasChanges = validTaskDates(editStartDate, editDueDate) && Object.keys(editProposed).length > 0
 
   const requestEditMutation = useMutation({
     mutationFn: () => submitTaskEditRequest(task.id, editProposed, editReason.trim() || null),
@@ -298,7 +300,8 @@ export default function TaskDetailModal({
   // phase so we beat react-modal/escape-handlers higher in the tree.
   const transferReady = Boolean(transferTargetId && transferReason.trim())
   useEffect(() => {
-    if (!compose) return
+    // The admin confirmation handles Escape itself. Never submit it via Cmd/Ctrl+Enter.
+    if (!compose || compose === 'admin-delete') return
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation()
@@ -307,7 +310,7 @@ export default function TaskDetailModal({
         e.preventDefault()
         if (compose === 'transfer' && transferReady && !transferMutation.isPending) {
           transferMutation.mutate()
-        } else if (compose === 'delete' && !requestDeleteMutation.isPending) {
+        } else if (compose === 'delete' && deleteFlow === 'delete' && !requestDeleteMutation.isPending) {
           requestDeleteMutation.mutate()
         } else if (compose === 'edit' && editHasChanges && !editMutation.isPending) {
           editMutation.mutate()
@@ -316,21 +319,14 @@ export default function TaskDetailModal({
     }
     window.addEventListener('keydown', handler, true)
     return () => window.removeEventListener('keydown', handler, true)
-  }, [compose, transferReady, editHasChanges, transferMutation, requestDeleteMutation, editMutation])
+  }, [compose, deleteFlow, transferReady, editHasChanges, transferMutation, requestDeleteMutation, editMutation])
 
-  // Member-only entry points: own active member-scope tasks. Server
-  // RPCs enforce the same rules.
-  const canRequest =
-    !done &&
-    task.scope === 'member' &&
-    Boolean(profile?.id) &&
-    task.assigned_to === profile?.id
-
-  // Admin direct-edit: any active task, regardless of assignee or scope.
-  // Edits go through admin_update_assigned_task (no approval). Delete +
-  // Transfer stay member-only since admins have their own broader tools
-  // (`AdminEditTasksModal`, AssignAdmin) for those flows.
   const canAdminEdit = isAdmin && !done
+
+  if (compose === 'admin-delete' && isAdmin) {
+    return <ConfirmAdminDelete task={task}
+      onCancel={initialCompose === 'delete' ? onClose : closeCompose} onDeleted={onClose} />
+  }
 
   const originLabel = (() => {
     if (task.source_type === 'daily_checklist') return 'Daily checklist'
@@ -383,7 +379,7 @@ export default function TaskDetailModal({
               className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-[13px] placeholder:text-text-light focus:border-gold focus:outline-none"
             />
           </ComposerShell>
-        ) : compose === 'delete' ? (
+        ) : compose === 'delete' && deleteFlow === 'delete' ? (
           <ComposerShell
             tone="rose"
             icon={<Trash2 size={11} aria-hidden="true" />}
@@ -443,14 +439,8 @@ export default function TaskDetailModal({
               aria-label="Description"
               className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-[13px] placeholder:text-text-light focus:border-orange-400/60 focus:outline-none resize-y min-h-[44px]"
             />
-            <div className="grid grid-cols-2 gap-1.5">
-              <input
-                type="date"
-                value={editDueDate}
-                onChange={(e) => setEditDueDate(e.target.value)}
-                aria-label="Due date"
-                className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-[13px] focus:border-orange-400/60 focus:outline-none"
-              />
+            <TaskDates startDate={editStartDate} dueDate={editDueDate} onStart={setEditStartDate} onDue={setEditDueDate} />
+            <div>
               <select
                 value={editCategory}
                 onChange={(e) => setEditCategory(e.target.value)}
@@ -480,89 +470,71 @@ export default function TaskDetailModal({
             )}
           </ComposerShell>
         ) : (
-          <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-border bg-surface-alt/40 rounded-b-[18px]">
-            <p className="text-[11px] text-text-light truncate">
-              {task.can_complete
-                ? done
-                  ? 'You can mark this incomplete.'
-                  : 'Ready to check off.'
-                : canAdminEdit
-                  ? 'Edit any field as admin.'
-                  : 'Read-only — only the assignee or an admin can change this.'}
-            </p>
-            <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-end gap-2 [&_button]:min-h-11">
+            <button
+              type="button"
+              onClick={onClose}
+              className="hidden sm:block mr-auto px-2 text-[13px] font-semibold text-text-muted hover:text-text"
+            >
+              Close
+            </button>
+            {deleteFlow && (
               <button
                 type="button"
-                onClick={onClose}
-                className="px-3 py-2 rounded-xl text-[13px] font-semibold text-text-muted hover:text-text"
+                onClick={() => setCompose(deleteFlow)}
+                aria-label={isAdmin ? 'Delete task' : 'Request admin to delete this task'}
+                className="inline-flex items-center gap-1.5 px-3 rounded-xl text-[13px] font-semibold text-rose-800 bg-rose-50 hover:bg-rose-100 focus-ring"
               >
-                Close
+                <Trash2 size={15} aria-hidden="true" />
+                {isAdmin ? 'Delete' : 'Request delete'}
               </button>
-              {/* Per-actor entry pills.
-                  • Member on own active member-scope task: Delete /
-                    Edit / Transfer (each routes through admin-approval).
-                  • Admin on ANY active task: Edit (direct write via
-                    admin_update_assigned_task). Delete + Transfer are
-                    NOT shown — admins have broader tools for those
-                    flows on the Assign page. */}
-              {canRequest && (
-                <button
-                  type="button"
-                  onClick={() => setCompose('delete')}
-                  aria-label="Request admin to delete this task"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[12px] font-semibold text-rose-300 bg-rose-500/10 ring-1 ring-rose-500/25 hover:bg-rose-500/20 hover:text-rose-200 transition-colors focus-ring"
-                >
-                  <Trash2 size={12} aria-hidden="true" />
-                  Delete
-                </button>
-              )}
-              {(canRequest || canAdminEdit) && (
-                <button
-                  type="button"
-                  onClick={openEdit}
-                  aria-label={isAdmin ? 'Edit this task' : 'Propose edits to this task'}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[12px] font-semibold text-orange-300 bg-orange-500/10 ring-1 ring-orange-500/30 hover:bg-orange-500/20 transition-colors focus-ring"
-                >
-                  <Edit2 size={12} aria-hidden="true" />
-                  Edit
-                </button>
-              )}
-              {canRequest && (
-                <button
-                  type="button"
-                  onClick={() => setCompose('transfer')}
-                  aria-label="Hand off this task to a teammate"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[12px] font-semibold text-gold bg-gold/10 ring-1 ring-gold/25 hover:bg-gold/20 transition-colors focus-ring"
-                >
-                  <ArrowRightLeft size={12} aria-hidden="true" />
-                  Transfer
-                </button>
-              )}
-              {task.can_complete && (
-                <button
-                  type="button"
-                  onClick={() => toggleMutation.mutate()}
-                  disabled={toggleMutation.isPending}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-bold focus-ring disabled:opacity-40 ${
-                    done
-                      ? 'bg-surface-alt text-text-muted ring-1 ring-border hover:bg-surface-hover'
-                      : 'bg-gold text-black hover:bg-gold-muted'
-                  }`}
-                >
-                  {done ? (
-                    <>
-                      <Circle size={13} aria-hidden="true" />
-                      {toggleMutation.isPending ? 'Updating…' : 'Mark incomplete'}
-                    </>
-                  ) : (
-                    <>
-                      <Check size={13} aria-hidden="true" />
-                      {toggleMutation.isPending ? 'Completing…' : 'Mark complete'}
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
+            )}
+            {(canRequest || canAdminEdit) && (
+              <button
+                type="button"
+                onClick={openEdit}
+                aria-label={isAdmin ? 'Edit this task' : 'Propose edits to this task'}
+                className="inline-flex items-center gap-1.5 px-3 rounded-xl text-[13px] font-semibold text-text bg-surface-alt hover:bg-surface-hover focus-ring"
+              >
+                <Edit2 size={12} aria-hidden="true" />
+                Edit
+              </button>
+            )}
+            {canRequest && (
+              <button
+                type="button"
+                onClick={() => setCompose('transfer')}
+                aria-label="Hand off this task to a teammate"
+                className="inline-flex items-center gap-1.5 px-3 rounded-xl text-[13px] font-semibold text-text bg-surface-alt hover:bg-surface-hover focus-ring"
+              >
+                <ArrowRightLeft size={12} aria-hidden="true" />
+                Transfer
+              </button>
+            )}
+            {task.can_complete && (
+              <button
+                type="button"
+                onClick={() => toggleMutation.mutate()}
+                disabled={toggleMutation.isPending}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-bold focus-ring disabled:opacity-40 ${
+                  done
+                    ? 'bg-surface-alt text-text-muted ring-1 ring-border hover:bg-surface-hover'
+                    : 'bg-gold text-black hover:bg-gold-muted'
+                }`}
+              >
+                {done ? (
+                  <>
+                    <Circle size={13} aria-hidden="true" />
+                    {toggleMutation.isPending ? 'Updating…' : 'Mark incomplete'}
+                  </>
+                ) : (
+                  <>
+                    <Check size={13} aria-hidden="true" />
+                    {toggleMutation.isPending ? 'Completing…' : 'Mark complete'}
+                  </>
+                )}
+              </button>
+            )}
           </div>
         )
       }
@@ -613,6 +585,11 @@ export default function TaskDetailModal({
             label="Date added"
             value={formatDateTime(task.created_at)}
           />
+          {task.start_date && <MetaRow
+            icon={<CalendarIcon size={13} aria-hidden="true" />}
+            label="Starts"
+            value={formatDate(task.start_date)}
+          />}
           <MetaRow
             icon={<Clock size={13} aria-hidden="true" />}
             label="Due"
@@ -830,3 +807,53 @@ function formatDateTime(iso: string): string {
 // Keep the signature of FlywheelStage exported for any future caller
 // that wants to pass a specific stage in from outside.
 export type { FlywheelStage }
+
+function ConfirmAdminDelete({ task, onCancel, onDeleted }: {
+  task: AssignedTask
+  onCancel: () => void
+  onDeleted: () => void
+}) {
+  const { isAdmin, profile } = useAuth()
+  const queryClient = useQueryClient()
+  const { toast } = useToast()
+  const deletion = useMutation({
+    mutationFn: async () => {
+      if (!isAdmin) throw new Error('Admin access required.')
+      const result = await adminDeleteAssignedTasks([task.id])
+      if (result.deleted_count !== 1 || !result.deleted_ids.includes(task.id)) {
+        throw new Error('Deletion could not be confirmed. Refresh your tasks and try again.')
+      }
+    },
+    onSuccess: () => {
+      queryClient.setQueryData<AssignedTask[]>(['assigned-tasks', profile?.id],
+        current => current?.filter(item => item.id !== task.id))
+      toast('Task deleted', 'success')
+      onDeleted()
+    },
+    onSettled: () => {
+      for (const queryKey of [
+        ['assigned-tasks'], ['team-assigned-tasks'], ['studio-assigned-tasks'],
+        ['assign-page-member-tasks'], ['projects'], ['admin-log'],
+        adminTaskKeys.all, taskRequestKeys.all, taskReassignKeys.all,
+      ]) void queryClient.invalidateQueries({ queryKey })
+    },
+  })
+
+  return (
+    <FloatingDetailModal title="Delete task?" maxWidth={420}
+      onClose={() => { if (!deletion.isPending) onCancel() }}
+      footer={
+        <div className="flex flex-wrap items-center justify-end gap-2 text-sm font-semibold">
+          <button type="button" className="min-h-11 px-3 rounded-xl text-text focus-ring"
+            disabled={deletion.isPending} onClick={onCancel}>Cancel</button>
+          <button type="button" className="min-h-11 px-4 rounded-xl bg-rose-700 text-white focus-ring disabled:opacity-60"
+            disabled={deletion.isPending} onClick={() => deletion.mutate()}>
+            {deletion.isPending ? 'Deleting…' : 'Delete task'}
+          </button>
+        </div>
+      }>
+      <p className="break-words text-text">Permanently delete “{task.title}”? This can’t be undone.</p>
+      {deletion.error && <p role="alert" className="mt-3 text-sm text-text">{deletion.error.message}</p>}
+    </FloatingDetailModal>
+  )
+}

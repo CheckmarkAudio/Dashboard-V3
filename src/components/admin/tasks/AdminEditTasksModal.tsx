@@ -1,3 +1,5 @@
+import { TaskDates } from '../../tasks/TaskSchedule'
+import { adminTaskChanges, validTaskDates } from '../../../lib/taskDates'
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, Check, Inbox, Loader2, Search, Users, X } from 'lucide-react'
@@ -201,6 +203,7 @@ function EditableRow({
   const [title, setTitle] = useState(task.title ?? '')
   const [description, setDescription] = useState(task.description ?? '')
   const [stage, setStage] = useState<FlywheelStage | null>(asStage(task.category))
+  const [startDate, setStartDate] = useState(task.start_date ?? '')
   const [dueDate, setDueDate] = useState(task.due_date ?? '')
   // 2026-05-17 (Task tweaks PR) — assignee picker state. Only
   // editable for `scope='member'` tasks (the RPC raises on studio
@@ -209,19 +212,12 @@ function EditableRow({
 
   const saveMutation = useMutation({
     mutationFn: () => {
-      const payload: Parameters<typeof adminUpdateAssignedTask>[1] = {}
-      if (title.trim() && title.trim() !== (task.title ?? '')) payload.title = title.trim()
-      if (description.trim() !== (task.description ?? '')) {
-        if (description.trim() === '') payload.clearDescription = true
-        else payload.description = description.trim()
-      }
+      const payload: Parameters<typeof adminUpdateAssignedTask>[1] = adminTaskChanges(
+        task, { title, description, startDate, dueDate },
+      )
       if (stage !== asStage(task.category)) {
         if (stage === null) payload.clearCategory = true
         else payload.category = stage
-      }
-      if ((dueDate || null) !== (task.due_date ?? null)) {
-        if (!dueDate) payload.clearDue = true
-        else payload.due_date = dueDate
       }
       // Reassign — only valid for member-scope tasks. Server enforces
       // the same; double-checking here gives a cleaner error than
@@ -264,7 +260,8 @@ function EditableRow({
           </div>
         </div>
         <span className={`shrink-0 text-[12px] tabular-nums mt-[2px] ${formatDueShort(task.due_date) ? 'text-text-light' : 'text-text-light/30'}`}>
-          {formatDueShort(task.due_date) ?? '—'}
+          {task.start_date && 'Starts ' + formatDueShort(task.start_date) + ' · '}
+          {task.due_date ? 'Due ' + formatDueShort(task.due_date) : '—'}
         </span>
       </button>
     )
@@ -352,21 +349,13 @@ function EditableRow({
         <FlywheelStagePicker value={stage} onChange={setStage} />
       </div>
 
-      <div className="space-y-1">
-        <label className="text-[11px] font-semibold text-text-muted uppercase tracking-wide">Due date</label>
-        <input
-          type="date"
-          value={dueDate}
-          onChange={(e) => setDueDate(e.target.value)}
-          className="w-full px-2.5 py-1.5 rounded-lg bg-surface-alt border border-border text-[13px] text-text focus:outline-none focus:border-gold/50"
-        />
-      </div>
+      <TaskDates startDate={startDate} dueDate={dueDate} onStart={setStartDate} onDue={setDueDate} />
 
       <div className="flex items-center gap-2 pt-1">
         <button
           type="button"
           onClick={() => saveMutation.mutate()}
-          disabled={saveMutation.isPending || title.trim() === ''}
+          disabled={saveMutation.isPending || title.trim() === '' || !validTaskDates(startDate, dueDate)}
           className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-[12px] font-bold bg-gold text-black hover:bg-gold-muted disabled:opacity-50"
         >
           {saveMutation.isPending ? (

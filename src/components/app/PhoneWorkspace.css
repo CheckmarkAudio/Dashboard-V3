@@ -1,0 +1,318 @@
+/* The phone shell is selected by useDesktopWorkspace. Keep all fixed chrome below the content. */
+:root body:has(.phone-workspace) { --shell-gap:0px; padding:0 }
+:root:root .dashboard-shell.workspace-shell.phone-workspace {
+  height:100dvh; min-height:0; border:0; border-radius:0; box-shadow:none;
+  padding-top:env(safe-area-inset-top);
+  --phone-rule:color-mix(in srgb,var(--color-text) 12%,transparent);
+  --phone-fill:color-mix(in srgb,var(--color-text) 6%,var(--color-surface));
+  background:var(--color-surface);
+}
+:root[data-palette=headliner][data-theme=light] .workspace-shell.phone-workspace {
+  --color-surface:#fffefa; --color-text:#1b1b1f; --color-text-muted:#56585d;
+}
+:root[data-palette=headliner][data-theme=dark] .workspace-shell.phone-workspace {
+  --color-surface:#19191d; --color-surface-alt:#2a2a31; --color-text:#fbfaf5; --color-text-muted:#c0c0c8;
+}
+.phone-workspace.workspace-shell .workspace-main { background:none; overscroll-behavior-y:contain; scrollbar-gutter:auto }
+.phone-workspace .workspace-content { padding:12px max(16px,env(safe-area-inset-right)) 22px max(16px,env(safe-area-inset-left)); min-width:0 }
+.phone-workspace .workspace-content .workspace-page-surface { padding:0; border:none; border-radius:0; background:none; box-shadow:none }
+.phone-workspace .app-bottom-nav {
+  display:grid; grid-template-columns:1fr .9fr 1.24fr .9fr .86fr;
+  padding:5px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
+  gap:2px; border-top:1px solid var(--phone-rule); background:var(--color-surface);
+}
+.phone-workspace .app-bottom-nav :is(a,button) {
+  display:flex; flex-direction:column; min-height:55px; padding:5px 0; gap:4px;
+  font:600 clamp(11px,3.1vw,13px)/1.15 var(--font-sans); color:var(--color-text-muted);
+}
+.phone-workspace .app-bottom-nav a[aria-current=page] { background:var(--color-gold); color:#17171a }
+.phone-message-icon { position:relative }
+.phone-message-icon b {
+  position:absolute; top:-5px; left:70%; min-width:17px; padding:0 4px; line-height:17px;
+  border-radius:14px; font-size:10px; color:white; background:#bf3045; font-variant-numeric:tabular-nums;
+}
+.phone-workspace .workspace-mobile-drawer[hidden] {display:none}
+.phone-workspace .workspace-mobile-drawer > aside {
+  width:min(92vw,380px); padding:calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+  overflow:auto; overscroll-behavior:contain;
+}
+.phone-workspace .workspace-mobile-drawer .phone-close {top:calc(8px + env(safe-area-inset-top));right:8px;display:grid;place-items:center;width:44px;height:44px}
+.phone-wordmark,.phone-account,.phone-account > button,.phone-shortcuts,
+.phone-workspace .workspace-mobile-drawer > aside > button:not(.phone-close) {display:flex;align-items:center;gap:10px;min-height:44px}
+.phone-wordmark {color:var(--brand-ink);margin-bottom:10px}
+.phone-wordmark .headset-mark {width:30px;height:30px}
+.phone-wordmark .audio-wordmark {width:min(48vw,165px)}
+.phone-account {justify-content:space-between;margin:10px 0}
+.phone-account > button {text-align:left}
+.phone-admin-links {display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
+.phone-admin-links a {
+  display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  background:var(--phone-fill);color:var(--color-text);border-radius:10px;font-size:14px;font-weight:650;
+}
+.phone-admin-links a:first-child {background:var(--color-gold);color:#17171a}
+.phone-account small {display:block;color:var(--color-text-muted)}
+.phone-workspace .workspace-mobile-drawer > aside > .h-full {height:auto}
+.phone-workspace .workspace-mobile-drawer nav {padding:0;overflow:visible}
+.phone-workspace .workspace-mobile-drawer .workspace-jump {width:100%;min-height:44px;max-width:none;margin:0}
+.phone-workspace .workspace-mobile-drawer .sample-preview-badge {display:block;max-width:none;margin-bottom:8px}
+.phone-workspace .workspace-mobile-drawer .app-quick-send {margin-top:12px;padding:10px 0;border:none}
+.phone-workspace .workspace-mobile-drawer .app-coworkers {flex-wrap:wrap}
+.phone-workspace .workspace-mobile-drawer .app-coworker {width:100%}
+.phone-shortcuts > button {min-height:44px}
+.phone-shortcuts > button span {display:inline}
+.phone-workspace .phone-title-row {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+:root:root .phone-workspace .workspace-content :is(.phone-title-row,.studio-page-heading) h1 {
+  margin:0; font:730 clamp(25px,7.4vw,32px)/1.15 var(--font-sans); letter-spacing:-.04em; color:var(--color-text);
+}
+.phone-workspace .phone-choice,.phone-workspace .phone-create {
+  display:inline-flex; position:relative; align-items:center; gap:7px; min-height:44px; color:var(--color-text); font-weight:600;
+}
+.phone-workspace .phone-choice select {
+  position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:16px;
+}
+.phone-choice:focus-within {outline:2px solid var(--workspace-accent);outline-offset:2px;border-radius:6px}
+.phone-workspace .phone-type-size {font-size:18px;letter-spacing:-.04em;padding:0 10px;background:var(--phone-fill);border-radius:12px}
+.phone-workspace .workspace-content .phone-title-row button.phone-create {min-height:44px;padding:0 13px;gap:5px;font-size:14px;border-radius:12px;background:var(--color-gold);color:#17171a}
+
+/* One scrolling list. Keep public and private entry fields visibly separate. */
+.phone-workspace .task-desk, :root:root:root .phone-workspace .task-desk .task-sheet,
+.phone-workspace .task-desk .task-list-body,.phone-workspace .task-desk .my-task-columns {
+  height:auto; min-height:0; max-height:none; overflow:visible; margin:0; padding:0; gap:0; border:0; box-shadow:none; background:none;
+}
+.phone-workspace .task-desk .my-task-columns {display:flex;flex-direction:column;gap:12px}
+.phone-workspace .task-desk .my-task-columns > section {border:0;padding:0}
+.phone-workspace .task-desk .my-task-columns > section > .h-full,
+.phone-workspace .my-task-columns .inset-panel,.phone-workspace .task-desk .task-list-body .overflow-y-auto {
+  height:auto; max-height:none; overflow:visible; flex:none;
+}
+.phone-workspace .my-task-columns .inset-panel {background:none;border:0;box-shadow:none;padding:0}
+.phone-workspace .phone-task-controls {margin-bottom:6px}
+.phone-workspace .phone-task-controls .phone-title-row {min-height:44px;gap:4px}
+.phone-workspace .phone-task-controls .phone-choice:first-child {margin-right:auto;gap:2px}
+:root:root .phone-workspace .workspace-content .phone-task-controls .phone-title-row h1 {font-size:clamp(20px,6vw,24px)}
+.phone-workspace .phone-task-controls .phone-type-size {font-size:16px;background:none;padding:0 4px;gap:2px;min-width:44px}
+.phone-workspace .phone-task-visibility {padding:0 10px;gap:4px;font-size:14px;background:var(--phone-fill);border-radius:10px}
+.phone-workspace .my-task-columns > section[hidden],
+.phone-workspace .my-task-columns section:not([data-panel=add]) .task-entry,
+.phone-workspace .my-task-columns section[aria-label=Private]:not([data-panel=add]) form,
+.phone-workspace .my-task-columns section:not([data-panel=filters]) .task-filters {display:none}
+.phone-workspace .phone-task-group {display:flex;align-items:center;gap:6px;min-height:44px}
+.phone-workspace .phone-open-count {margin-right:auto;color:var(--color-text-muted);font-size:13px}
+.phone-workspace .workspace-content .phone-task-group button {
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;
+  font-weight:650;font-size:14px;color:var(--color-text-muted);border-radius:10px;
+}
+.phone-workspace .workspace-content .phone-task-group .phone-group-order {
+  color:var(--color-text);font:inherit;gap:6px;white-space:nowrap;
+}
+.phone-workspace .phone-group-order svg:last-child {color:var(--workspace-accent);stroke-width:2.5}
+.phone-workspace .phone-group-order:active {background:var(--phone-fill)}
+@media (max-width:369px) {
+  .phone-workspace .phone-task-group {gap:3px}
+  .phone-workspace .workspace-content .phone-task-group .phone-task-add {padding:0 8px}
+  .phone-workspace .phone-open-count {font-size:12px}
+}
+.phone-workspace .phone-task-group h3:first-child:not(:has(+ .phone-open-count)) {margin-right:auto}
+.phone-workspace .workspace-content .phone-task-group .phone-task-add {color:#17171a;background:var(--color-gold);padding:0 12px}
+.phone-workspace .workspace-content .phone-task-group button[aria-expanded=true] {background:var(--phone-fill);color:var(--color-text)}
+.phone-workspace .my-task-columns section[data-panel=add] :is(.task-entry,form:only-of-type) {margin-top:6px}
+.phone-workspace .task-desk .my-task-columns h3 {font:660 16px/1.3 var(--font-sans);margin:0}
+.phone-workspace .task-desk .my-task-columns .task-entry > form,
+.phone-workspace .task-desk section[aria-label=Private] form {
+  padding:4px; border:0; border-radius:14px; box-shadow:none; background:var(--phone-fill); align-items:center;
+}
+.phone-workspace .task-desk .my-task-columns form input:not([type=checkbox]) {border:0; font-size:16px; box-shadow:none; padding:0 9px; min-height:44px; background:transparent}
+.phone-workspace .task-desk .my-task-columns form button[type=submit],
+.phone-workspace .task-desk .my-task-columns section[aria-label=Private] form button {
+  min-height:44px;box-shadow:none;padding:0 12px;border-radius:11px;font-size:14px;white-space:nowrap;
+}
+.phone-workspace .task-entry {margin-bottom:0}
+.phone-workspace .task-entry > div {margin-top:0}
+.phone-workspace .task-entry > div > span {display:none}
+.phone-workspace .task-entry > div > button {min-height:40px;margin:0;font-size:13px;color:var(--workspace-accent);font-weight:600}
+.phone-workspace .task-desk .task-filters {padding:0;gap:4px;margin:0;border-bottom:1px solid var(--phone-rule)}
+.phone-workspace .task-desk .task-filters button {min-height:44px}
+.phone-workspace .task-desk .daily-row {padding-inline:0;align-items:center;border:0;gap:10px}
+.phone-workspace .task-desk .my-task-columns .daily-row {padding-block:2px;min-height:48px}
+.phone-workspace .my-task-columns .daily-row > :last-child {margin-top:0}
+:root:root .phone-workspace .task-desk .daily-row .daily-title {line-height:1.35;font-weight:600;overflow-wrap:anywhere}
+/* Public task buttons and native private checkboxes keep the same visual and touch target. */
+.phone-workspace [data-task-color="Blue"] {--tag:#2465c4}
+.phone-workspace [data-task-color="Violet"] {--tag:#7944c4}
+.phone-workspace [data-task-color="Teal"] {--tag:#007e79}
+.phone-workspace [data-task-color="Rose"] {--tag:#c03766}
+.phone-workspace [data-task-color="Orange"] {--tag:#b34e0e}
+.phone-workspace [data-task-color="Green"] {--tag:#447a23}
+.phone-workspace [data-task-color] {--check-ink:var(--tag)}
+:root[data-theme=dark] .phone-workspace [data-task-color] {--check-ink:color-mix(in srgb,var(--tag) 55%,white)}
+
+:root:root .phone-workspace .task-desk .phone-check {
+  appearance:none;display:grid;place-items:center;position:relative;flex:none;color:var(--color-text);
+  width:max(var(--task-check),24px);height:max(var(--task-check),24px);
+  border:1px solid var(--check-ink,#85858b);border-radius:2px;background:#fff;
+  margin:0;padding:0;box-shadow:none;
+}
+:root[data-theme=dark] .phone-workspace .task-desk .phone-check:not([data-task-color]) {
+  border-color:#adadb7;background:#34353d;
+}
+:root:root .phone-workspace .task-desk .phone-check[data-task-color] {
+  background:color-mix(in srgb,var(--check-ink) 8%,white);
+}
+:root[data-theme=dark] .phone-workspace .task-desk .phone-check[data-task-color] {
+  background:color-mix(in srgb,var(--check-ink) 26%,var(--color-surface));
+}
+:root:root .phone-workspace .task-desk .phone-check:is(:checked,[aria-pressed=true]) {
+  border-color:transparent;background:var(--check-ink,var(--color-gold));color:#17171a;
+}
+:root[data-theme=light] .phone-workspace .task-desk .phone-check[data-task-color] {color:white}
+.phone-workspace .phone-check > svg {display:none}
+.phone-workspace .phone-check:is(:checked,[aria-pressed=true])::before {
+  content:'';width:8px;height:14px;border:solid currentColor;border-width:0 3px 3px 0;
+  transform:translateY(-1px) rotate(45deg);
+}
+.phone-workspace .my-task-columns .phone-check::after {content:'';position:absolute;inset:-10px}
+.phone-workspace .phone-check:focus-visible {outline:2px solid var(--check-ink,var(--workspace-accent));outline-offset:3px}
+@media (forced-colors: active) {
+  .phone-workspace .phone-check:is(:checked,[aria-pressed=true])::before {border-color:CanvasText}
+}
+.phone-workspace .my-task-columns .task-hover-actions {display:none}
+.phone-workspace .workspace-content .daily-row button.task-delete-action {min-height:44px}
+.phone-workspace .workspace-content .daily-row button[aria-controls] {min-height:44px;min-width:44px}
+.phone-workspace .my-task-columns button[aria-label="Add another task"] {display:none}
+.phone-workspace .task-desk section[aria-label=Private] > div > p {display:none}
+.phone-workspace .task-desk .my-task-columns [class*=divide-y] > * {border-color:var(--phone-rule)}
+
+/* Preserve the project artwork and progress without stacked card frames. */
+.phone-workspace .project-grid-page > .space-y-6 > *,
+.phone-workspace .project-grid-page > .space-y-6 > .space-y-4 > * {margin-block:0}
+:root:root .phone-workspace .project-grid-page .project-stats-strip {
+  display:flex;justify-content:space-between;align-items:center;margin:6px 0 0;gap:6px;padding:0;
+  background:transparent;border:none;border-bottom:1px solid var(--phone-rule);font-size:14px;
+}
+:root:root .phone-workspace .project-stats-strip .project-stat-chip {
+  display:flex;align-items:center;justify-content:center; margin:0; line-height:normal; border:0; box-shadow:none; background:none; min-height:44px; font-size:13px; padding:0; color:var(--color-text-muted);
+}
+.phone-workspace .project-stats-strip .phone-choice strong {font-size:13px;color:var(--color-text-muted)}
+:root:root:root .phone-workspace .project-grid-page .project-grid {display:flex;flex-direction:column;gap:0;padding:0;perspective:none}
+:root:root:root .phone-workspace .project-grid a.project-card.focus-ring {
+  display:grid; grid-template-columns:56px minmax(0,1fr); column-gap:14px; row-gap:0; align-items:center;
+  padding:14px 0; min-height:86px; height:auto; border:0;
+  border-radius:0; background:none; box-shadow:none; transform:none; aspect-ratio:auto; overflow:visible;
+}
+:root:root:root .phone-workspace a.project-card:is(:active,:focus-visible) {background:var(--phone-fill)}
+:root:root:root .phone-workspace a.project-card :is(.project-card-copy,.project-card-corners),
+:root:root:root .phone-workspace a.project-card::before,:root:root:root .phone-workspace a.project-card::after {display:none}
+:root:root:root .phone-workspace a.project-card .project-card-art {
+  display:grid; grid-area:1/1; place-items:center; margin:0; border:0; border-radius:14px; width:56px;height:56px;min-height:0;
+  background:var(--project-accent);box-shadow:none;overflow:hidden;
+}
+:root:root:root .phone-workspace a.project-card .project-card-art .project-art-img {padding:7px;filter:var(--tile-art)}
+:root:root:root .phone-workspace a.project-card .project-card-plate {grid-area:1/2; width:100%;padding:0;border:none;background:none;box-shadow:none;min-width:0}
+:root:root:root .phone-workspace a.project-card .project-card-title {
+  font:650 17px/1.3 var(--font-sans); letter-spacing:-.02em; color:var(--color-text); margin:0 0 5px;
+  display:block;white-space:normal;overflow-wrap:anywhere;text-shadow:none;
+}
+:root:root:root .phone-workspace a.project-card .project-card-meta {flex-wrap:wrap;gap:4px;margin:0;color:var(--color-text-muted);font-size:13px}
+.phone-workspace a.project-card .project-card-gem[data-status=active],
+.phone-workspace a.project-card .project-card-gem::before {display:none}
+:root:root:root .phone-workspace a.project-card .project-card-gem:not([data-status=active]) {
+  position:static; grid-area:2/1; justify-self:center; padding:0; margin-top:3px; color:var(--color-text-muted);
+  text-transform:capitalize; font:600 10px/1.15 var(--font-sans); letter-spacing:0; background:none; border:none; box-shadow:none;
+}
+:root:root:root .phone-workspace a.project-card .project-card-art .project-art-img.is-dark {display:none}
+:root:root:root .phone-workspace a.project-card .project-card-art .project-art-img.is-light {opacity:1}
+:root:root:root .phone-workspace a.project-card .project-card-meta-start {gap:8px}
+:root:root:root .phone-workspace a.project-card .project-card-progress {left:70px;right:0;height:3px;bottom:7px;background:var(--phone-rule);border-radius:6px;box-shadow:none}
+:root:root:root .phone-workspace a.project-card .project-card-progress span {background:var(--workspace-accent);box-shadow:none}
+.phone-workspace .forum-page .forum-workspace {border:none;box-shadow:none;background:none}
+.phone-workspace .forum-page .forum-conversations {border:0;background:none}
+.phone-workspace .workspace-page-surface .studio-page-heading {min-height:0;padding:0;margin:0 0 12px;border:none}
+.phone-workspace .workspace-page-surface .media-workspace {padding:0;background:none;border:none;box-shadow:none}
+
+
+.phone-workspace .workspace-content .project-grid-page .project-hero.is-compact {
+  grid-template-columns:48px minmax(0,1fr) auto; gap:10px; padding:8px 0 16px; margin:0;
+  background:none; border:none; box-shadow:none; border-radius:0;
+}
+.phone-workspace .project-hero.is-compact::before,.phone-workspace .project-hero.is-compact::after {display:none}
+.phone-workspace .project-hero.is-compact .project-hero-art {width:48px;height:48px;border:0}
+.phone-workspace .project-hero.is-compact .project-hero-title {font:700 21px/1.2 var(--font-sans);overflow-wrap:anywhere}
+.phone-workspace .workspace-content .studio-page-heading button {min-height:44px}
+.phone-workspace .media-workspace .mfb.media-library-panel,
+.phone-workspace .mfb.media-library-panel :is(.mfb-head,button.mfb-team,.mfb-team-grid) {
+  padding:0; border:0; border-radius:0; gap:0; background:none; box-shadow:none;
+}
+.phone-workspace .mfb.media-library-panel .mfb-head {padding-bottom:14px}
+.phone-workspace .mfb.media-library-panel button.mfb-team {padding:12px 0;gap:12px;border-top:1px solid var(--phone-rule)}
+
+@media (max-width:369px) {
+  .phone-workspace .task-desk .my-task-columns form button svg {display:none}
+  .phone-workspace .task-desk .my-task-columns form input::placeholder {font-size:14px}
+}
+
+.phone-workspace .my-task-columns .private-task-row {
+  display:grid;grid-template-columns:max(var(--task-check),24px) minmax(0,1fr) auto;
+  align-items:center;gap:10px;padding:2px 0;min-height:48px;
+}
+.phone-workspace .private-task-row > :last-child > button[aria-controls] {
+  min-width:44px;min-height:44px;justify-content:center;white-space:nowrap;
+}
+.phone-workspace .private-task-menu {
+  display:flex;align-items:center;gap:4px;width:100%;font-size:14px;
+}
+.phone-workspace .private-task-menu:not(:first-child) {border-top:1px solid var(--phone-rule);padding-top:4px}
+.phone-workspace .private-task-menu :is(span,button) {display:inline-flex;align-items:center;gap:5px}
+.phone-workspace .private-task-menu span {margin-right:auto;font-size:12px;color:var(--color-text-muted)}
+.phone-workspace .workspace-content .private-task-menu button {min-height:44px;font-weight:600}
+.phone-workspace .private-task-menu button:last-child {color:#b72f42}
+:root[data-theme=dark] .phone-workspace .private-task-menu button:last-child {color:#ff91a1}
+
+/* Keep list controls on one line, including when a long category is selected. */
+.phone-workspace .phone-task-controls .phone-choice:first-child {min-width:0}
+.phone-workspace .phone-task-controls h1 {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phone-workspace .phone-task-controls .phone-choice svg {flex:none}
+.phone-workspace .workspace-content .phone-title-row button.phone-categories {
+  display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:12px;color:var(--color-text);
+}
+.phone-workspace .phone-title-row button.phone-categories[data-active=true] {background:var(--color-gold);color:#17171a}
+.phone-workspace .phone-category-dialog [role=dialog] {color:var(--color-text);background:var(--color-surface);border:0}
+.phone-workspace .phone-category-dialog [role=dialog] > div {padding-inline:18px}
+.phone-workspace .phone-category-dialog button,.phone-workspace .phone-category-dialog label {
+  min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:10px;
+  font-weight:600;font-size:15px;border-radius:10px;
+}
+.phone-category-dialog :is(button,label) svg {flex:none}
+.phone-category-dialog :is(button,label) span {text-align:left;overflow-wrap:anywhere;flex:1}
+.phone-category-dialog button:active {background:var(--phone-fill)}
+.phone-category-dialog .category-options button[aria-pressed] {flex:1;justify-content:flex-start;padding-inline:10px}
+.phone-category-dialog .category-options button[aria-pressed=true] {background:var(--phone-fill)}
+.phone-category-dialog .category-primary {padding:0 16px;background:var(--color-gold);color:#17171a}
+.phone-category-dialog :is(.category-options,.category-editor) {display:flex;flex-direction:column;gap:9px}
+.phone-category-dialog .category-line,.phone-category-dialog .category-actions {display:flex;gap:6px}
+.phone-category-dialog .category-actions {justify-content:flex-end;gap:12px}
+.phone-category-dialog .category-actions button[aria-label] {margin-right:auto}
+.phone-category-dialog p {font-size:13px;color:var(--color-text-muted)}
+.phone-category-dialog .category-editor :is(.category-danger,[role=alert]) {color:var(--color-text);text-decoration:underline;text-decoration-color:#d34}
+.phone-category-dialog input:not([type=checkbox]) {
+  font-size:16px;min-height:44px;padding:8px 12px;background:var(--phone-fill);color:var(--color-text);
+  border-radius:10px;width:100%;border:none;
+}
+.phone-category-dialog .category-checks {max-height:38dvh;overflow-y:auto;overscroll-behavior:contain}
+.phone-workspace .phone-category-dialog label {font-weight:500;padding:6px 4px}
+.phone-category-dialog .category-line [data-task-color] {color:var(--check-ink)}
+.phone-category-dialog .category-colors {display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.phone-category-dialog .category-colors button {min-width:0;padding:0}
+.phone-category-dialog .category-colors button span {
+  display:grid;place-items:center;flex:none;width:25px;height:25px;border-radius:50%;
+  background:var(--check-ink);color:white;
+}
+:root[data-theme=dark] .phone-category-dialog .category-colors button span {color:#17171a}
+.phone-category-dialog .category-colors button[aria-pressed=true] span {
+  outline:2px solid var(--check-ink);outline-offset:2px;
+}
+.phone-task-tag {display:inline-flex;align-items:center;gap:4px;font-size:12px;overflow-wrap:anywhere;color:var(--workspace-accent)}
+.phone-task-tag svg {flex:none}
+@media (max-width:350px) {
+  .phone-workspace .phone-task-controls .phone-title-row {gap:0}
+  .phone-workspace .phone-task-visibility {padding:0 5px}
+}

@@ -1,3 +1,5 @@
+import { TaskDates } from '../TaskSchedule'
+import { taskDescription, validTaskDates } from '../../../lib/taskDates'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Building2, Check, FileText, Flame, Loader2, Plus, Repeat, Send, Trash2, Users } from 'lucide-react'
@@ -54,6 +56,7 @@ interface DraftRow {
   // Studio-scope only — captured as `recurrence_spec` on the row.
   // `null` = one-shot. Member rows leave it null.
   recurrence: RecurrenceFrequency | null
+  startDate: string
   dueDate: string
   isRequired: boolean
 }
@@ -72,6 +75,7 @@ function emptyRow(
     recipientIds: new Set(recipientIds),
     studioSpace: initialStudioSpace,
     recurrence: null,
+    startDate: '',
     dueDate: '',
     isRequired: false,
   }
@@ -185,7 +189,7 @@ export default function MultiTaskCreateModal({
       const onlyEmpty =
         prev.length === 1 &&
         prev[0]?.title.trim() === '' &&
-        prev[0]?.description.trim() === ''
+        prev[0]?.description.trim() === '' && !prev[0]?.startDate && !prev[0]?.dueDate
       const inheritedRecipients =
         prev[prev.length - 1]?.recipientIds ?? new Set(defaultRecipientIds ?? [])
       const imported: DraftRow[] = newDrafts.map((d) => ({
@@ -207,7 +211,7 @@ export default function MultiTaskCreateModal({
         .filter((d) => d.title.trim().length > 0)
         .map((d) => ({
           title: d.title.trim(),
-          description: d.description.trim() || null,
+          description: taskDescription(d.description, d.startDate),
           category: null,
           due_date: d.dueDate || null,
           is_required: d.isRequired,
@@ -264,6 +268,7 @@ export default function MultiTaskCreateModal({
   const validDraftCount = drafts.filter((d) => d.title.trim().length > 0).length
   const canSubmit =
     validDraftCount > 0 &&
+    drafts.every(d => !d.title.trim() || validTaskDates(d.startDate, d.dueDate)) &&
     !submitMutation.isPending &&
     (scope === 'studio' ||
       drafts
@@ -487,17 +492,8 @@ function DraftRowCard({
         />
 
         <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-wider text-text-light mb-1">
-              Due date
-            </label>
-            <input
-              type="date"
-              value={draft.dueDate}
-              onChange={(e) => onChange({ dueDate: e.target.value })}
-              className="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-border text-[12px] text-text focus:outline-none focus:border-gold/50"
-            />
-          </div>
+          <TaskDates startDate={draft.startDate} dueDate={draft.dueDate}
+            onStart={startDate => onChange({ startDate })} onDue={dueDate => onChange({ dueDate })} />
           <button
             type="button"
             role="switch"
@@ -508,7 +504,7 @@ function DraftRowCard({
                 ? { color: '#fff', backgroundColor: '#ef4444' }
                 : { color: '#dc2626', backgroundColor: '#fef2f2' }
             }
-            className={`self-end min-h-8 inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold ring-1 transition-all ${
+            className={`col-span-full self-end min-h-8 inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold ring-1 transition-all ${
               draft.isRequired
                 ? 'bg-red-500 text-white ring-red-400/60 shadow-[0_6px_18px_rgba(239,68,68,0.24)]'
                 : 'bg-red-50 text-red-600 ring-red-300 hover:bg-red-100 hover:ring-red-400'
