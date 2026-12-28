@@ -1,3 +1,4 @@
+import { useTaskCategories } from './PhoneTaskCategories'
 import { useRef, useState, type RefObject } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus } from 'lucide-react'
@@ -15,6 +16,7 @@ export default function QuickTask({ input, rowRefs, onCreated }: {
 }) {
   const { profile, isAdmin } = useAuth()
   const queryClient = useQueryClient()
+  const categories = useTaskCategories()
   const { toast } = useToast()
   const [title, setTitle] = useState('')
   const localInput = useRef<HTMLInputElement>(null)
@@ -24,21 +26,23 @@ export default function QuickTask({ input, rowRefs, onCreated }: {
     mutationFn: async (name: string) => {
       if (!profile) throw new Error('Sign in to add a task.')
       if (!isAdmin) {
-        await submitTaskRequest({ title: name })
+        const result = await submitTaskRequest({ title: name })
+        categories?.tagNew('request:' + result.request_id)
         return
       }
       const result = await assignCustomTaskToMembers([profile.id], { title: name })
-      return result.batch_id
+      return { batchId: result.batch_id, tagNew: categories?.tagNew }
     },
-    onSuccess: async batchId => {
+    onSuccess: async created => {
       setTitle('')
       onCreated?.()
-      if (batchId) {
+      if (created?.batchId) {
         void queryClient.invalidateQueries({ queryKey: ['team-assigned-tasks'] })
         void queryClient.invalidateQueries({ queryKey: adminTaskKeys.all })
         await queryClient.invalidateQueries({ queryKey: cacheKey })
-        const added = queryClient.getQueryData<AssignedTask[]>(cacheKey)?.find(t => t.batch?.id === batchId)
+        const added = queryClient.getQueryData<AssignedTask[]>(cacheKey)?.find(t => t.batch?.id === created.batchId)
         if (added) {
+          created.tagNew?.('public:' + added.id)
           requestAnimationFrame(() => rowRefs?.current.get(added.id)?.scrollIntoView({ block: 'nearest' }))
         }
         toast('Added to My Tasks and Team Tasks', 'success')

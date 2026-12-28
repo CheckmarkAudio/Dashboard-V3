@@ -25,7 +25,8 @@ export function useTaskCompletion() {
 export type TaskOptions = { is_required: boolean; due_date: string | null; start_date?: string | null }
 
 // Only a newly created row auto-closes. Explicitly opened controls stay put.
-export function TaskActions({ task, children }: {
+export function TaskActions({ task, children, title = 'Priority, dates and project' }: {
+  title?: string
   task: TaskOptions & { title: string; created_at: string; project_id?: string | null }
   children: ReactNode
 }) {
@@ -33,7 +34,7 @@ export function TaskActions({ task, children }: {
   const deadline = Date.parse(task.created_at) + 6000
   const [mode, setMode] = useState<'auto' | 'hover' | 'open' | 'closed'>(() => {
     const remaining = deadline - Date.now()
-    return remaining > 0 && remaining <= 6000 ? 'auto' : 'closed'
+    return window.matchMedia('(hover: hover) and (pointer: fine)').matches && remaining > 0 && remaining <= 6000 ? 'auto' : 'closed'
   })
   const root = useRef<HTMLDivElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -93,7 +94,7 @@ export function TaskActions({ task, children }: {
     onPointerEnter={e => { if (e.pointerType === 'mouse') setHover(true) }}
     onPointerLeave={() => setHover(false)}>
     <button type="button" aria-expanded={expanded} aria-controls={id}
-      aria-label={'Quick actions: ' + task.title} title="Priority, dates and project"
+      aria-label={'Quick actions: ' + task.title} title={title}
       className="inline-flex items-center gap-1 rounded-lg px-1 min-h-7 pointer-coarse:min-h-10 text-xs text-text-muted hover:bg-surface-hover focus-ring"
       onClick={() => { setHover(false); setMode(expanded ? 'closed' : 'open') }}>
       <ChevronDown size={16} className={'motion-safe:transition-transform ' + (expanded ? 'rotate-180' : '')}/>

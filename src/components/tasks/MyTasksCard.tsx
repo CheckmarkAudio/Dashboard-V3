@@ -1,3 +1,5 @@
+import { useTaskCategories, TaskCategoryLabel } from './PhoneTaskCategories'
+import { resolveRequests } from './taskCategories'
 import { adminTaskChanges, compareStarts } from '../../lib/taskDates'
 import { TaskScheduleTabs, useTaskSchedule } from './TaskSchedule'
 import { TaskProjectLink } from './TaskProjectLink'
@@ -247,6 +249,18 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
     }
   }, [profile?.id, queryClient])
 
+  const categories = useTaskCategories()
+  const changeCategories = categories?.change
+  useEffect(() => {
+    if (!changeCategories || !myRequestsQuery.data) return
+    const approvals = new Map<string, string>()
+    for (const request of myRequestsQuery.data) {
+      if (request.kind === 'create' && request.approved_task_id) {
+        approvals.set('request:' + request.id, 'public:' + request.approved_task_id)
+      }
+    }
+    if (approvals.size) changeCategories(state => resolveRequests(state, approvals))
+  }, [changeCategories, myRequestsQuery.data])
   const schedule = useTaskSchedule(tasksQuery.data)
   useEffect(() => {
     const handler = (event: Event) => {
@@ -260,6 +274,9 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
         targetId = match?.id ?? null
       }
       if (!targetId) return
+      if (categories && !categories.matches('public:' + targetId)) {
+        categories.change(state => ({ ...state, active: null }))
+      }
       if (!schedule.tasks.some(task => task.id === targetId)) schedule.setView('all')
       setSourceFilter('all')
       setPriorityOnly(false)
@@ -270,9 +287,9 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
 
     window.addEventListener(HIGHLIGHT_EVENT, handler)
     return () => window.removeEventListener(HIGHLIGHT_EVENT, handler)
-  }, [tasksQuery.data, schedule.tasks, schedule.setView])
+  }, [tasksQuery.data, schedule.tasks, schedule.setView, categories])
 
-  const { openTasks, doneTasks } = useMemo(() => {
+  const { openTasks, doneTasks, allOpenTasks } = useMemo(() => {
     const tasks = schedule.tasks
     const open = tasks.filter((task) => !task.is_completed)
     const done = tasks.filter((task) => task.is_completed)
@@ -304,8 +321,9 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
     })
 
     done.sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? ''))
-    return { openTasks: open, doneTasks: done }
-  }, [schedule.tasks, schedule.today, savedOrder])
+    const matches = (task: AssignedTask) => !categories || categories.matches('public:' + task.id)
+    return { openTasks: open.filter(matches), doneTasks: done.filter(matches), allOpenTasks: open }
+  }, [schedule.tasks, schedule.today, savedOrder, categories])
 
   // PR #69 — team_members lookup so each row can show the assignee's
   // role (e.g. [marketing], [engineer]) instead of "from {template}".
@@ -345,8 +363,8 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
   // pending approval. No materialized assigned_task row exists yet,
   // so these render as their own row type below the divider.
   const pendingNewRequests = useMemo(
-    () => myRequests.filter((r) => r.kind === 'create' && r.status === 'pending'),
-    [myRequests],
+    () => myRequests.filter((r) => r.kind === 'create' && r.status === 'pending' && (!categories || categories.matches('request:' + r.id))),
+    [myRequests, categories],
   )
 
   // PR #69 — assigned/self counts driving the filter pill row.
@@ -429,7 +447,7 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
     // brand-new tasks not yet in savedOrder also get a stable spot
     // after the first drag.
     const visibleSet = new Set(visibleIds)
-    const canonical = openTasks.map((t) => t.id) // includes filtered + unfiltered, in current display order
+    const canonical = allOpenTasks.map((t) => t.id) // includes filtered + unfiltered, in current display order
     const iter = newVisibleOrder[Symbol.iterator]()
     const nextOrder: string[] = []
     for (const id of canonical) {
@@ -455,7 +473,7 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
   const hasAnyPending = pendingVisibleTasks.length > 0 || pendingNewRequests.length > 0
 
   const toolbar = (
-    <div className="shrink-0 space-y-2 mb-2">
+    <div className="task-entry shrink-0 space-y-2 mb-2">
       <QuickTask input={titleInput} rowRefs={rowRefs} onCreated={() => {
         schedule.setView('active')
         setPriorityOnly(false)
@@ -502,7 +520,7 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
           line. "Self Assigned" shortened to "Self" so the full row
           fits comfortably in the narrow widget column. Due header
           uses `ml-auto` so it always anchors to the right edge. */}
-      <div className="shrink-0 flex items-center gap-1.5 px-2 mb-1 flex-wrap">
+      <div className="task-filters shrink-0 flex items-center gap-1.5 px-2 mb-1 flex-wrap">
         <CompletedToggle show={showCompleted} onToggle={() => setCompletionView(showCompleted ? 'open' : 'all')} />
         <PriorityToggle
           active={priorityOnly}
@@ -551,7 +569,7 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
               schedule.nextStart ? 'Next start is ' + formatDueShort(schedule.nextStart) + '. See Scheduled for upcoming work.' :
               doneTasks.length > 0
                 ? 'Toggle to review completed work.'
-                : 'Type a title above and press Enter. No due date needed.'}
+                : 'Add a task to get started. No due date needed.'}
             </p>
           </div>
         ) : (
@@ -983,6 +1001,7 @@ function AssignedTaskRow({
 }) {
   const openContextMenu = useWorkspaceContextMenu()
   const { isAdmin } = useAuth()
+  const color = useTaskCategories()?.colors.get('public:' + task.id)
   const done = task.is_completed
   const shortcuts = isAdmin && !done && !pendingMeta && task.can_complete
   // Checkbox shows the pending-but-not-submitted state distinctly so
@@ -1095,7 +1114,8 @@ function AssignedTaskRow({
         disabled={!canQueue}
         aria-label={done ? 'Mark incomplete' : 'Mark complete'}
         aria-pressed={checkVisual}
-        className={`shrink-0 w-[18px] h-[18px] mt-[2px] rounded-md border-[1.5px] flex items-center justify-center transition-colors ${
+        data-task-color={color}
+        className={`phone-check shrink-0 w-[18px] h-[18px] mt-[2px] rounded-md border-[1.5px] flex items-center justify-center transition-colors ${
           isPending
             ? 'bg-gold/30 border-gold text-gold'
             : done
@@ -1213,6 +1233,7 @@ function AssignedTaskRow({
             {roleLabel && <span className="lowercase">{roleLabel}</span>}
             {roleLabel && shortName && <span aria-hidden="true">·</span>}
             {shortName && <span>{shortName}</span>}
+            <TaskCategoryLabel taskKey={'public:' + task.id}/>
 
           </div>
         )}
