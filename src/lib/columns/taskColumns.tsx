@@ -1,3 +1,4 @@
+import { taskCalendarDate } from '../taskDates'
 import { Calendar as CalendarIcon, Repeat } from 'lucide-react'
 import type { TableColumn } from '../../components/ui'
 import type { AssignedTask } from '../../types/assignments'
@@ -46,14 +47,14 @@ import type { AssignedTask } from '../../types/assignments'
 
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return ''
-  const d = new Date(iso)
+  const d = taskCalendarDate(iso)
   if (Number.isNaN(d.valueOf())) return ''
   return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return ''
-  const d = new Date(iso)
+  const d = taskCalendarDate(iso)
   if (Number.isNaN(d.valueOf())) return ''
   return d.toLocaleString('en-US', {
     year: 'numeric',
@@ -95,7 +96,7 @@ function formatRecurrence(spec: AssignedTask['recurrence_spec']): string {
 // spreadsheets that span years stay unambiguous.
 function formatDueShort(iso: string | null | undefined): string {
   if (!iso) return ''
-  const d = new Date(iso)
+  const d = taskCalendarDate(iso)
   if (Number.isNaN(d.valueOf())) return ''
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
@@ -150,6 +151,16 @@ export const taskExportColumns: TableColumn<AssignedTask>[] = [
     exportValue: (t) => formatRecurrence(t.recurrence_spec),
   },
   {
+    key: 'start_date',
+    header: 'Start Date',
+    render: (task) => task.start_date ? (
+      <span className="text-[10px] text-text-light tabular-nums shrink-0">
+        Starts {formatDueShort(task.start_date)}
+      </span>
+    ) : null,
+    exportValue: (task) => formatDate(task.start_date),
+  },
+  {
     key: 'due_date',
     header: 'Due Date',
     // Visible due-date pill — small, tabular nums, calendar icon.
@@ -160,7 +171,7 @@ export const taskExportColumns: TableColumn<AssignedTask>[] = [
       t.due_date ? (
         <span className="text-[10px] text-text-light tabular-nums shrink-0 inline-flex items-center gap-1">
           <CalendarIcon size={10} aria-hidden="true" />
-          {formatDueShort(t.due_date)}
+          Due {formatDueShort(t.due_date)}
         </span>
       ) : null,
     exportValue: (t) => formatDate(t.due_date),

@@ -1,3 +1,5 @@
+import { useTaskToday } from '../hooks/useTaskToday'
+import { isScheduled } from '../lib/taskDates'
 import { useSavedTab } from '../hooks/useSavedTab'
 import { useQuery } from '@tanstack/react-query'
 import { fetchMemberAssignedTasks } from '../lib/queries/assignments'
@@ -56,13 +58,13 @@ const TASK_PANES = [
 const TASK_SIZES = ['Compact', 'Standard', 'Focus in'] as const
 const DEFAULT_TASK_PANE = TASK_PANES[0]!
 
-function renderTaskPane(paneId: TaskPaneId): ReactNode {
+function renderTaskPane(paneId: TaskPaneId, showSchedule: boolean): ReactNode {
   switch (paneId) {
     case 'shopping': return <ShoppingLists />
     case 'watch': return <WatchList />
     case 'projects': return <ProjectTasksPane />
     case 'team_tasks':
-      return <TeamAssignedTasksCard />
+      return <TeamAssignedTasksCard key={String(showSchedule)} showSchedule={showSchedule} />
     case 'studio_tasks':
       return <StudioAssignedTasksCard />
     case 'my_tasks':
@@ -89,8 +91,9 @@ function TaskProgress({ id }: { id: string }) {
     refetchInterval: 60000,
   })
   const { data: personal } = usePrivateTasks(id)
+  const today = useTaskToday()
   if (!data || !personal) return null
-  const total = data.length + personal.length
+  const total = data.filter(task => !isScheduled(task, today)).length + personal.length
   const done = [...data, ...personal].filter(task => task.is_completed).length
   return <div className="desk-counts">
     <span>Completed <strong>{done}/{total}</strong></span>
@@ -103,11 +106,13 @@ export default function DailyChecklist() {
   useDocumentTitle('Tasks - Checkmark Workspace')
   const { profile, appRole } = useAuth()
   const location = useLocation()
-  const [activePaneId, setActivePaneId] = useState<TaskPaneId>('my_tasks')
+  const showSchedule = new URLSearchParams(location.search).get('view') === 'scheduled'
+  const initialPane = showSchedule ? 'team_tasks' : 'my_tasks'
+  const [activePaneId, setActivePaneId] = useState<TaskPaneId>(initialPane)
   const navigate = useNavigate()
   useEffect(() => {
-    setActivePaneId('my_tasks')
-  }, [location.key])
+    setActivePaneId(initialPane)
+  }, [location.key, initialPane])
   const activePane = TASK_PANES.find(pane => pane.key === activePaneId) ?? DEFAULT_TASK_PANE
   const [size, setSize] = useSavedTab<typeof TASK_SIZES[number]>('task-size', 'Standard', TASK_SIZES)
   const { style } = useAppearance()
@@ -189,7 +194,7 @@ export default function DailyChecklist() {
             <p className="mt-1 text-xs text-text-muted">Adds to My Tasks and Team Tasks</p>
           </div>
         )}
-        <div className="task-list-body">{renderTaskPane(activePane.key)}</div>
+        <div className="task-list-body">{renderTaskPane(activePane.key, showSchedule)}</div>
       </section>
     </div>
   )

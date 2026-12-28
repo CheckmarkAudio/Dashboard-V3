@@ -1,3 +1,4 @@
+import { readTaskDates } from '../taskDates'
 // Phase 6.3.5 — Assignment queries for the admin Hub's "Tasks" tab.
 //
 // Centralizes the read/write paths for assigning things to a team
@@ -262,7 +263,7 @@ function normalizeAssignedTask(task: Partial<AssignedTask>): AssignedTask {
   return {
     id: task.id ?? '',
     title: task.title ?? 'Untitled task',
-    description: task.description ?? null,
+    ...readTaskDates(task),
     category: task.category ?? null,
     sort_order: task.sort_order ?? 0,
     is_required: task.is_required ?? false,

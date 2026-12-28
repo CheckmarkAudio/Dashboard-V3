@@ -1,3 +1,5 @@
+import { useTaskToday } from '../../hooks/useTaskToday'
+import { isScheduled } from '../../lib/taskDates'
 import { useQuery } from '@tanstack/react-query'
 import {
   BriefcaseBusiness,
@@ -73,7 +75,8 @@ export default function OverviewScorePreview({ onSelect }: { onSelect?: (id: Ove
     refetchInterval: 60_000,
   })
 
-  const tasks = tasksQuery.data ?? []
+  const today = useTaskToday()
+  const tasks = (tasksQuery.data ?? []).filter(task => !isScheduled(task, today))
   const tasksLeft = tasks.filter((task) => !task.is_completed).length
   const tasksCompletedToday = tasks.filter((task) => completedToday(task, todayKey)).length
   const taskLoopTotal = tasksLeft + tasksCompletedToday

@@ -1,3 +1,5 @@
+import { taskChanges, validTaskDates } from '../../lib/taskDates'
+import { TaskDates } from './TaskSchedule'
 import { webLink } from '../../domain/projectTools/links'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -110,6 +112,7 @@ export default function TaskDetailModal({
   // current values determines what goes in `proposed`.
   const [editTitle, setEditTitle] = useState(task.title)
   const [editDescription, setEditDescription] = useState(task.description ?? '')
+  const [editStartDate, setEditStartDate] = useState(task.start_date ?? '')
   const [editDueDate, setEditDueDate] = useState(task.due_date ?? '')
   const [editCategory, setEditCategory] = useState<string>(task.category ?? '')
   const [editReason, setEditReason] = useState('')
@@ -117,6 +120,7 @@ export default function TaskDetailModal({
   const openEdit = () => {
     setEditTitle(task.title)
     setEditDescription(task.description ?? '')
+    setEditStartDate(task.start_date ?? '')
     setEditDueDate(task.due_date ?? '')
     setEditCategory(task.category ?? '')
     setEditReason('')
@@ -190,29 +194,17 @@ export default function TaskDetailModal({
   // fields that differ from current go in `proposed` — server applies
   // the diff at approve time. Same approve_task_request dispatcher.
   const editProposed = useMemo<ProposedTaskEdit>(() => {
-    const out: ProposedTaskEdit = {}
-    const trimmedTitle = editTitle.trim()
-    if (trimmedTitle.length > 0 && trimmedTitle !== task.title) {
-      out.title = trimmedTitle
-    }
-    const desc = editDescription.trim()
-    const currentDesc = (task.description ?? '').trim()
-    if (desc !== currentDesc) {
-      out.description = desc.length === 0 ? null : desc
-    }
-    const due = editDueDate.trim()
-    const currentDue = task.due_date ?? ''
-    if (due !== currentDue) {
-      out.due_date = due.length === 0 ? null : due
-    }
+    const out: ProposedTaskEdit = taskChanges(task, {
+      title: editTitle, description: editDescription, startDate: editStartDate, dueDate: editDueDate,
+    })
     const currentCat = task.category ?? ''
     if (editCategory !== currentCat) {
       out.category = editCategory.length === 0 ? null : editCategory
     }
     return out
-  }, [editTitle, editDescription, editDueDate, editCategory, task.title, task.description, task.due_date, task.category])
+  }, [editTitle, editDescription, editStartDate, editDueDate, editCategory, task])
 
-  const editHasChanges = Object.keys(editProposed).length > 0
+  const editHasChanges = validTaskDates(editStartDate, editDueDate) && Object.keys(editProposed).length > 0
 
   const requestEditMutation = useMutation({
     mutationFn: () => submitTaskEditRequest(task.id, editProposed, editReason.trim() || null),
@@ -443,14 +435,8 @@ export default function TaskDetailModal({
               aria-label="Description"
               className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-[13px] placeholder:text-text-light focus:border-orange-400/60 focus:outline-none resize-y min-h-[44px]"
             />
-            <div className="grid grid-cols-2 gap-1.5">
-              <input
-                type="date"
-                value={editDueDate}
-                onChange={(e) => setEditDueDate(e.target.value)}
-                aria-label="Due date"
-                className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-[13px] focus:border-orange-400/60 focus:outline-none"
-              />
+            <TaskDates startDate={editStartDate} dueDate={editDueDate} onStart={setEditStartDate} onDue={setEditDueDate} />
+            <div>
               <select
                 value={editCategory}
                 onChange={(e) => setEditCategory(e.target.value)}
@@ -613,6 +599,11 @@ export default function TaskDetailModal({
             label="Date added"
             value={formatDateTime(task.created_at)}
           />
+          {task.start_date && <MetaRow
+            icon={<CalendarIcon size={13} aria-hidden="true" />}
+            label="Starts"
+            value={formatDate(task.start_date)}
+          />}
           <MetaRow
             icon={<Clock size={13} aria-hidden="true" />}
             label="Due"

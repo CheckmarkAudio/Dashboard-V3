@@ -1,3 +1,4 @@
+import { readTaskDates, taskCalendarDate } from '../../../lib/taskDates'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Check, Clock, Edit2, Inbox, Loader2, Minus, Plus, Repeat, X } from 'lucide-react'
@@ -189,6 +190,9 @@ function RequestRow({ request }: { request: PendingTaskRequest }) {
   // RPC will fire on approve.
   const isDelete = request.kind === 'delete'
   const isEdit = request.kind === 'edit'
+  const { description, start_date } = request.kind === 'create'
+    ? readTaskDates({ description: request.description })
+    : { description: request.description, start_date: null }
   // System-wide kind palette (matches the member-side pending badges):
   //   delete = rose · edit = orange · create = amber.
   // Each pair uses bg-{color}-500/15 + ring-{color}-500/30 + text-{color}-300
@@ -253,11 +257,12 @@ function RequestRow({ request }: { request: PendingTaskRequest }) {
               <Clock size={10} aria-hidden="true" />
               {when}
             </span>
+            {start_date && <span>· Starts {taskCalendarDate(start_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>}
             {request.kind === 'create' && request.due_date && (
               <>
                 <span>·</span>
                 <span>
-                  Due {new Date(request.due_date).toLocaleDateString('en-US', {
+                  Due {taskCalendarDate(request.due_date).toLocaleDateString('en-US', {
                     month: 'short',
                     day: 'numeric',
                   })}
@@ -272,7 +277,7 @@ function RequestRow({ request }: { request: PendingTaskRequest }) {
             )}
           </div>
           {isEdit && <EditDiff request={request} />}
-          {request.description && (
+          {description && (
             <p
               className={`text-[12px] mt-1 leading-snug ${
                 isDelete || isEdit ? 'text-text italic' : 'text-text-muted'
@@ -281,7 +286,7 @@ function RequestRow({ request }: { request: PendingTaskRequest }) {
               {(isDelete || isEdit) && (
                 <span className="text-text-light not-italic">Reason: </span>
               )}
-              {request.description}
+              {description}
             </p>
           )}
           {isDelete && !request.description && (

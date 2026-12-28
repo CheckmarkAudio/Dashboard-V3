@@ -1,3 +1,5 @@
+import { TaskDates } from '../../components/tasks/TaskSchedule'
+import { adminTaskChanges, validTaskDates } from '../../lib/taskDates'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -744,24 +746,15 @@ function StudioTaskEditModal({
   const { toast } = useToast()
   const [title, setTitle] = useState(task.title)
   const [description, setDescription] = useState(task.description ?? '')
+  const [startDate, setStartDate] = useState(task.start_date ?? '')
   const [dueDate, setDueDate] = useState(task.due_date ?? '')
   const [studioSpace, setStudioSpace] = useState<string>(task.studio_space ?? '')
 
   const mutation = useMutation({
     mutationFn: () => {
-      const payload: Parameters<typeof adminUpdateAssignedTask>[1] = {}
-      if (title.trim() !== task.title) payload.title = title.trim()
-      const trimmedDesc = description.trim()
-      const currentDesc = task.description ?? ''
-      if (trimmedDesc !== currentDesc) {
-        if (trimmedDesc) payload.description = trimmedDesc
-        else payload.clearDescription = true
-      }
-      const currentDue = task.due_date ?? ''
-      if (dueDate !== currentDue) {
-        if (dueDate) payload.due_date = dueDate
-        else payload.clearDue = true
-      }
+      const payload: Parameters<typeof adminUpdateAssignedTask>[1] = adminTaskChanges(
+        task, { title, description, startDate, dueDate },
+      )
       const currentSpace = task.studio_space ?? ''
       if (studioSpace !== currentSpace) {
         if (studioSpace) payload.studio_space = studioSpace as StudioSpace
@@ -838,13 +831,7 @@ function StudioTaskEditModal({
                 ))}
               </select>
             </div>
-            <Input
-              id="studio-task-due"
-              label="Due date"
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-            />
+            <TaskDates startDate={startDate} dueDate={dueDate} onStart={setStartDate} onDue={setDueDate} />
           </div>
         </div>
 
@@ -856,7 +843,7 @@ function StudioTaskEditModal({
             variant="primary"
             onClick={() => mutation.mutate()}
             loading={mutation.isPending}
-            disabled={!title.trim()}
+            disabled={!title.trim() || !validTaskDates(startDate, dueDate)}
           >
             <Check size={14} aria-hidden="true" />
             Save changes

@@ -1,7 +1,7 @@
 import './TaskActions.css'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, ChevronDown, Folder, Star, X } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useToast } from '../Toast'
 import { completeAssignedTask } from '../../lib/queries/assignments'
 import { adminTaskKeys } from '../../lib/queries/adminTasks'
@@ -22,7 +22,7 @@ export function useTaskCompletion() {
   })
 }
 
-export type TaskOptions = { is_required: boolean; due_date: string | null }
+export type TaskOptions = { is_required: boolean; due_date: string | null; start_date?: string | null }
 
 // Only a newly created row auto-closes. Explicitly opened controls stay put.
 export function TaskActions({ task, children }: {
@@ -93,7 +93,7 @@ export function TaskActions({ task, children }: {
     onPointerEnter={e => { if (e.pointerType === 'mouse') setHover(true) }}
     onPointerLeave={() => setHover(false)}>
     <button type="button" aria-expanded={expanded} aria-controls={id}
-      aria-label={'Quick actions: ' + task.title} title="Priority, due date and project"
+      aria-label={'Quick actions: ' + task.title} title="Priority, dates and project"
       className="inline-flex items-center gap-1 rounded-lg px-1 min-h-7 pointer-coarse:min-h-10 text-xs text-text-muted hover:bg-surface-hover focus-ring"
       onClick={() => { setHover(false); setMode(expanded ? 'closed' : 'open') }}>
       <ChevronDown size={16} className={'motion-safe:transition-transform ' + (expanded ? 'rotate-180' : '')}/>
@@ -120,15 +120,23 @@ export function TaskShortcuts({ task, save }: {
       onClick={() => change.mutate({ is_required: !task.is_required })}>
       <Star size={15} fill={task.is_required ? 'currentColor' : 'none'} /> Priority
     </button>
-    <label className={pill + ' relative border-border text-text focus-within:ring-2 focus-within:ring-gold'}>
-      <CalendarDays size={15}/> {formatDueShort(task.due_date) || 'Add date'}
-      <input type="date" aria-label={'Due date: ' + task.title} value={task.due_date ?? ''}
-        disabled={change.isPending} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-        onClick={e => { try { e.currentTarget.showPicker?.() } catch { /* Native input remains focusable. */ } }}
-        onChange={e => change.mutate({ due_date: e.target.value || null })} />
-    </label>
-    {task.due_date && <button type="button" className="p-2 rounded-full hover:bg-surface-alt focus-ring"
-      aria-label={'Clear due date: ' + task.title} disabled={change.isPending}
-      onClick={() => change.mutate({ due_date: null })}><X size={16}/></button>}
+    {(['start_date', 'due_date'] as const).map(field => {
+      if (!(field in task)) return null
+      const start = field === 'start_date'
+      const name = start ? 'Start' : 'Due'
+      return <Fragment key={field}>
+        <label className={pill + ' relative border-border text-text focus-within:ring-2 focus-within:ring-gold'}>
+          <CalendarDays size={15}/> {name} {formatDueShort(task[field])}
+          <input type="date" aria-label={name + ' date: ' + task.title} value={task[field] ?? ''}
+            min={start ? undefined : task.start_date ?? undefined} max={start ? task.due_date ?? undefined : undefined}
+            disabled={change.isPending} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            onClick={e => { try { e.currentTarget.showPicker?.() } catch { /* Native input remains focusable. */ } }}
+            onChange={e => change.mutate({ [field]: e.target.value || null })} />
+        </label>
+        {task[field] && <button type="button" className="p-2 rounded-full hover:bg-surface-alt focus-ring"
+          aria-label={'Clear ' + name.toLowerCase() + ' date: ' + task.title} disabled={change.isPending}
+          onClick={() => change.mutate({ [field]: null })}><X size={16}/></button>}
+      </Fragment>
+    })}
   </div>
 }

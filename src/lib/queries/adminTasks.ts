@@ -1,3 +1,4 @@
+import { readTaskDates } from '../taskDates'
 // PR #40 — admin-side "Edit Tasks" surface.
 //
 // Wraps `admin_list_all_assigned_tasks` + `admin_update_assigned_task`.
@@ -25,7 +26,7 @@ export async function fetchAllAssignedTasks(
     throw new Error(error.message)
   }
   if (!Array.isArray(data)) return []
-  return data as AssignedTask[]
+  return (data as AssignedTask[]).map(task => ({ ...task, ...readTaskDates(task) }))
 }
 
 /**
@@ -95,7 +96,7 @@ export async function adminUpdateAssignedTask(
     console.error('[queries/adminTasks] adminUpdateAssignedTask failed:', error)
     throw new Error(error.message)
   }
-  return data as AssignedTask
+  return { ...data, ...readTaskDates(data) } as AssignedTask
 }
 
 /**

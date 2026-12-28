@@ -1,3 +1,4 @@
+import { taskCalendarDate, taskToday } from '../../../lib/taskDates'
 import { useQuery } from '@tanstack/react-query'
 import {
   AlertCircle,
@@ -108,13 +109,8 @@ function formatAssigneeName(name: string | null): string {
 // "Today" if same day; otherwise "Mon DD" short format.
 function formatTargetDate(date: string | null): string | null {
   if (!date) return null
-  const d = new Date(date)
+  const d = taskCalendarDate(date)
   if (Number.isNaN(d.getTime())) return null
-  const today = new Date()
-  const isToday =
-    d.getFullYear() === today.getFullYear() &&
-    d.getMonth() === today.getMonth() &&
-    d.getDate() === today.getDate()
-  if (isToday) return 'Today'
+  if (date === taskToday()) return 'Today'
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
