@@ -10,7 +10,7 @@ import ShoppingLists from '../components/tasks/ShoppingLists'
 import WatchList from '../components/tasks/WatchList'
 import QuickTask from '../components/tasks/QuickTask'
 import {
-  ChevronDown, ChevronLeft, Plus, SlidersHorizontal, X,
+  ArrowDown, ArrowUp, ChevronDown, ChevronLeft, Plus, SlidersHorizontal, X,
   ChevronRight,
   ZoomIn, ShoppingCart, CirclePlay,
   FolderKanban,
@@ -61,8 +61,35 @@ const TASK_VISIBILITY = ['All', 'Public', 'Private'] as const
 type TaskVisibility = typeof TASK_VISIBILITY[number]
 const DEFAULT_TASK_PANE = TASK_PANES[0]!
 
-function TaskGroup({ name, visibility, phone, children }: {
-  name: 'Public' | 'Private'
+type GroupName = Exclude<TaskVisibility, 'All'>
+
+function MyTaskGroups({ phone, visibility }: { phone: boolean; visibility: TaskVisibility }) {
+  const [first, setFirst] = useSavedTab<GroupName>('phone-first-task-group', 'Public', ['Public', 'Private'])
+  const groups = useRef<HTMLDivElement>(null)
+  const order: GroupName[] = phone && first === 'Private' ? ['Private', 'Public'] : ['Public', 'Private']
+
+  function swap() {
+    flushSync(() => setFirst(first === 'Public' ? 'Private' : 'Public'))
+    // A long first list can put the second heading several screens down.
+    groups.current?.closest('main')?.scrollTo({ top: 0 })
+  }
+
+  return (
+    <div ref={groups} className="my-task-columns">
+      {order.map((name, index) => (
+        <TaskGroup key={name} name={name} phone={phone} visibility={visibility}
+          onSwap={phone && visibility === 'All' ? swap : undefined} first={index === 0}>
+          {name === 'Public' ? <MyTasksCard embedded startWithAllSources /> : <PrivateTasks />}
+        </TaskGroup>
+      ))}
+    </div>
+  )
+}
+
+function TaskGroup({ name, visibility, phone, children, onSwap, first }: {
+  name: GroupName
+  onSwap?: () => void
+  first: boolean
   visibility: TaskVisibility
   phone: boolean
   children: ReactNode
@@ -77,7 +104,14 @@ function TaskGroup({ name, visibility, phone, children }: {
     flushSync(() => setPanel('add'))
     group.current?.querySelector<HTMLInputElement>('form input')?.focus({ preventScroll: true })
   }
-  const heading = <h3><Icon size={16} aria-hidden="true"/> {name}</h3>
+  const label = <><Icon size={16} aria-hidden="true"/> {name}</>
+  const moveLabel = 'Move ' + name + ' ' + (first ? 'below' : 'above') + ' ' + (name === 'Public' ? 'Private' : 'Public')
+  const heading = <h3>{onSwap ? (
+    <button className="phone-group-order focus-ring" type="button" onClick={onSwap} aria-label={moveLabel} title={moveLabel}>
+      {label}
+      {first ? <ArrowDown size={16} aria-hidden="true"/> : <ArrowUp size={16} aria-hidden="true"/>}
+    </button>
+  ) : label}</h3>
   return (
     <section ref={group} aria-label={name} hidden={visibility !== 'All' && visibility !== name}
       data-panel={phone ? panel ?? 'closed' : undefined}>
@@ -110,16 +144,7 @@ function renderTaskPane(paneId: TaskPaneId, showSchedule: boolean, visibility: T
       return <StudioAssignedTasksCard />
     case 'my_tasks':
     default:
-      return (
-        <div className="my-task-columns">
-          <TaskGroup name="Public" phone={phone} visibility={visibility}>
-            <MyTasksCard embedded startWithAllSources />
-          </TaskGroup>
-          <TaskGroup name="Private" phone={phone} visibility={visibility}>
-            <PrivateTasks />
-          </TaskGroup>
-        </div>
-      )
+      return <MyTaskGroups phone={phone} visibility={visibility} />
   }
 }
 

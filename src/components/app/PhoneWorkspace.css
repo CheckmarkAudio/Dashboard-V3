@@ -96,7 +96,16 @@
   display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;
   font-weight:650;font-size:14px;color:var(--color-text-muted);border-radius:10px;
 }
-.phone-workspace .phone-task-group h3:first-child {margin:0}
+.phone-workspace .workspace-content .phone-task-group .phone-group-order {
+  color:var(--color-text);font:inherit;gap:6px;white-space:nowrap;
+}
+.phone-workspace .phone-group-order svg:last-child {color:var(--workspace-accent);stroke-width:2.5}
+.phone-workspace .phone-group-order:active {background:var(--phone-fill)}
+@media (max-width:369px) {
+  .phone-workspace .phone-task-group {gap:3px}
+  .phone-workspace .workspace-content .phone-task-group .phone-task-add {padding:0 8px}
+  .phone-workspace .phone-open-count {font-size:12px}
+}
 .phone-workspace .phone-task-group h3:first-child:not(:has(+ .phone-open-count)) {margin-right:auto}
 .phone-workspace .workspace-content .phone-task-group .phone-task-add {color:#17171a;background:var(--color-gold);padding:0 12px}
 .phone-workspace .workspace-content .phone-task-group button[aria-expanded=true] {background:var(--phone-fill);color:var(--color-text)}
