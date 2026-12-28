@@ -22,7 +22,6 @@ const Appearance = lazy(() => import('../../pages/Appearance'))
 const classicPages = {
   Dashboard: lazy(() => import('../../pages/DashboardClassic')),
   Calendar: lazy(() => import('../../pages/CalendarClassic')),
-  Content: lazy(() => import('../../pages/ContentClassic')),
   AddMedia: lazy(() => import('../../pages/AddMediaClassic')),
 }
 function StyledPage({ name, children }: { name: keyof typeof classicPages; children: ReactElement }) {
@@ -47,7 +46,7 @@ export const MEMBER_ROUTES: FeatureRouteDef[] = [
   { path: APP_ROUTES.member.project, element: <Projects /> },
   { path: APP_ROUTES.member.booking,  element: <Sessions /> },
   { path: APP_ROUTES.member.calendar, element: <StyledPage name="Calendar"><Calendar /></StyledPage> },
-  { path: APP_ROUTES.member.content,  element: <StyledPage name="Content"><Content /></StyledPage> },
+  { path: APP_ROUTES.member.content,  element: <Content /> },
   { path: APP_ROUTES.member.messages, element: <Content key="messages" messagesOnly /> },
   { path: APP_ROUTES.member.addMedia, element: <StyledPage name="AddMedia"><AddMedia /></StyledPage> },
 ]

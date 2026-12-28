@@ -41,6 +41,8 @@ function messageSnippet(content: string | null | undefined): string {
 
 function channelHref(channel: ChatChannelRow, messageId?: string): string {
   const hash = messageId ? `#message-${messageId}` : ''
+  const room = /^prj-([a-f0-9]{8})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{12})$/i.exec(channel.slug)
+  if (channel.kind === 'group' && room) return '/content?project=' + room.slice(1).join('-') + hash
   if (channel.kind === 'dm' || channel.kind === 'group') {
     return `/content?dm=${channel.id}${hash}`
   }
@@ -104,7 +106,7 @@ export default function CommunicationNotifier() {
             pushNotice({
               kind: 'dm',
               icon: '💬',
-              title: `${message.sender_name} sent a DM`,
+              title: channel.slug.startsWith('prj-') ? `${message.sender_name} posted in project chat` : `${message.sender_name} sent a DM`,
               body: messageSnippet(message.content),
               href: channelHref(channel, message.id),
             })

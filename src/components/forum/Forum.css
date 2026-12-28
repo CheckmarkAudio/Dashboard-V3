@@ -85,3 +85,36 @@
 @media (pointer: fine) {
   .forum-message .forum-more { width: 28px; height: 26px; }
 }
+
+.forum-page [hidden] { display:none !important }
+.forum-projects { display:grid; gap:7px; padding:12px }
+.forum-projects h2 { font:700 11px/1.4 var(--font-sans); letter-spacing:.1em; text-transform:uppercase; margin:0 0 4px }
+.forum-projects .project-chat-button, .project-chat-jump {
+  display:flex; align-items:center; gap:10px; padding:10px 12px; min-height:46px;
+  background:var(--project-accent,var(--color-surface-alt)); color:var(--tile-ink,var(--color-text));
+  font-size:13px; font-weight:650; text-align:left; border-radius:8px; border:1px solid #8884;
+}
+.project-chat-button span { flex:1; overflow-wrap:anywhere }
+.project-chat-button svg { flex:none }
+.project-chat-button:hover,.project-chat-jump:hover { filter:brightness(1.08) }
+.project-chat-button[aria-current] { outline:2px solid var(--scheme-accent,var(--color-gold));outline-offset:1px }
+.project-chat-jump { min-height:36px;flex:none;gap:6px }
+.project-chat-inline .forum-workspace { display:flex; height:clamp(360px,60dvh,820px); overflow:hidden }
+.project-chat-inline .forum-chat { height:100%; flex:1; border-radius:8px; overflow:hidden }
+.project-chat-inline .forum-chat-heading { min-height:56px; padding:8px 12px }
+.project-chat-inline .forum-back {display:none}
+@media(max-width:759px) {
+  .forum-page .studio-page-heading .forum-new-group,.forum-page .forum-filter-bar:not([hidden]) {display:flex}
+  .forum-page .forum-filter-bar {order:3; width:100%}
+  .forum-page .studio-filter-tabs {width:100%}
+  .forum-page .studio-filter-tabs button {flex:1; min-height:42px}
+  .forum-page .studio-page-actions {flex-wrap:wrap;gap:6px}
+  .project-chat-inline .forum-chat-heading > span {display:none}
+}
+.forum-group-avatar { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; background:var(--color-surface-hover); color:var(--color-text) }
+.forum-message:target { outline:2px solid var(--color-gold); outline-offset:3px; border-radius:8px }
+.project-chat-inline .forum-message-bubble { font:400 14px/1.5 var(--font-sans); padding:10px 14px }
+.forum-page .forum-find { min-height:56px; padding:10px 14px }
+.forum-page .forum-conversations { scroll-padding-top:62px }
+.forum-page .forum-conversation-row { min-height:62px; padding:10px 14px }
+.forum-page .forum-members { max-height:none; overflow:visible }

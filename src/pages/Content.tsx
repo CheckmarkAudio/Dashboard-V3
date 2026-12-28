@@ -1,8 +1,12 @@
+import { useMediaQuery } from '../hooks/useDesktopWorkspace'
 import { quoteDraft } from '../lib/forum/quote'
-import { useSavedTab } from '../hooks/useSavedTab'
+import { projectTone } from '../components/projects/projectPresentation'
+import { fetchProjects, projectKeys, type Project } from '../lib/queries/projects'
+import { projectDetailPath } from '../app/projectPaths'
+import { FolderKanban, ExternalLink } from 'lucide-react'
 import { useWorkspaceContextMenu, copyText } from '../components/WorkspaceContextMenu'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useAuth } from '../contexts/AuthContext'
@@ -73,26 +77,59 @@ type Message = {
   _optimistic?: boolean
 }
 
-export default function Content({ messagesOnly = false }: { messagesOnly?: boolean }) {
-  useDocumentTitle(`${messagesOnly ? 'Messages' : 'Forum'} - Checkmark Workspace`)
+export default function Content({ messagesOnly = false, embeddedProject }: { messagesOnly?: boolean; embeddedProject?: Project }) {
+  useDocumentTitle(`${embeddedProject?.title ?? (messagesOnly ? 'Messages' : 'Forum')} - Checkmark Workspace`)
   const { profile, isAdmin } = useAuth()
   const { isOnline } = usePresence()
   const [searchParams, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
-  const requestedChannel = searchParams.get('channel')
-  // Direct Messages — `?dm=<channel_id>` deep-links a private thread.
-  // DM/group channels aren't in the public `channels` list; we hydrate
-  // a synthetic active channel from the DM thread list (below).
-  const requestedDm = searchParams.get('dm')
-  const [showNewMessage, setShowNewMessage] = useState(false)
-  // Phones show either the conversation list or one full-screen chat. Desktop ignores this (split view).
-  const [phoneChat, setPhoneChat] = useState(() => Boolean(searchParams.get('channel') || searchParams.get('dm')))
+  const { hash } = useLocation()
+  const splitView = useMediaQuery('(min-width: 760px)')
+  const requestedProject = embeddedProject?.id ?? (!messagesOnly && searchParams.get('project'))
+  const requestedChannel = !requestedProject && !messagesOnly ? searchParams.get('channel') : null
+  const requestedDm = !requestedProject && !requestedChannel ? searchParams.get('dm') : null
+  const [showNewMessage, setShowNewMessage] = useState<'direct' | 'group' | null>(null)
+  const [phoneChat, setPhoneChat] = useState(Boolean(requestedProject || requestedChannel || requestedDm))
   const [conversationFilter, setConversationFilter] = useState('')
-  const [conversationView, setConversationView] = useSavedTab<string>(messagesOnly ? 'messages' : 'forum',messagesOnly ? 'Messages' : 'All',messagesOnly ? ['Messages'] : ['All','Channels','Messages'])
+  const [conversationView, setConversationView] = useState(requestedChannel ? 'Channels' : requestedProject ? 'Projects' : 'Inbox')
   const dmThreadsQuery = useDmThreads()
   const dmThreads = dmThreadsQuery.data ?? []
+  // Keep the opening conversation stable as new messages reorder the inbox.
+  const [initialThread, setInitialThread] = useState('')
+  useEffect(() => {
+    if (!requestedProject && !requestedChannel && !requestedDm && splitView && dmThreads.length && !initialThread) {
+      setInitialThread(dmThreads[0]!.channel_id)
+    }
+  }, [requestedProject, requestedChannel, requestedDm, splitView, dmThreads, initialThread])
+  const selectedDm = requestedDm || (splitView && conversationView === 'Inbox' ? initialThread : '')
   const [channels, setChannels] = useState<Channel[]>([])
-  const [activeChannel, setActiveChannel] = useState<Channel | null>(null)
+  const projectsQuery = useQuery({queryKey:projectKeys.list(),queryFn:fetchProjects,enabled:!messagesOnly && !embeddedProject})
+  const projects = projectsQuery.data ?? []
+  const project = embeddedProject ?? projects.find(p => p.id === requestedProject)
+  const room = useQuery({
+    queryKey: ['project-chat',profile?.id,project?.id],
+    enabled: !!project && !!profile?.id,
+    staleTime: Infinity,
+    retry: false,
+    queryFn: async () => {
+      const {data,error} = await supabase.rpc('open_project_chat',{p_project_id:project!.id})
+      if (error || !data) throw new Error('Project chat unavailable')
+      return data as string
+    },
+  })
+  const activeChannel = useMemo<Channel | null>(() => {
+    if (requestedProject) return project && room.data
+      ? {id:room.data,name:project.title,slug:'',description:'',pinned_at:null} : null
+    if (requestedChannel) return channels.find(c => c.slug.toLowerCase() === requestedChannel.toLowerCase() || c.id === requestedChannel) ?? null
+    const thread = dmThreads.find(t => t.channel_id === selectedDm)
+    return thread ? {id:thread.channel_id,name:dmThreadLabel(thread),slug:'',description:'',pinned_at:null} : null
+  }, [requestedProject, project,room.data,requestedChannel,channels,selectedDm,dmThreads])
+  useEffect(() => {
+    setPhoneChat(Boolean(requestedProject || requestedChannel || requestedDm))
+    if (requestedChannel) setConversationView('Channels')
+    else if (requestedDm) setConversationView('Inbox')
+    else if (requestedProject) setConversationView(view => view === 'Channels' ? 'Projects' : view)
+  }, [requestedProject,requestedChannel,requestedDm])
   // 2026-05-20 — Admin-only "create channel" dialog. Opens from
   // the small +New button next to the Channels sidebar header.
   // RLS (admins_can_insert_channels) gates the actual INSERT, so
@@ -163,74 +200,21 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
   }, [])
 
   useEffect(() => {
-    if (messagesOnly) { setLoading(false); return }
+    if (messagesOnly || embeddedProject) { setLoading(false); return }
     void loadChannels().then(() => {
       setLoading(false)
     })
-  }, [loadChannels, messagesOnly])
+  }, [loadChannels, messagesOnly, embeddedProject])
 
-  const setChannelParam = useCallback(
-    (channel: Channel, replace = false) => {
-      const next = new URLSearchParams(searchParams)
-      next.delete('dm')
-      next.set('channel', channel.slug || channel.id)
-      setSearchParams(next, { replace })
-    },
-    [searchParams, setSearchParams],
-  )
-
-  const selectChannel = useCallback(
-    (channel: Channel, replace = false) => {
-      setActiveChannel(channel)
-      setChannelParam(channel, replace)
-      setPhoneChat(true)
-    },
-    [setChannelParam],
-  )
-
-  useEffect(() => {
-    // A DM is being deep-linked — don't auto-snap to a public channel.
-    if (requestedDm || messagesOnly) return
-    if (channels.length === 0) return
-    const requested = requestedChannel?.trim().toLowerCase()
-    const target = requested
-      ? channels.find((ch) => ch.slug.toLowerCase() === requested || ch.id.toLowerCase() === requested)
-      : channels[0]
-    if (!target) return
-    if (activeChannel?.id !== target.id) setActiveChannel(target)
-    if (!requestedChannel) setChannelParam(target, true)
-  }, [activeChannel?.id, channels, requestedChannel, requestedDm, setChannelParam, messagesOnly])
-
-  // Navigate to a DM thread — sets the `?dm=` param; the effect below
-  // hydrates the active channel + marks it read.
-  const goToDm = useCallback(
-    (channelId: string) => {
-      const next = new URLSearchParams(searchParams)
-      next.delete('channel')
-      next.set('dm', channelId)
-      setSearchParams(next)
-      setPhoneChat(true)
-    },
-    [searchParams, setSearchParams],
-  )
-
-  // Hydrate a synthetic active channel for the requested DM. The DM's
-  // stored name is an opaque token, so the display label is derived
-  // from members (dmThreadLabel). The message pane + send pipeline key
-  // off `activeChannel.id` (the real channel_id) so they work unchanged.
-  useEffect(() => {
-    if (!requestedDm) return
-    const thread = dmThreads.find((t) => t.channel_id === requestedDm)
-    if (!thread) return
-    if (activeChannel?.id === requestedDm) return
-    setActiveChannel({
-      id: thread.channel_id,
-      name: dmThreadLabel(thread),
-      slug: '',
-      description: thread.kind === 'group' && thread.title ? thread.title : '',
-      pinned_at: null,
-    })
-  }, [requestedDm, dmThreads, activeChannel?.id])
+  function openConversation(key:'project'|'dm'|'channel', id:string) {
+    const next = new URLSearchParams(searchParams)
+    for (const field of ['project','dm','channel']) next.delete(field)
+    next.set(key,id)
+    setSearchParams(next)
+    setPhoneChat(true)
+  }
+  const selectChannel = (channel: Channel) => openConversation('channel',channel.slug || channel.id)
+  const goToDm = (id: string) => openConversation('dm',id)
 
   // Mark the DM read once per open (fires when `?dm=` changes), then
   // refresh the thread list so the header badge clears.
@@ -244,14 +228,12 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
   // Phone back arrow: return to the list. Leaving a DM clears `?dm=` so its row can show new unreads again.
   const backToList = useCallback(() => {
     setPhoneChat(false)
-    if (searchParams.get('dm')) {
-      const next = new URLSearchParams(searchParams)
-      next.delete('dm')
-      setSearchParams(next, { replace: true })
-    }
+    const next = new URLSearchParams(searchParams)
+    for (const field of ['project','dm','channel']) next.delete(field)
+    setSearchParams(next, {replace:true})
   }, [searchParams, setSearchParams])
 
-  const activeIsDm = Boolean(activeChannel) && dmThreads.some((t) => t.channel_id === activeChannel?.id)
+  const activeIsDm = Boolean(activeChannel && !requestedProject && !requestedChannel)
 
   // 2026-05-24 — admin pin/unpin + rename mutations. Both write to
   // chat_channels under the admin-only UPDATE RLS policy. Optimistic
@@ -268,7 +250,7 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
       return
     }
     void loadChannels().then(setChannels)
-  }, [loadChannels, messagesOnly])
+  }, [loadChannels, messagesOnly, embeddedProject])
 
   const startRenameChannel = useCallback((channel: Channel) => {
     setRenamingChannelId(channel.id)
@@ -300,26 +282,30 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
     cancelRename()
     void loadChannels().then((list) => {
       setChannels(list)
-      // Keep activeChannel synced to the renamed row.
-      const renamed = list.find((c) => c.id === renamingChannelId)
-      if (renamed && activeChannel?.id === renamingChannelId) setActiveChannel(renamed)
+      const renamed = list.find(c => c.id === renamingChannelId)
+      if (renamed && activeChannel?.id === renamed.id) selectChannel(renamed)
     })
   }, [renameDraft, renamingChannelId, channels, loadChannels, cancelRename, activeChannel])
 
   // Load messages for active channel — explicit columns now since
   // we added `attachments` jsonb (selecting * is brittle when the
   // schema grows).
-  const loadMessages = useCallback(async () => {
+  useEffect(() => {
+    setMessages([])
+    let current = true
     if (!activeChannel) return
-    const { data } = await supabase
+    void supabase
       .from('chat_messages')
       .select('id, channel_id, sender_name, sender_id, sender_initial, content, created_at, attachments, edited_at')
       .eq('channel_id', activeChannel.id)
       .order('created_at', { ascending: true })
-    if (data) setMessages(data as Message[])
-  }, [activeChannel])
-
-  useEffect(() => { loadMessages() }, [loadMessages])
+      .then(({data}) => {
+        if (!current || !data) return
+        const ids = new Set(data.map(row => row.id))
+        setMessages(prev => [...data as Message[], ...prev.filter(m => !ids.has(m.id))])
+      })
+    return () => {current = false}
+  }, [activeChannel?.id])
 
   // Realtime subscription — 2026-05-20 extended to UPDATE + DELETE
   // so edits/deletes from other clients flow back through the same
@@ -371,8 +357,13 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
   useEffect(() => {
     const el = messagesScrollRef.current
     if (!el) return
+    const target = hash.startsWith('#message-') && document.getElementById(hash.slice(1))
+    if (target && el.contains(target)) {
+      el.scrollTop += target.getBoundingClientRect().top - el.getBoundingClientRect().top - el.clientHeight / 3
+      return
+    }
     el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-  }, [messages])
+  }, [messages,hash])
 
   // Reset pending attachments when switching channels — they were
   // uploaded against the previous channel's path, but more
@@ -739,37 +730,117 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
   const term = find.trim().toLowerCase()
   const visibleMessages = messages.filter(m => m.channel_id === activeChannel?.id &&
     (!term || [m.sender_name, m.content, ...(m.attachments ?? []).map(a => a.name || a.url)].some(value => value?.toLowerCase().includes(term))))
+  const visibleProjects = projects.filter(p => p.title.toLowerCase().includes(conversationFilter.trim().toLowerCase()))
   const visibleChannels = channels.filter(ch => ch.name.toLowerCase().includes(conversationFilter.trim().toLowerCase()))
   const visibleDmThreads = dmThreads.filter(t => dmThreadLabel(t).toLowerCase().includes(conversationFilter.trim().toLowerCase()))
 
-  if (loading) {
+  if (loading && requestedChannel) {
     return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-6 w-6 border-2 border-gold/20 border-t-gold" /></div>
   }
 
   return (
-    <div className="forum-page mx-auto animate-fade-in" data-conversation-kind={activeIsDm ? 'dm' : 'channel'} data-phone-view={phoneChat ? 'chat' : 'list'}>
-      <header className="studio-page-heading">
+    <div className={embeddedProject ? 'project-chat-inline' : 'forum-page mx-auto animate-fade-in'} data-conversation-kind={activeIsDm ? 'dm' : 'channel'} data-phone-view={phoneChat ? 'chat' : 'list'}>
+      {!embeddedProject && <header className="studio-page-heading">
         <div><h1>{messagesOnly ? 'Messages' : 'Forum'}</h1>
           </div>
         <div className="forum-filter-bar" hidden={messagesOnly}>
             <div className="studio-filter-tabs" aria-label="Conversation filters">
-              {['All', 'Channels', 'Messages'].map(view => <button key={view} type="button" aria-pressed={conversationView === view} onClick={() => setConversationView(view)} className="focus-ring">{view}</button>)}
+              {['Inbox', 'Projects', 'Channels'].map(view => <button key={view} type="button" aria-pressed={conversationView === view} onClick={() => setConversationView(view)} className="focus-ring">{view}</button>)}
             </div>
         </div>
         <div className="studio-page-actions">
-          {isAdmin && !messagesOnly && <button type="button" data-context-add="New channel" onClick={() => setShowCreateChannel(true)} className="studio-secondary focus-ring"><Hash size={15} /> New channel</button>}
-          <button type="button" data-context-add="New message" onClick={() => setShowNewMessage(true)} className="studio-primary focus-ring"><Plus size={16} /> New message</button>
+          <button type="button" onClick={() => setShowNewMessage('group')} className="studio-secondary forum-new-group focus-ring"><Users size={16}/> New group</button>
+          <button type="button" data-context-add="New message" onClick={() => setShowNewMessage('direct')} className="studio-primary focus-ring"><Plus size={16} /> New message</button>
         </div>
-      </header>
+      </header>}
       <div className="forum-workspace">
         {/* Sidebar: Channels + Members */}
-        <div className="forum-conversations">
+        {!embeddedProject && <div className="forum-conversations">
           <div className="forum-find">
-            <label className="studio-search"><Search size={15} aria-hidden="true" /><input value={conversationFilter} onChange={event => setConversationFilter(event.target.value)} placeholder="Find a conversation…" aria-label={messagesOnly ? "Search direct messages" : "Search channels and direct messages"} /></label>
+            <label className="studio-search"><Search size={15} aria-hidden="true" /><input value={conversationFilter} onChange={event => setConversationFilter(event.target.value)} placeholder="Find a conversation…" aria-label={messagesOnly ? "Search direct messages" : "Search projects, channels and messages"} /></label>
             <p className="sr-only" role="status">{visibleChannels.length} matching channels, {visibleDmThreads.length} matching messages</p>
           </div>
+          <div className="forum-dm-section px-3 pt-3 pb-2 border-t border-border/50" hidden={conversationView !== 'Inbox'}>
+            <div className="flex items-center justify-between mb-2">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-[10px] font-bold text-text uppercase tracking-wider">
+                  <MessageSquare size={11} className="text-gold" aria-hidden="true" />
+                  Messages · {visibleDmThreads.length}
+                </p>
+
+              </div>
+            </div>
+            <div className="space-y-0.5">
+              {dmThreadsQuery.isLoading && <p role="status">Loading messages…</p>}
+              {dmThreadsQuery.isError && <button type="button" onClick={() => void dmThreadsQuery.refetch()}>Could not load messages. Try again</button>}
+              {dmThreads.length === 0 && !dmThreadsQuery.isLoading && !dmThreadsQuery.isError && (
+                <div className="rounded-xl border border-border/70 bg-surface-alt/35 px-2.5 py-2">
+                  <p className="text-[11px] font-semibold text-text">No direct messages yet.</p>
+
+                  <button
+                    type="button"
+                    data-context-add="New message" onClick={() => setShowNewMessage('direct')}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-gold px-2.5 py-1.5 text-[11px] font-bold text-black hover:bg-gold-muted transition-colors focus-ring"
+                  >
+                    <Plus size={11} strokeWidth={2.5} aria-hidden="true" />
+                    Start a message
+                  </button>
+                </div>
+              )}
+              {conversationFilter && visibleDmThreads.length === 0 && <p className="px-2 py-4 text-xs text-text-muted">No matching messages.</p>}
+              {visibleDmThreads.map((t) => {
+                const label = dmThreadLabel(t)
+                const lead = t.members[0] ?? null
+                const isActive = activeChannel?.id === t.channel_id
+                const unread = t.unread_count > 0
+                const unreadLabel = t.unread_count > 9 ? '9+' : String(t.unread_count)
+                return (
+                  <button
+                    key={t.channel_id}
+                    onClick={() => goToDm(t.channel_id)}
+                    onContextMenu={event => openActions(event, [
+                      {label:'Open conversation', run:() => goToDm(t.channel_id)},
+                      {label:'Copy conversation link', run:() => copyText(location.origin + '/messages?dm=' + encodeURIComponent(t.channel_id))},
+                    ])}
+                    aria-label={`Open ${t.kind === 'group' ? 'group' : 'direct message with'} ${label}${unread ? `, ${t.unread_count} unread` : ''}`}
+                    aria-current={isActive ? 'true' : undefined}
+                    className={`forum-conversation-row${unread && !isActive ? ' is-unread' : ''} w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition-all ${
+                      isActive ? 'bg-gold/10 text-gold' : 'text-text-muted hover:text-text hover:bg-white/[0.03]'
+                    }`}
+                  >
+                    <span className="relative shrink-0">
+                      {t.kind === 'group' ? <span className="forum-group-avatar"><Users size={18}/></span> : <MemberAvatar member={lead} displayName={label} size="md" />}
+                      {unread && !isActive && (
+                        <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-rose-500 ring-1 ring-surface" aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="forum-conversation-label"><strong>{label}</strong><small>{t.latest_content || (t.latest_id ? 'Attachment' : 'Start a conversation')}</small></span>
+                    {t.latest_created_at && <time className="forum-conversation-time" dateTime={t.latest_created_at}>{formatTime(t.latest_created_at)}</time>}
+                    {unread && !isActive && (
+                      <span className="ml-auto shrink-0 inline-flex items-center justify-center min-w-[20px] h-[16px] px-1 rounded-full bg-rose-500/15 border border-rose-400/30 text-[9px] font-bold text-rose-400 tabular-nums">
+                        {unreadLabel}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {!messagesOnly && conversationView !== 'Channels' && (
+            <section className="forum-projects" aria-label="Project chats">
+              <h2>Project chats · {visibleProjects.length}</h2>
+              {projectsQuery.isError ? <button onClick={() => projectsQuery.refetch()}>Retry projects</button> :
+                projectsQuery.isPending ? 'Loading…' : !visibleProjects.length && <p>No matching projects</p>}
+              {visibleProjects.map(p => <button key={p.id} type="button" data-workbench-tone={projectTone(p.id)}
+                className="project-chat-button focus-ring" aria-current={requestedProject === p.id ? 'page' : undefined}
+                onClick={() => openConversation('project',p.id)}>
+                <FolderKanban size={18}/><span>{p.title}</span><MessageSquare size={16}/>
+              </button>)}
+            </section>
+          )}
           {/* Channels */}
-          <div className="forum-channel-section px-3 pt-4 pb-2" hidden={messagesOnly || conversationView === 'Messages'}>
+          <div className="forum-channel-section px-3 pt-4 pb-2" hidden={messagesOnly || conversationView !== 'Channels'}>
             <div className="flex items-center justify-between mb-2">
               <p className="text-[10px] font-semibold text-text-light uppercase tracking-wider">Channels · {visibleChannels.length}</p>
               {/* 2026-05-20 — Admin-only "+ New" trigger. Hidden
@@ -856,87 +927,6 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
             </div>
           </div>
 
-          {/* Direct Messages — private 1:1 + group threads. Distinct
-              from public #channels above: the stored channel name is an
-              opaque token, so each row's label is derived from members
-              (dmThreadLabel). "+ New" opens the member picker. */}
-          <div className="forum-dm-section px-3 pt-3 pb-2 border-t border-border/50" hidden={conversationView === 'Channels'}>
-            <div className="flex items-center justify-between mb-2">
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-[10px] font-bold text-text uppercase tracking-wider">
-                  <MessageSquare size={11} className="text-gold" aria-hidden="true" />
-                  Direct Messages · {visibleDmThreads.length}
-                </p>
-
-              </div>
-              <button
-                type="button"
-                data-context-add="New message" onClick={() => setShowNewMessage(true)}
-                aria-label="New direct message"
-                title="New direct message"
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-gold hover:bg-gold/10 transition-colors focus-ring"
-              >
-                <Plus size={12} strokeWidth={2.5} aria-hidden="true" />
-                New
-              </button>
-            </div>
-            <div className="space-y-0.5">
-              {dmThreadsQuery.isLoading && <p role="status">Loading messages…</p>}
-              {dmThreadsQuery.isError && <button type="button" onClick={() => void dmThreadsQuery.refetch()}>Could not load messages. Try again</button>}
-              {dmThreads.length === 0 && !dmThreadsQuery.isLoading && !dmThreadsQuery.isError && (
-                <div className="rounded-xl border border-border/70 bg-surface-alt/35 px-2.5 py-2">
-                  <p className="text-[11px] font-semibold text-text">No direct messages yet.</p>
-
-                  <button
-                    type="button"
-                    data-context-add="New message" onClick={() => setShowNewMessage(true)}
-                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-gold px-2.5 py-1.5 text-[11px] font-bold text-black hover:bg-gold-muted transition-colors focus-ring"
-                  >
-                    <Plus size={11} strokeWidth={2.5} aria-hidden="true" />
-                    Start a message
-                  </button>
-                </div>
-              )}
-              {conversationFilter && visibleDmThreads.length === 0 && <p className="px-2 py-4 text-xs text-text-muted">No matching messages.</p>}
-              {visibleDmThreads.map((t) => {
-                const label = dmThreadLabel(t)
-                const lead = t.members[0] ?? null
-                const isActive = activeChannel?.id === t.channel_id
-                const unread = t.unread_count > 0
-                const unreadLabel = t.unread_count > 9 ? '9+' : String(t.unread_count)
-                return (
-                  <button
-                    key={t.channel_id}
-                    onClick={() => goToDm(t.channel_id)}
-                    onContextMenu={event => openActions(event, [
-                      {label:'Open conversation', run:() => goToDm(t.channel_id)},
-                      {label:'Copy conversation link', run:() => copyText(location.origin + '/messages?dm=' + encodeURIComponent(t.channel_id))},
-                    ])}
-                    aria-label={`Open direct message with ${label}${unread ? `, ${t.unread_count} unread` : ''}`}
-                    aria-current={isActive ? 'true' : undefined}
-                    className={`forum-conversation-row${unread && !isActive ? ' is-unread' : ''} w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition-all ${
-                      isActive ? 'bg-gold/10 text-gold' : 'text-text-muted hover:text-text hover:bg-white/[0.03]'
-                    }`}
-                  >
-                    <span className="relative shrink-0">
-                      <MemberAvatar member={lead} displayName={label} size="md" />
-                      {unread && !isActive && (
-                        <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-rose-500 ring-1 ring-surface" aria-hidden="true" />
-                      )}
-                    </span>
-                    <span className="forum-conversation-label"><strong>{label}</strong><small>{t.latest_content || (t.latest_id ? 'Attachment' : 'Start a conversation')}</small></span>
-                    {t.latest_created_at && <time className="forum-conversation-time" dateTime={t.latest_created_at}>{formatTime(t.latest_created_at)}</time>}
-                    {unread && !isActive && (
-                      <span className="ml-auto shrink-0 inline-flex items-center justify-center min-w-[20px] h-[16px] px-1 rounded-full bg-rose-500/15 border border-rose-400/30 text-[9px] font-bold text-rose-400 tabular-nums">
-                        {unreadLabel}
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
           {/* Members — Lean 8 presence dots replace the always-green
               static dot. Online = currently has the app open in any
               tab (PresenceContext). Members sort online-first. */}
@@ -953,7 +943,7 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
               ))}
             </div>
           </div>
-        </div>
+        </div>}
 
         {/* Main chat area — drag-anywhere dropzone listeners live
             on this container so anywhere from header to composer
@@ -987,20 +977,24 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
           {/* Channel header */}
           <div className="forum-chat-heading px-5 py-3 border-b border-border flex items-center justify-between shrink-0">
             <button type="button" className="forum-back focus-ring" aria-label="Back to conversations" onClick={backToList}><ArrowLeft size={22} aria-hidden="true" /></button>
-            <span className="forum-thread-avatar">{activeIsDm ? <MemberAvatar member={dmThreads.find(t => t.channel_id === activeChannel?.id)?.members[0] ?? null} displayName={activeChannel?.name} size="lg" /> : messagesOnly ? <MessageSquare size={24} aria-hidden="true" /> : <Hash size={24} aria-hidden="true" />}</span>
+            <span className="forum-thread-avatar">{activeIsDm && dmThreads.find(t=>t.channel_id===activeChannel?.id)?.kind === 'group' ? <Users size={20}/> : project ? <FolderKanban size={20}/> : activeIsDm ? <MemberAvatar member={dmThreads.find(t => t.channel_id === activeChannel?.id)?.members[0] ?? null} displayName={activeChannel?.name} size="lg" /> : messagesOnly ? <MessageSquare size={24} aria-hidden="true" /> : <Hash size={24} aria-hidden="true" />}</span>
             <div className="flex-1">
               <h2 className="text-[15px] font-bold text-text tracking-tight flex items-center gap-1.5">
-                {activeChannel?.name ?? (messagesOnly ? 'Choose a coworker' : 'Select a channel')}
+                {project?.title ?? activeChannel?.name ?? 'Choose a conversation'}
               </h2>
               {activeChannel?.description && (
                 <p className="text-[11px] text-text-light mt-0.5">{activeChannel.description}</p>
               )}
             </div>
+            {project && <Link className="project-chat-jump focus-ring" data-workbench-tone={projectTone(project.id)}
+              to={embeddedProject ? '/content?project='+encodeURIComponent(project.id) : projectDetailPath(project.id,'chat=1')}>
+              {embeddedProject ? 'Forum' : 'Project'} <ExternalLink size={14}/>
+            </Link>}
             {activeChannel && <button type="button" aria-label={searching ? 'Close message search' : 'Search messages'} aria-expanded={searching}
               className="forum-find-toggle focus-ring" onClick={() => { setFind(''); setSearching(!searching) }}>
               {searching ? <X size={18}/> : <Search size={18}/>}
             </button>}
-            <span className="text-[10px] text-text-light">{messages.length} messages</span>
+            <span className="text-[10px] text-text-light">{visibleMessages.length} {visibleMessages.length === 1 ? 'message' : 'messages'}</span>
           </div>
 
           {searching && <div className="forum-search-thread">
@@ -1010,7 +1004,10 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
           </div>}
           {/* Messages */}
           <div ref={messagesScrollRef} className="forum-message-stream flex-1 overflow-y-auto px-5 py-4 space-y-3 min-h-0">
-            {visibleMessages.length === 0 && (
+            {requestedProject && !activeChannel ? (
+              room.isError || projectsQuery.isError ? <button onClick={() => project ? room.refetch() : projectsQuery.refetch()}>Chat unavailable · Retry</button> :
+              <p>{project || projectsQuery.isPending ? 'Opening chat…' : 'Project unavailable'}</p>
+            ) : visibleMessages.length === 0 && (
               <p className="text-[13px] text-text-light text-center py-8">{term ? 'No matches' : !activeChannel ? 'Choose a conversation' : 'No messages yet'}</p>
             )}
             {visibleMessages.map((msg, index) => {
@@ -1023,6 +1020,7 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
                 <Fragment key={msg.id}>
                 {startsDay && <p className="forum-day-label">{messageDate === new Date().toLocaleDateString() ? 'Today' : new Date(msg.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</p>}
                 <ChatBubble
+                  projectId={project?.id}
                   message={msg}
                   onQuote={() => {
                     setInput(previous => quoteDraft(msg.sender_name, msg.content, previous))
@@ -1092,7 +1090,7 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
                     }
                   }}
                   aria-label="Write a message"
-                  placeholder={activeIsDm ? `Message ${activeChannel.name}...` : `Message #${activeChannel.name}...`}
+                  placeholder={activeIsDm || project ? `Message ${activeChannel.name}...` : `Message #${activeChannel.name}...`}
                   className="flex-1 bg-surface-alt border border-border rounded-xl px-4 py-2.5 text-[14px] placeholder:text-text-light focus:border-gold"
                 />
                 <button
@@ -1132,8 +1130,8 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
       {/* New direct message / group picker. On create it refreshes the
           DM thread list and deep-links the new thread via `?dm=`. */}
       {showNewMessage && (
-        <NewMessageDialog
-          onClose={() => setShowNewMessage(false)}
+        <NewMessageDialog initialMode={showNewMessage}
+          onClose={() => setShowNewMessage(null)}
           onCreated={(channelId) => {
             void queryClient.invalidateQueries({ queryKey: dmKeys.list() })
             goToDm(channelId)
@@ -1157,6 +1155,7 @@ export default function Content({ messagesOnly = false }: { messagesOnly?: boole
  * Attachments render below the text via `<AttachmentDisplay>`.
  */
 function ChatBubble({
+  projectId,
   onQuote,
   message,
   member,
@@ -1170,6 +1169,7 @@ function ChatBubble({
   mentionNames,
   mentionHref,
 }: {
+  projectId?: string
   onQuote: () => void
   message: Message
   member: TeamMember | undefined
@@ -1255,6 +1255,7 @@ function ChatBubble({
 
   const actions = [
         { label: 'Quote reply', run:onQuote },
+        ...(projectId && !message._optimistic ? [{label:'Copy message link', run:() => copyText(location.origin + '/content?project=' + encodeURIComponent(projectId) + '#message-' + message.id)}] : []),
         { label: 'Copy message', disabled:!message.content, run: () => copyText(message.content) },
         ...(canReact ? QUICK_REACTIONS.map(emoji => ({ label: `React ${emoji}`, emoji:true, run: () => onReact(message, emoji, reactionSummaries.some(reaction => reaction.emoji === emoji && reaction.mine)) })) : []),
         ...(canEdit && !message._optimistic ? [{ label: 'Edit message', run: () => { setDraft(message.content); setEditing(true) } }] : []),

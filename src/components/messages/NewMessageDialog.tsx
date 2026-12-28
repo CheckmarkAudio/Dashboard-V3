@@ -17,15 +17,16 @@ import MemberAvatar from '../members/MemberAvatar'
 import { useToast } from '../Toast'
 
 interface NewMessageDialogProps {
+  initialMode?: 'direct' | 'group'
   onClose: () => void
   /** Called with the DM/group channel_id once it's opened/created. */
   onCreated: (channelId: string) => void
 }
 
-export default function NewMessageDialog({ onClose, onCreated }: NewMessageDialogProps) {
+export default function NewMessageDialog({ onClose, onCreated, initialMode = "direct" }: NewMessageDialogProps) {
   const { profile } = useAuth()
   const { toast } = useToast()
-  const [mode, setMode] = useState<'direct' | 'group'>('direct')
+  const [mode, setMode] = useState<'direct' | 'group'>(initialMode)
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<string[]>([])
   const [title, setTitle] = useState('')
