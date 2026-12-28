@@ -1001,6 +1001,7 @@ function AssignedTaskRow({
 }) {
   const openContextMenu = useWorkspaceContextMenu()
   const { isAdmin } = useAuth()
+  const color = useTaskCategories()?.colors.get('public:' + task.id)
   const done = task.is_completed
   const shortcuts = isAdmin && !done && !pendingMeta && task.can_complete
   // Checkbox shows the pending-but-not-submitted state distinctly so
@@ -1113,7 +1114,8 @@ function AssignedTaskRow({
         disabled={!canQueue}
         aria-label={done ? 'Mark incomplete' : 'Mark complete'}
         aria-pressed={checkVisual}
-        className={`shrink-0 w-[18px] h-[18px] mt-[2px] rounded-md border-[1.5px] flex items-center justify-center transition-colors ${
+        data-task-color={color}
+        className={`phone-check shrink-0 w-[18px] h-[18px] mt-[2px] rounded-md border-[1.5px] flex items-center justify-center transition-colors ${
           isPending
             ? 'bg-gold/30 border-gold text-gold'
             : done

@@ -2,13 +2,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Check, ListChecks, LockKeyhole, Pencil, Plus, Tag, Tags, Trash2, Users } from 'lucide-react'
 import { Modal } from '../ui/Modal'
 import { useToast } from '../Toast'
-import { readCategories, updateCategory, type Category, type CategoryState } from './taskCategories'
+import { TASK_COLORS, nextColor, taskColors, readCategories, updateCategory, type Category, type CategoryState } from './taskCategories'
 
 type Row = { key: string; title: string; done: boolean }
 type Categories = {
   state: CategoryState
   selected?: Category
   labels: Map<string, string[]>
+  colors: Map<string, Category['color']>
   matches: (key: string) => boolean
   change: (edit: (current: CategoryState) => CategoryState) => void
   tagNew: (key: string) => void
@@ -54,7 +55,7 @@ export function TaskCategoryProvider({ owner, enabled, children }: {
       }
     }
     return {
-      state, selected, change, labels,
+      state, selected, change, labels, colors: taskColors(state.lists, selected),
       matches: (id: string) => !ids || ids.has(id),
       tagNew: (id: string) => {
         if (selected) change(current => updateCategory(current, selected.id, id))
@@ -85,7 +86,7 @@ export function TaskCategoryButton({ rows }: { rows: Row[] }) {
     close()
   }
   const edit = (list?: Category) => {
-    setDraft(list ?? { id: crypto.randomUUID(), name: '', tasks: [] })
+    setDraft(list ?? { id: crypto.randomUUID(), name: '', tasks: [], color: nextColor(state.lists) })
     setConfirm(false)
     setError('')
     setSearch('')
@@ -130,7 +131,7 @@ export function TaskCategoryButton({ rows }: { rows: Row[] }) {
           {state.lists.map(list => (
             <div key={list.id} className="category-line">
               <button type="button" aria-pressed={selected?.id === list.id} onClick={() => choose(list.id)}>
-                <Tag size={16}/><span>{list.name}</span>{selected?.id === list.id && <Check size={18}/>}
+                <Tag size={16} data-task-color={list.color}/><span>{list.name}</span>{selected?.id === list.id && <Check size={18}/>}
               </button>
               <button type="button" aria-label={'Edit ' + list.name} onClick={() => edit(list)}><Pencil size={16}/></button>
             </div>
@@ -140,6 +141,15 @@ export function TaskCategoryButton({ rows }: { rows: Row[] }) {
           <input ref={nameInput} autoFocus={!existing} aria-label="Category name" placeholder="Category name" maxLength={40}
             value={draft.name} onChange={event => { setError(''); setDraft({ ...draft, name: event.target.value }) }}/>
           {error && <p role="alert">{error}</p>}
+          <div className="category-colors" role="group" aria-label="Checkbox color">
+            {TASK_COLORS.map(color => (
+              <button key={color} className="focus-ring" type="button" aria-label={color} title={color}
+                aria-pressed={draft.color === color} data-task-color={color}
+                onClick={() => setDraft({ ...draft, color })}>
+                <span>{draft.color === color && <Check size={16} strokeWidth={3} aria-hidden="true"/>}</span>
+              </button>
+            ))}
+          </div>
           <strong>Choose tasks</strong>
           {rows.length > 7 && <input type="search" placeholder="Find tasks" aria-label="Find tasks"
             value={search} onChange={event => setSearch(event.target.value)}/>}
@@ -147,7 +157,7 @@ export function TaskCategoryButton({ rows }: { rows: Row[] }) {
             {visible.map(row => {
               const Icon = row.key.startsWith('private:') ? LockKeyhole : Users
               return <label key={row.key}>
-                <input type="checkbox" checked={draft.tasks.includes(row.key)}
+                <input type="checkbox" className="phone-check" data-task-color={draft.color} checked={draft.tasks.includes(row.key)}
                   onChange={event => setDraft({ ...draft, tasks: event.target.checked
                     ? [...draft.tasks, row.key] : draft.tasks.filter(id => id !== row.key) })}/>
                 <span className={row.done ? 'line-through' : ''}>{row.title}</span>

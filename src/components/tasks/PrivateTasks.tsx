@@ -78,7 +78,9 @@ function PersonalList({ owner, projectId }: { owner: string; projectId?: string 
       {tasks.isLoading && 'Loading…'}
       {tasks.error && <button onClick={() => tasks.refetch()}>Could not load tasks. Retry</button>}
       {visible.map(task => <div className="private-task-row py-3 flex gap-2 items-start" key={task.id}>
-        <input type="checkbox" aria-label={task.title} checked={task.is_completed} className="w-6 h-6 shrink-0 cursor-pointer accent-gold"
+        <input type="checkbox" aria-label={task.title} checked={task.is_completed}
+          data-task-color={categories?.colors.get('private:' + task.id)}
+          className="phone-check w-6 h-6 shrink-0 cursor-pointer accent-gold"
           disabled={change.isPending} onChange={e => change.mutate({ id: task.id, patch: { is_completed: e.target.checked } })}/>
         <div className="private-task-title min-w-0 flex-1">
           <p className={'daily-title break-words ' + (task.is_completed ? 'line-through text-text-muted' : 'font-semibold')}>{task.title}</p>
