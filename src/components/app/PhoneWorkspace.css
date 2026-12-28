@@ -143,14 +143,17 @@
 :root:root .phone-workspace .task-desk .phone-check {
   appearance:none;display:grid;place-items:center;position:relative;flex:none;color:var(--color-text);
   width:max(var(--task-check),24px);height:max(var(--task-check),24px);
-  border:1.5px solid var(--check-ink,#3a3a44);border-radius:6px;background:#e4e4e7;
+  border:1px solid var(--check-ink,#85858b);border-radius:2px;background:#fff;
   margin:0;padding:0;box-shadow:none;
 }
 :root[data-theme=dark] .phone-workspace .task-desk .phone-check:not([data-task-color]) {
-  border-color:#888892;background:#7e7e881a;
+  border-color:#adadb7;background:#34353d;
 }
 :root:root .phone-workspace .task-desk .phone-check[data-task-color] {
-  background:color-mix(in srgb,var(--check-ink) 18%,var(--color-surface));
+  background:color-mix(in srgb,var(--check-ink) 8%,white);
+}
+:root[data-theme=dark] .phone-workspace .task-desk .phone-check[data-task-color] {
+  background:color-mix(in srgb,var(--check-ink) 26%,var(--color-surface));
 }
 :root:root .phone-workspace .task-desk .phone-check:is(:checked,[aria-pressed=true]) {
   border-color:transparent;background:var(--check-ink,var(--color-gold));color:#17171a;
