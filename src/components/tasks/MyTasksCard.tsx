@@ -1003,7 +1003,11 @@ function AssignedTaskRow({
   const { isAdmin } = useAuth()
   const color = useTaskCategories()?.colors.get('public:' + task.id)
   const done = task.is_completed
-  const shortcuts = isAdmin && !done && !pendingMeta && task.can_complete
+  const showActions = !done && !pendingMeta && task.can_complete
+  const shortcuts = isAdmin && showActions
+  const deleteFromMenu = isAdmin && !pendingMeta && onRequestDelete
+    ? () => onRequestDelete(task)
+    : undefined
   // Checkbox shows the pending-but-not-submitted state distinctly so
   // the user knows what they've queued. `checkVisual` is the visual
   // truth: true when either completed OR pending, false otherwise.
@@ -1074,7 +1078,7 @@ function AssignedTaskRow({
         { label: 'Copy task', run: () => copyText(task.title) },
         ...(canQueue ? [{ label: isPending ? 'Undo pending change' : done ? 'Mark incomplete' : 'Mark complete', run: () => onToggle(task) }] : []),
         ...(!pendingMeta && onRequestEdit ? [{ label: 'Edit task…', run: () => onRequestEdit(task) }] : []),
-        ...(!pendingMeta && onRequestDelete ? [{ label: 'Delete task…', danger: true, run: () => onRequestDelete(task) }] : []),
+        ...(!pendingMeta && onRequestDelete ? [{ label: isAdmin ? 'Delete task…' : 'Request deletion…', danger: true, run: () => onRequestDelete(task) }] : []),
       ])}
       onClick={() => onOpenDetail(task)}
       role="button"
@@ -1248,7 +1252,7 @@ function AssignedTaskRow({
           cleanly without accidental drags. */}
       <div className="shrink-0 flex items-center gap-1 mt-[2px]">
         {!pendingMeta && (onRequestEdit || onRequestDelete) && (
-          <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-0.5">
+          <div className="task-hover-actions opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-0.5">
             {onRequestEdit && (
               <button
                 type="button"
@@ -1270,8 +1274,8 @@ function AssignedTaskRow({
                   event.stopPropagation()
                   onRequestDelete(task)
                 }}
-                aria-label="Delete task"
-                title="Delete"
+                aria-label={isAdmin ? 'Delete task' : 'Request deletion'}
+                title={isAdmin ? 'Delete' : 'Request deletion'}
                 className="inline-flex items-center justify-center w-6 h-6 rounded text-text-light hover:text-rose-300 hover:bg-rose-500/10 transition-colors focus-ring"
               >
                 <Trash2 size={12} aria-hidden="true" />
@@ -1279,7 +1283,7 @@ function AssignedTaskRow({
             )}
           </div>
         )}
-        {(done || pendingMeta || !task.can_complete) && <span
+        {!showActions && !deleteFromMenu && <span
           className={`text-[12px] tabular-nums whitespace-nowrap ${
             dueLabel ? 'text-text-light' : 'text-text-light/30'
           }`}
@@ -1287,7 +1291,8 @@ function AssignedTaskRow({
         >
           {dueLabel ?? '—'}
         </span>}
-            {!done && !pendingMeta && task.can_complete && <TaskActions task={task}>
+            {(showActions || deleteFromMenu) && <TaskActions task={task} onDelete={deleteFromMenu}
+              title={deleteFromMenu ? 'Task actions and delete' : undefined}>
               {shortcuts && <TaskShortcuts task={task} save={async patch => {
                 const update = patch.is_required !== undefined
                   ? { is_required: patch.is_required }
@@ -1300,7 +1305,7 @@ function AssignedTaskRow({
                 await Promise.all([['assigned-tasks'], ['team-assigned-tasks'], ['projects'], adminTaskKeys.all]
                   .map(queryKey => queryClient.invalidateQueries({ queryKey })))
               }} />}
-              <TaskProjectLink task={task}/>
+              {showActions && <TaskProjectLink task={task}/>}
             </TaskActions>}
         {dragHandle}
       </div>

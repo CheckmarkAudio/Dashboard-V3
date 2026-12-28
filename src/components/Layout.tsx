@@ -121,7 +121,7 @@ const adminLinks: NavLinkDef[] = [
   // matches what the page actually is (admin widget grid for ops
   // oversight). Distinct from the Overview icon (LayoutDashboard)
   // so the two don't look identical in the top nav.
-  { to: APP_ROUTES.admin.hub, icon: Gauge, label: 'Dashboard' },
+  { to: APP_ROUTES.admin.hub, icon: Gauge, label: 'Admin dashboard' },
   { to: APP_ROUTES.admin.templates, icon: ClipboardList, label: 'Assign' },
   // PR #49 — Members nav link points at `admin.members`
   // (`/admin/my-team`). Both `/admin/team` and `/admin/my-team`
@@ -190,7 +190,7 @@ export default function Layout() {
                 aria-expanded={adminExpanded}
                 aria-controls={id}
               >
-                <span className="text-label">Studio management</span>
+                <span className="text-label">Admin tools</span>
                 <ChevronDown
                   size={12}
                   aria-hidden="true"
@@ -200,7 +200,9 @@ export default function Layout() {
             </div>
             {adminExpanded && (
               <div id={id} className="space-y-0.5 animate-slide-up">
-                {adminLinks.map(link => (
+                {adminLinks.filter(({ to }) => desktop ||
+                  (to !== APP_ROUTES.admin.hub && to !== APP_ROUTES.admin.templates)
+                ).map(link => (
                   <NavItem key={link.to} link={link} onNavigate={closeDrawer} />
                 ))}
                 <div className="mx-3 my-1.5 border-t border-border/40" />
@@ -244,6 +246,16 @@ export default function Layout() {
                 </button>
                 <NotificationsBell/>
               </div>
+              {canAccessAdmin && (
+                <nav className="phone-admin-links" aria-label="Admin shortcuts">
+                  <NavLink className="focus-ring" to={APP_ROUTES.admin.hub} end onClick={closeDrawer}>
+                    <Gauge size={18} aria-hidden="true"/>Admin
+                  </NavLink>
+                  <NavLink className="focus-ring" to={APP_ROUTES.admin.templates} onClick={closeDrawer}>
+                    <ClipboardList size={17} aria-hidden="true"/>Assign tasks
+                  </NavLink>
+                </nav>
+              )}
               <QuickSend/>
             </>}
             {renderSidebar('mobile-admin-nav')}
