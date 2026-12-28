@@ -79,3 +79,12 @@ test('a watch assignment shares its identity and completion with the recipient q
   assert.equal(teamItem.id,item.id)
   assert.equal(teamItem.is_completed,true)
 })
+
+test('private task examples stay in the sample owner’s list', async () => {
+  const tasks = async (owner: string) =>
+    (await sampleFetch('https://example.test/rest/v1/private_tasks?owner_id=eq.' + owner)).json()
+  const mine = await tasks('dev-user')
+  assert.ok(mine.length > 0)
+  assert.ok(mine.every((task: { owner_id: string }) => task.owner_id === 'dev-user'))
+  assert.deepEqual(await tasks('another-member'), [])
+})

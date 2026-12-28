@@ -3,13 +3,14 @@ import { isScheduled } from '../lib/taskDates'
 import { useSavedTab } from '../hooks/useSavedTab'
 import { useQuery } from '@tanstack/react-query'
 import { fetchMemberAssignedTasks } from '../lib/queries/assignments'
-import { useEffect, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import ShoppingLists from '../components/tasks/ShoppingLists'
 import WatchList from '../components/tasks/WatchList'
 import QuickTask from '../components/tasks/QuickTask'
 import {
-  ChevronDown, ChevronLeft,
+  ChevronDown, ChevronLeft, Plus, SlidersHorizontal, X,
   ChevronRight,
   ZoomIn, ShoppingCart, CirclePlay,
   FolderKanban,
@@ -56,9 +57,49 @@ const TASK_PANES = [
   { key: 'watch', title: 'Watch list', label: 'Watch list', section: 'Lists', icon: CirclePlay },
 ] as const
 const TASK_SIZES = ['Compact', 'Standard', 'Focus in'] as const
+const TASK_VISIBILITY = ['All', 'Public', 'Private'] as const
+type TaskVisibility = typeof TASK_VISIBILITY[number]
 const DEFAULT_TASK_PANE = TASK_PANES[0]!
 
-function renderTaskPane(paneId: TaskPaneId, showSchedule: boolean): ReactNode {
+function TaskGroup({ name, visibility, phone, children }: {
+  name: 'Public' | 'Private'
+  visibility: TaskVisibility
+  phone: boolean
+  children: ReactNode
+}) {
+  const { profile } = useAuth()
+  const [panel, setPanel] = useState<'add' | 'filters' | null>(null)
+  const group = useRef<HTMLElement>(null)
+  const Icon = name === 'Private' ? LockKeyhole : Users
+  function toggleEntry() {
+    if (panel === 'add') return setPanel(null)
+    // Focus within the tap so iOS can open the keyboard. Keep both drafts mounted.
+    flushSync(() => setPanel('add'))
+    group.current?.querySelector<HTMLInputElement>('form input')?.focus({ preventScroll: true })
+  }
+  const heading = <h3><Icon size={16} aria-hidden="true"/> {name}</h3>
+  return (
+    <section ref={group} aria-label={name} hidden={visibility !== 'All' && visibility !== name}
+      data-panel={phone ? panel ?? 'closed' : undefined}>
+      {phone ? <div className="phone-task-group">
+        {heading}
+        {profile?.id && <TaskProgress id={profile.id} visibility={name}/>}
+        {name === 'Public' && <button type="button" className="focus-ring" aria-label="Public task filters"
+          aria-expanded={panel === 'filters'} onClick={() => setPanel(panel === 'filters' ? null : 'filters')}>
+          <SlidersHorizontal size={18}/>
+        </button>}
+        <button type="button" className="focus-ring phone-task-add" aria-expanded={panel === 'add'}
+          aria-label={panel === 'add' ? 'Close ' + name.toLowerCase() + ' task form' : 'Add ' + name.toLowerCase() + ' task'}
+          onClick={toggleEntry}>
+          {panel === 'add' ? <><X size={16}/>Close</> : <><Plus size={16}/>Add</>}
+        </button>
+      </div> : heading}
+      {children}
+    </section>
+  )
+}
+
+function renderTaskPane(paneId: TaskPaneId, showSchedule: boolean, visibility: TaskVisibility, phone: boolean): ReactNode {
   switch (paneId) {
     case 'shopping': return <ShoppingLists />
     case 'watch': return <WatchList />
@@ -71,20 +112,18 @@ function renderTaskPane(paneId: TaskPaneId, showSchedule: boolean): ReactNode {
     default:
       return (
         <div className="my-task-columns">
-          <section aria-label="Public">
-            <h3><Users size={16}/> Public</h3>
+          <TaskGroup name="Public" phone={phone} visibility={visibility}>
             <MyTasksCard embedded startWithAllSources />
-          </section>
-          <section aria-label="Private">
-            <h3><LockKeyhole size={16}/> Private</h3>
+          </TaskGroup>
+          <TaskGroup name="Private" phone={phone} visibility={visibility}>
             <PrivateTasks />
-          </section>
+          </TaskGroup>
         </div>
       )
   }
 }
 
-function TaskProgress({ id }: { id: string }) {
+function TaskProgress({ id, visibility = 'All' }: { id: string; visibility?: TaskVisibility }) {
   const { data } = useQuery({
     queryKey: ['assigned-tasks', id],
     queryFn: () => fetchMemberAssignedTasks(id, { includeCompleted:true }),
@@ -92,9 +131,14 @@ function TaskProgress({ id }: { id: string }) {
   })
   const { data: personal } = usePrivateTasks(id)
   const today = useTaskToday()
-  if (!data || !personal) return null
-  const total = data.filter(task => !isScheduled(task, today)).length + personal.length
-  const done = [...data, ...personal].filter(task => task.is_completed).length
+  const shared = visibility === 'Private' ? [] : data?.filter(task => !isScheduled(task, today))
+  const privateTasks = visibility === 'Public' ? [] : personal
+  if (!shared || !privateTasks) return null
+  const tasks = [...shared, ...privateTasks]
+  const total = tasks.length
+  const done = tasks.filter(task => task.is_completed).length
+  if (visibility !== 'All') return <span className="phone-open-count"
+    title={done + ' of ' + total + ' completed'}>{total - done} open</span>
   return <div className="desk-counts">
     <span>Completed <strong>{done}/{total}</strong></span>
     <progress aria-label="My tasks complete" max={total || 1} value={done}/>
@@ -118,6 +162,8 @@ export default function DailyChecklist() {
   const { style } = useAppearance()
   const desktop = useDesktopWorkspace()
   const phone = !desktop && style !== 'classic'
+  const [phoneVisibility, setPhoneVisibility] = useSavedTab<TaskVisibility>('phone-task-visibility', 'All', TASK_VISIBILITY)
+  const visibility = phone ? phoneVisibility : 'All'
   const wide = useMediaQuery('(min-width: 1100px)')
   const [collapsed, setCollapsed] = useState(false)
 
@@ -145,13 +191,19 @@ export default function DailyChecklist() {
               {TASK_PANES.map(pane => <option key={pane.key} value={pane.key}>{pane.label}</option>)}
             </select>
           </div>
+          {activePane.key === 'my_tasks' && <label className="phone-choice phone-task-visibility">
+            {visibility}<ChevronDown size={15} aria-hidden="true"/>
+            <select aria-label="Filter tasks by visibility" value={visibility}
+              onChange={event => setPhoneVisibility(event.target.value as TaskVisibility)}>
+              {TASK_VISIBILITY.map(option => <option key={option}>{option}</option>)}
+            </select>
+          </label>}
           <label className="phone-choice phone-type-size">Aa<ChevronDown size={15} aria-hidden="true"/>
             <select aria-label="Task text size" value={size} onChange={event => setSize(event.target.value as typeof size)}>
               {TASK_SIZES.map(option => <option key={option}>{option}</option>)}
             </select>
           </label>
         </div>
-        {activePane.key === 'my_tasks' && profile?.id && <TaskProgress id={profile.id}/>}
       </div> : <aside className={wide && collapsed ? 'workbench-project-rail' : 'workbench-project-tools'} aria-label="Task sections">
         <header>
           <h1>Tasks</h1>
@@ -194,7 +246,7 @@ export default function DailyChecklist() {
             <p className="mt-1 text-xs text-text-muted">Adds to My Tasks and Team Tasks</p>
           </div>
         )}
-        <div className="task-list-body">{renderTaskPane(activePane.key, showSchedule)}</div>
+        <div className="task-list-body">{renderTaskPane(activePane.key, showSchedule, visibility, phone)}</div>
       </section>
     </div>
   )

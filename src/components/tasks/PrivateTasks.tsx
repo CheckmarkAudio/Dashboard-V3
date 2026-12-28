@@ -74,13 +74,13 @@ function PersonalList({ owner, projectId }: { owner: string; projectId?: string 
     <div className="overflow-y-auto divide-y divide-theme">
       {tasks.isLoading && 'Loading…'}
       {tasks.error && <button onClick={() => tasks.refetch()}>Could not load tasks. Retry</button>}
-      {visible.map(task => <div className="py-3 flex gap-2 items-start" key={task.id}>
+      {visible.map(task => <div className="private-task-row py-3 flex gap-2 items-start" key={task.id}>
         <input type="checkbox" aria-label={task.title} checked={task.is_completed} className="w-6 h-6 shrink-0 cursor-pointer accent-gold"
           disabled={change.isPending} onChange={e => change.mutate({ id: task.id, patch: { is_completed: e.target.checked } })}/>
-        <div className="min-w-0 flex-1">
+        <div className="private-task-title min-w-0 flex-1">
           <p className={'daily-title break-words ' + (task.is_completed ? 'line-through text-text-muted' : 'font-semibold')}>{task.title}</p>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="private-task-tools flex items-center gap-1">
             <PrivacyLock/>
             {!task.is_completed && <TaskActions task={task}>
               <TaskShortcuts task={task} save={patch => save(task.id, patch)}/>

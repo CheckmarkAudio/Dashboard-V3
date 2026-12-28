@@ -80,16 +80,28 @@
   height:auto; max-height:none; overflow:visible; flex:none;
 }
 .phone-workspace .my-task-columns .inset-panel {background:none;border:0;box-shadow:none;padding:0}
-.phone-workspace .phone-task-controls {margin-bottom:18px}
-.phone-workspace .phone-task-controls .desk-counts {
-  display:flex; align-items:center; gap:12px; font-size:13px; color:var(--color-text-muted); margin:9px 0 0; padding:0; border:0;
+.phone-workspace .phone-task-controls {margin-bottom:6px}
+.phone-workspace .phone-task-controls .phone-title-row {min-height:44px;gap:4px}
+.phone-workspace .phone-task-controls .phone-choice:first-child {margin-right:auto;gap:2px}
+:root:root .phone-workspace .workspace-content .phone-task-controls .phone-title-row h1 {font-size:clamp(20px,6vw,24px)}
+.phone-workspace .phone-task-controls .phone-type-size {font-size:16px;background:none;padding:0 4px;gap:2px;min-width:44px}
+.phone-workspace .phone-task-visibility {padding:0 10px;gap:4px;font-size:14px;background:var(--phone-fill);border-radius:10px}
+.phone-workspace .my-task-columns > section[hidden],
+.phone-workspace .my-task-columns section:not([data-panel=add]) .task-entry,
+.phone-workspace .my-task-columns section[aria-label=Private]:not([data-panel=add]) form,
+.phone-workspace .my-task-columns section:not([data-panel=filters]) .task-filters {display:none}
+.phone-workspace .phone-task-group {display:flex;align-items:center;gap:6px;min-height:44px}
+.phone-workspace .phone-open-count {margin-right:auto;color:var(--color-text-muted);font-size:13px}
+.phone-workspace .workspace-content .phone-task-group button {
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;
+  font-weight:650;font-size:14px;color:var(--color-text-muted);border-radius:10px;
 }
-.phone-workspace .desk-counts span {white-space:nowrap;gap:5px}
-.phone-workspace .desk-counts strong {color:var(--color-text)}
-.phone-workspace .desk-counts progress {min-width:0;flex:1;height:6px;accent-color:var(--color-gold);border-radius:8px;overflow:hidden}
-.phone-workspace .desk-counts progress::-webkit-progress-bar {background:var(--phone-fill)}
-.phone-workspace .desk-counts progress::-webkit-progress-value {background:var(--color-gold)}
-.phone-workspace .task-desk .my-task-columns h3 {font:660 17px/1.3 var(--font-sans);margin-bottom:10px}
+.phone-workspace .phone-task-group h3:first-child {margin:0}
+.phone-workspace .phone-task-group h3:first-child:not(:has(+ .phone-open-count)) {margin-right:auto}
+.phone-workspace .workspace-content .phone-task-group .phone-task-add {color:#17171a;background:var(--color-gold);padding:0 12px}
+.phone-workspace .workspace-content .phone-task-group button[aria-expanded=true] {background:var(--phone-fill);color:var(--color-text)}
+.phone-workspace .my-task-columns section[data-panel=add] :is(.task-entry,form:only-of-type) {margin-top:6px}
+.phone-workspace .task-desk .my-task-columns h3 {font:660 16px/1.3 var(--font-sans);margin:0}
 .phone-workspace .task-desk .my-task-columns .task-entry > form,
 .phone-workspace .task-desk section[aria-label=Private] form {
   padding:4px; border:0; border-radius:14px; box-shadow:none; background:var(--phone-fill); align-items:center;
@@ -183,3 +195,10 @@
   .phone-workspace .task-desk .my-task-columns form button svg {display:none}
   .phone-workspace .task-desk .my-task-columns form input::placeholder {font-size:14px}
 }
+
+.phone-workspace .my-task-columns section[aria-label=Private] .private-task-row {
+  display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;align-items:center;gap:0 6px;padding:12px 0 4px;
+}
+.phone-workspace .private-task-row > .private-task-title {grid-column:2/-1}
+.phone-workspace .private-task-row > .private-task-tools {grid-column:2;flex-wrap:wrap}
+.phone-workspace .workspace-content .private-task-row button.focus-ring {min-width:44px;min-height:44px;justify-content:center}

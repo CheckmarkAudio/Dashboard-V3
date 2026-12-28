@@ -551,7 +551,7 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
               schedule.nextStart ? 'Next start is ' + formatDueShort(schedule.nextStart) + '. See Scheduled for upcoming work.' :
               doneTasks.length > 0
                 ? 'Toggle to review completed work.'
-                : 'Type a title above and press Enter. No due date needed.'}
+                : 'Add a task to get started. No due date needed.'}
             </p>
           </div>
         ) : (
