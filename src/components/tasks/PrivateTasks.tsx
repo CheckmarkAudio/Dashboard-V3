@@ -10,9 +10,9 @@ import { TaskActions, TaskShortcuts, type TaskOptions } from './TaskShortcuts'
 
 type Personal = Linkable & TaskOptions & { created_at: string; id: string; title: string; is_completed: boolean }
 
-export default function PrivateTasks({ projectId }: { projectId?: string }) {
+export default function PrivateTasks({ projectId, compact = false }: { projectId?: string; compact?: boolean }) {
   const { profile } = useAuth()
-  return profile && <PersonalList key={profile.id} owner={profile.id} projectId={projectId} />
+  return profile && <PersonalList key={profile.id} owner={profile.id} projectId={projectId} compact={compact} />
 }
 
 export function usePrivateTasks(owner: string) {
@@ -29,7 +29,7 @@ export function usePrivateTasks(owner: string) {
   })
 }
 
-function PersonalList({ owner, projectId }: { owner: string; projectId?: string }) {
+function PersonalList({ owner, projectId, compact }: { owner: string; projectId?: string; compact: boolean }) {
   const client = useQueryClient()
   const categories = useTaskCategories()
   const { toast } = useToast()
@@ -77,30 +77,46 @@ function PersonalList({ owner, projectId }: { owner: string; projectId?: string 
     <div className="overflow-y-auto divide-y divide-theme">
       {tasks.isLoading && 'Loading…'}
       {tasks.error && <button onClick={() => tasks.refetch()}>Could not load tasks. Retry</button>}
-      {visible.map(task => <div className="private-task-row py-3 flex gap-2 items-start" key={task.id}>
-        <input type="checkbox" aria-label={task.title} checked={task.is_completed}
-          data-task-color={categories?.colors.get('private:' + task.id)}
-          className="phone-check w-6 h-6 shrink-0 cursor-pointer accent-gold"
-          disabled={change.isPending} onChange={e => change.mutate({ id: task.id, patch: { is_completed: e.target.checked } })}/>
-        <div className="private-task-title min-w-0 flex-1">
-          <p className={'daily-title break-words ' + (task.is_completed ? 'line-through text-text-muted' : 'font-semibold')}>{task.title}</p>
-          <TaskCategoryLabel taskKey={'private:' + task.id}/>
+      {visible.map(task => {
+        const shortcuts = !task.is_completed && <>
+          <TaskShortcuts task={task} save={patch => save(task.id, patch)}/>
+          <TaskProjectLink task={task} personal/>
+        </>
+        const editActions = <>
+          <button type="button" className="p-2 focus-ring" aria-label="Edit private task" onClick={() => {
+            const next = window.prompt('Edit private task', task.title)?.trim()
+            if (next) change.mutate({ id: task.id, patch: { title: next } })
+          }}><Pencil size={16}/>{compact && 'Edit'}</button>
+          <button type="button" className="p-2 focus-ring" aria-label="Delete private task" onClick={() => {
+            if (window.confirm('Delete this private task?')) change.mutate({ id: task.id, patch: null })
+          }}><Trash2 size={16}/>{compact && 'Delete'}</button>
+        </>
+        return <div className="private-task-row py-3 flex gap-2 items-start" key={task.id}>
+          <input type="checkbox" aria-label={task.title} checked={task.is_completed}
+            data-task-color={categories?.colors.get('private:' + task.id)}
+            className="phone-check w-6 h-6 shrink-0 cursor-pointer accent-gold"
+            disabled={change.isPending} onChange={e => change.mutate({ id: task.id, patch: { is_completed: e.target.checked } })}/>
+          <div className="private-task-title min-w-0 flex-1">
+            <p className={'daily-title break-words ' + (task.is_completed ? 'line-through text-text-muted' : 'font-semibold')}>{task.title}</p>
+            <TaskCategoryLabel taskKey={'private:' + task.id}/>
+          </div>
+          {compact ? (
+            <TaskActions task={task} title="Private task options">
+              {shortcuts}
+              <div className="private-task-menu">
+                <span><LockKeyhole size={14}/> Only you</span>
+                {editActions}
+              </div>
+            </TaskActions>
+          ) : <>
+            <div className="private-task-tools flex items-center gap-1">
+              <PrivacyLock/>
+              {shortcuts && <TaskActions task={task}>{shortcuts}</TaskActions>}
+            </div>
+            {editActions}
+          </>}
         </div>
-        <div className="private-task-tools flex items-center gap-1">
-            <PrivacyLock/>
-            {!task.is_completed && <TaskActions task={task}>
-              <TaskShortcuts task={task} save={patch => save(task.id, patch)}/>
-              <TaskProjectLink task={task} personal/>
-            </TaskActions>}
-        </div>
-        <button className="p-2 focus-ring" aria-label="Edit private task" onClick={() => {
-          const next = window.prompt('Edit private task', task.title)?.trim()
-          if (next) change.mutate({ id: task.id, patch: { title: next } })
-        }}><Pencil size={16}/></button>
-        <button className="p-2 focus-ring" aria-label="Delete private task" onClick={() => {
-          if (window.confirm('Delete this private task?')) change.mutate({ id: task.id, patch: null })
-        }}><Trash2 size={16}/></button>
-      </div>)}
+      })}
     </div>
   </div>
   return projectId ? <details className="border border-border rounded-xl p-3" open>

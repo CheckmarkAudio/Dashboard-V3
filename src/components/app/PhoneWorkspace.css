@@ -73,7 +73,7 @@
 .phone-workspace .task-desk .task-list-body,.phone-workspace .task-desk .my-task-columns {
   height:auto; min-height:0; max-height:none; overflow:visible; margin:0; padding:0; gap:0; border:0; box-shadow:none; background:none;
 }
-.phone-workspace .task-desk .my-task-columns {display:flex;flex-direction:column;gap:24px}
+.phone-workspace .task-desk .my-task-columns {display:flex;flex-direction:column;gap:12px}
 .phone-workspace .task-desk .my-task-columns > section {border:0;padding:0}
 .phone-workspace .task-desk .my-task-columns > section > .h-full,
 .phone-workspace .my-task-columns .inset-panel,.phone-workspace .task-desk .task-list-body .overflow-y-auto {
@@ -127,6 +127,8 @@
 .phone-workspace .task-desk .task-filters {padding:0;gap:4px;margin:0;border-bottom:1px solid var(--phone-rule)}
 .phone-workspace .task-desk .task-filters button {min-height:44px}
 .phone-workspace .task-desk .daily-row {padding-inline:0;align-items:center;border:0;gap:10px}
+.phone-workspace .task-desk .my-task-columns .daily-row {padding-block:2px;min-height:48px}
+.phone-workspace .my-task-columns .daily-row > :last-child {margin-top:0}
 :root:root .phone-workspace .task-desk .daily-row .daily-title {line-height:1.35;font-weight:600;overflow-wrap:anywhere}
 /* Public task buttons and native private checkboxes keep the same visual and touch target. */
 .phone-workspace [data-task-color="Blue"] {--tag:#2465c4}
@@ -237,12 +239,22 @@
   .phone-workspace .task-desk .my-task-columns form input::placeholder {font-size:14px}
 }
 
-.phone-workspace .my-task-columns section[aria-label=Private] .private-task-row {
-  display:grid;grid-template-columns:max(var(--task-check),24px) minmax(0,1fr) auto auto;align-items:center;gap:0 6px;padding:12px 0 4px;
+.phone-workspace .my-task-columns .private-task-row {
+  display:grid;grid-template-columns:max(var(--task-check),24px) minmax(0,1fr) auto;
+  align-items:center;gap:10px;padding:2px 0;min-height:48px;
 }
-.phone-workspace .private-task-row > .private-task-title {grid-column:2/-1;margin-left:4px}
-.phone-workspace .private-task-row > .private-task-tools {grid-column:2;flex-wrap:wrap}
-.phone-workspace .workspace-content .private-task-row button.focus-ring {min-width:44px;min-height:44px;justify-content:center}
+.phone-workspace .private-task-row > :last-child > button[aria-controls] {
+  min-width:44px;min-height:44px;justify-content:center;white-space:nowrap;
+}
+.phone-workspace .private-task-menu {
+  display:flex;align-items:center;gap:4px;width:100%;font-size:14px;
+}
+.phone-workspace .private-task-menu:not(:first-child) {border-top:1px solid var(--phone-rule);padding-top:4px}
+.phone-workspace .private-task-menu :is(span,button) {display:inline-flex;align-items:center;gap:5px}
+.phone-workspace .private-task-menu span {margin-right:auto;font-size:12px;color:var(--color-text-muted)}
+.phone-workspace .workspace-content .private-task-menu button {min-height:44px;font-weight:600}
+.phone-workspace .private-task-menu button:last-child {color:#b72f42}
+:root[data-theme=dark] .phone-workspace .private-task-menu button:last-child {color:#ff91a1}
 
 /* Keep list controls on one line, including when a long category is selected. */
 .phone-workspace .phone-task-controls .phone-choice:first-child {min-width:0}

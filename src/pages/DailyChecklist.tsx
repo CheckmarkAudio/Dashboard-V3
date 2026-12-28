@@ -80,7 +80,7 @@ function MyTaskGroups({ phone, visibility }: { phone: boolean; visibility: TaskV
       {order.map((name, index) => (
         <TaskGroup key={name} name={name} phone={phone} visibility={visibility}
           onSwap={phone && visibility === 'All' ? swap : undefined} first={index === 0}>
-          {name === 'Public' ? <MyTasksCard embedded startWithAllSources /> : <PrivateTasks />}
+          {name === 'Public' ? <MyTasksCard embedded startWithAllSources /> : <PrivateTasks compact={phone} />}
         </TaskGroup>
       ))}
     </div>
