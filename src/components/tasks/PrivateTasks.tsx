@@ -1,3 +1,4 @@
+import { TaskCategoryLabel, useTaskCategories } from './PhoneTaskCategories'
 import { TaskProjectLink, PrivacyLock, type Linkable } from './TaskProjectLink'
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -30,6 +31,7 @@ export function usePrivateTasks(owner: string) {
 
 function PersonalList({ owner, projectId }: { owner: string; projectId?: string }) {
   const client = useQueryClient()
+  const categories = useTaskCategories()
   const { toast } = useToast()
   const [title, setTitle] = useState('')
   const input = useRef<HTMLInputElement>(null)
@@ -49,13 +51,14 @@ function PersonalList({ owner, projectId }: { owner: string; projectId?: string 
   })
   const add = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from('private_tasks').insert({ title: title.trim(), owner_id: owner })
+      const { data, error } = await supabase.from('private_tasks').insert({ title: title.trim(), owner_id: owner }).select('id').single()
       if (error) throw error
+      if (data) categories?.tagNew('private:' + data.id)
     },
     onSuccess: () => { setTitle(''); input.current?.focus(); return refresh() },
     onError: () => toast('Could not save. Your draft is still here.', 'error'),
   })
-  const visible = (tasks.data ?? []).filter(task => !projectId || task.project_id === projectId)
+  const visible = (tasks.data ?? []).filter(task => projectId ? task.project_id === projectId : !categories || categories.matches('private:' + task.id))
   if (projectId && !visible.length) return null
   const list = <div className="flex flex-col h-full gap-3">
     <p className="flex items-center gap-2 text-sm text-text-muted"><LockKeyhole size={16}/> Only you</p>
@@ -79,6 +82,7 @@ function PersonalList({ owner, projectId }: { owner: string; projectId?: string 
           disabled={change.isPending} onChange={e => change.mutate({ id: task.id, patch: { is_completed: e.target.checked } })}/>
         <div className="private-task-title min-w-0 flex-1">
           <p className={'daily-title break-words ' + (task.is_completed ? 'line-through text-text-muted' : 'font-semibold')}>{task.title}</p>
+          <TaskCategoryLabel taskKey={'private:' + task.id}/>
         </div>
         <div className="private-task-tools flex items-center gap-1">
             <PrivacyLock/>

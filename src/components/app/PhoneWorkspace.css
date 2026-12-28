@@ -211,3 +211,43 @@
 .phone-workspace .private-task-row > .private-task-title {grid-column:2/-1}
 .phone-workspace .private-task-row > .private-task-tools {grid-column:2;flex-wrap:wrap}
 .phone-workspace .workspace-content .private-task-row button.focus-ring {min-width:44px;min-height:44px;justify-content:center}
+
+/* Keep list controls on one line, including when a long category is selected. */
+.phone-workspace .phone-task-controls .phone-choice:first-child {min-width:0}
+.phone-workspace .phone-task-controls h1 {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phone-workspace .phone-task-controls .phone-choice svg {flex:none}
+.phone-workspace .workspace-content .phone-title-row button.phone-categories {
+  display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:12px;color:var(--color-text);
+}
+.phone-workspace .phone-title-row button.phone-categories[data-active=true] {background:var(--color-gold);color:#17171a}
+.phone-workspace .phone-category-dialog [role=dialog] {color:var(--color-text);background:var(--color-surface);border:0}
+.phone-workspace .phone-category-dialog [role=dialog] > div {padding-inline:18px}
+.phone-workspace .phone-category-dialog button,.phone-workspace .phone-category-dialog label {
+  min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:10px;
+  font-weight:600;font-size:15px;border-radius:10px;
+}
+.phone-category-dialog :is(button,label) svg {flex:none}
+.phone-category-dialog :is(button,label) span {text-align:left;overflow-wrap:anywhere;flex:1}
+.phone-category-dialog button:active {background:var(--phone-fill)}
+.phone-category-dialog .category-options button[aria-pressed] {flex:1;justify-content:flex-start;padding-inline:10px}
+.phone-category-dialog .category-options button[aria-pressed=true] {background:var(--phone-fill)}
+.phone-category-dialog .category-primary {padding:0 16px;background:var(--color-gold);color:#17171a}
+.phone-category-dialog :is(.category-options,.category-editor) {display:flex;flex-direction:column;gap:9px}
+.phone-category-dialog .category-line,.phone-category-dialog .category-actions {display:flex;gap:6px}
+.phone-category-dialog .category-actions {justify-content:flex-end;gap:12px}
+.phone-category-dialog .category-actions button[aria-label] {margin-right:auto}
+.phone-category-dialog p {font-size:13px;color:var(--color-text-muted)}
+.phone-category-dialog .category-editor :is(.category-danger,[role=alert]) {color:var(--color-text);text-decoration:underline;text-decoration-color:#d34}
+.phone-category-dialog input:not([type=checkbox]) {
+  font-size:16px;min-height:44px;padding:8px 12px;background:var(--phone-fill);color:var(--color-text);
+  border-radius:10px;width:100%;border:none;
+}
+.phone-category-dialog .category-checks {max-height:38dvh;overflow-y:auto;overscroll-behavior:contain}
+.phone-workspace .phone-category-dialog label {font-weight:500;padding:6px 4px}
+.phone-category-dialog input[type=checkbox] {width:21px;height:21px;accent-color:var(--color-gold);flex:none}
+.phone-task-tag {display:inline-flex;align-items:center;gap:4px;font-size:12px;overflow-wrap:anywhere;color:var(--workspace-accent)}
+.phone-task-tag svg {flex:none}
+@media (max-width:350px) {
+  .phone-workspace .phone-task-controls .phone-title-row {gap:0}
+  .phone-workspace .phone-task-visibility {padding:0 5px}
+}

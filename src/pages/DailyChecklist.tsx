@@ -1,3 +1,4 @@
+import { TaskCategoryProvider, TaskCategoryButton, useTaskCategories } from '../components/tasks/PhoneTaskCategories'
 import { useTaskToday } from '../hooks/useTaskToday'
 import { isScheduled } from '../lib/taskDates'
 import { useSavedTab } from '../hooks/useSavedTab'
@@ -148,16 +149,37 @@ function renderTaskPane(paneId: TaskPaneId, showSchedule: boolean, visibility: T
   }
 }
 
-function TaskProgress({ id, visibility = 'All' }: { id: string; visibility?: TaskVisibility }) {
+function useTaskLists(id: string, poll = false) {
   const { data } = useQuery({
     queryKey: ['assigned-tasks', id],
     queryFn: () => fetchMemberAssignedTasks(id, { includeCompleted:true }),
-    refetchInterval: 60000,
+    // MyTasksCard already refreshes the phone list. Only the standalone sidebar needs its own timer.
+    refetchInterval: poll ? 60000 : false,
   })
   const { data: personal } = usePrivateTasks(id)
+  return { data, personal }
+}
+
+function PhoneCategoryMenu({ id, visibility }: { id: string; visibility: TaskVisibility }) {
+  const { data, personal } = useTaskLists(id)
+  const rows = [
+    ...(visibility === 'Private' ? [] : data ?? []).map(task => ({ key: 'public:' + task.id, title: task.title, done: task.is_completed })),
+    ...(visibility === 'Public' ? [] : personal ?? []).map(task => ({ key: 'private:' + task.id, title: task.title, done: task.is_completed })),
+  ]
+  return <TaskCategoryButton rows={rows} />
+}
+
+function PhoneListTitle({ title }: { title: string }) {
+  const categories = useTaskCategories()
+  return <h1>{categories?.selected?.name ?? title}</h1>
+}
+
+function TaskProgress({ id, visibility = 'All' }: { id: string; visibility?: TaskVisibility }) {
+  const { data, personal } = useTaskLists(id, visibility === 'All')
+  const categories = useTaskCategories()
   const today = useTaskToday()
-  const shared = visibility === 'Private' ? [] : data?.filter(task => !isScheduled(task, today))
-  const privateTasks = visibility === 'Public' ? [] : personal
+  const shared = visibility === 'Private' ? [] : data?.filter(task => !isScheduled(task, today) && (!categories || categories.matches('public:' + task.id)))
+  const privateTasks = visibility === 'Public' ? [] : personal?.filter(task => !categories || categories.matches('private:' + task.id))
   if (!shared || !privateTasks) return null
   const tasks = [...shared, ...privateTasks]
   const total = tasks.length
@@ -207,15 +229,17 @@ export default function DailyChecklist() {
   )
 
   return (
+    <TaskCategoryProvider key={profile?.id} owner={profile?.id ?? 'guest'} enabled={!!profile && phone && activePane.key === 'my_tasks'}>
     <div className="portal-task-page task-desk" data-size={size}>
       {phone ? <div className="phone-task-controls">
         <div className="phone-title-row">
           <div className="phone-choice">
-            <h1>{activePane.title}</h1><ChevronDown size={21} aria-hidden="true"/>
+            <PhoneListTitle title={activePane.title}/><ChevronDown size={21} aria-hidden="true"/>
             <select aria-label="Task list" value={activePaneId} onChange={event => setActivePaneId(event.target.value as TaskPaneId)}>
               {TASK_PANES.map(pane => <option key={pane.key} value={pane.key}>{pane.label}</option>)}
             </select>
           </div>
+          {activePane.key === 'my_tasks' && profile?.id && <PhoneCategoryMenu id={profile.id} visibility={visibility}/>}
           {activePane.key === 'my_tasks' && <label className="phone-choice phone-task-visibility">
             {visibility}<ChevronDown size={15} aria-hidden="true"/>
             <select aria-label="Filter tasks by visibility" value={visibility}
@@ -274,5 +298,6 @@ export default function DailyChecklist() {
         <div className="task-list-body">{renderTaskPane(activePane.key, showSchedule, visibility, phone)}</div>
       </section>
     </div>
+    </TaskCategoryProvider>
   )
 }
