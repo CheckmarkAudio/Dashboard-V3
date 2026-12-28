@@ -128,3 +128,17 @@
 .inbox-action:hover,.inbox-action:focus-visible {background:var(--color-surface-hover);color:var(--color-text)}
 .inbox-line .is-unread strong {font-weight:800}
 @media(max-width:759px) { .inbox-action {width:40px;height:44px} }
+.inbox-pin-picker {border-bottom:1px solid var(--color-border)}
+.inbox-pin-picker summary,.inbox-pin-picker button,.inbox-header-pin {
+  display:flex;align-items:center;gap:7px;cursor:pointer;padding:8px 12px;
+  font:600 13px/1.4 var(--font-sans);color:var(--color-text);min-height:40px
+}
+.inbox-pin-picker summary::-webkit-details-marker {display:none}
+.inbox-pin-picker button {width:100%;text-align:left;overflow-wrap:anywhere;padding-left:24px}
+.inbox-header-pin {flex:none;border:1px solid var(--color-border);border-radius:9px}
+.inbox-pin-picker summary:hover,.inbox-pin-picker button:hover,.inbox-header-pin:hover {background:var(--color-surface-hover)}
+.inbox-header-pin[aria-pressed=true] {background:var(--color-gold);color:#151515}
+@media(max-width:480px) {
+  .inbox-header-pin {padding:8px;min-height:44px;width:40px;justify-content:center}
+  .inbox-header-pin span {display:none}
+}

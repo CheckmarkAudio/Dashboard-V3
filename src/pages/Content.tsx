@@ -240,6 +240,7 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
     setSearchParams(next, {replace:true})
   }, [searchParams, setSearchParams])
 
+  const activePinned = !!activeChannel && pins.ids.includes(activeChannel.id)
   const activeIsDm = Boolean(activeChannel && !requestedProject && !requestedChannel)
 
   // 2026-05-24 — admin pin/unpin + rename mutations. Both write to
@@ -848,6 +849,20 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
               )}
               {conversationFilter && visibleDmThreads.length === 0 && <p className="px-2 py-4 text-xs text-text-muted">No matching messages.</p>}
           </>}
+          {conversationView === 'Inbox' && !inbox.pinned.length && visibleDmThreads.length > 0 && (
+            <details className="inbox-pin-picker">
+              <summary className="focus-ring"><Pin size={16} aria-hidden="true"/> Pin a conversation</summary>
+              {visibleDmThreads.map(thread => (
+                <button key={thread.channel_id} type="button" className="focus-ring" disabled={pins.busy}
+                  onClick={event => {
+                    event.currentTarget.closest('details')?.removeAttribute('open')
+                    pins.toggle({id:thread.channel_id,pinned:false})
+                  }}>
+                  <Pin size={14} aria-hidden="true"/>{dmThreadLabel(thread)}
+                </button>
+              ))}
+            </details>
+          )}
           {threadSection('Pinned',inbox.pinned)}
           {threadSection('Unread',inbox.unread)}
           {!messagesOnly && conversationView !== 'Channels' && (
@@ -1010,6 +1025,15 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
                 <p className="text-[11px] text-text-light mt-0.5">{activeChannel.description}</p>
               )}
             </div>
+            {activeIsDm && activeChannel && (
+              <button type="button" className="inbox-header-pin focus-ring" disabled={pins.busy}
+                aria-pressed={activePinned} aria-label={activePinned ? 'Unpin conversation' : 'Pin conversation'}
+                title={activePinned ? 'Unpin conversation' : 'Pin conversation'}
+                onClick={() => pins.toggle({id:activeChannel.id,pinned:activePinned})}>
+                <Pin size={17} fill={activePinned ? 'currentColor' : 'none'} aria-hidden="true"/>
+                <span>{activePinned ? 'Unpin' : 'Pin'}</span>
+              </button>
+            )}
             {activeIsDm && activeChannel && dmThreads.some(t => t.channel_id === activeChannel.id && t.unread_count > 0) &&
               <button type="button" className="inbox-action focus-ring" title="Mark as read" aria-label="Mark as read"
                 onClick={()=>void markRead(activeChannel.id)}><MailCheck size={18}/></button>}
