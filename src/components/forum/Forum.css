@@ -118,3 +118,13 @@
 .forum-page .forum-conversations { scroll-padding-top:62px }
 .forum-page .forum-conversation-row { min-height:62px; padding:10px 14px }
 .forum-page .forum-members { max-height:none; overflow:visible }
+.inbox-section {border-bottom:1px solid var(--color-border)}
+.inbox-section h2 {display:flex;align-items:center;gap:6px;padding:12px 12px 6px;font:700 11px/1.4 var(--font-sans);letter-spacing:.1em;text-transform:uppercase}
+.inbox-line {display:flex;align-items:center;min-width:0;padding-right:4px}
+.inbox-line .forum-conversation-row {min-width:0; flex:1; border:none; padding-inline:10px;gap:8px}
+.inbox-line .forum-conversation-label {min-width:0;flex:1}
+.inbox-line:has([aria-current=true]) {background:var(--color-surface-hover)}
+.inbox-action {flex:none;display:grid;place-items:center;width:32px;height:36px;color:inherit;border-radius:6px}
+.inbox-action:hover,.inbox-action:focus-visible {background:var(--color-surface-hover);color:var(--color-text)}
+.inbox-line .is-unread strong {font-weight:800}
+@media(max-width:759px) { .inbox-action {width:40px;height:44px} }

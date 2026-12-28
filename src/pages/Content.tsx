@@ -1,3 +1,6 @@
+import { inboxSections } from '../components/messages/inboxSections'
+import { useInboxPins } from '../components/messages/useInboxPins'
+import { MailCheck, PinOff } from 'lucide-react'
 import { useMediaQuery } from '../hooks/useDesktopWorkspace'
 import { quoteDraft } from '../lib/forum/quote'
 import { projectTone } from '../components/projects/projectPresentation'
@@ -216,14 +219,18 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
   const selectChannel = (channel: Channel) => openConversation('channel',channel.slug || channel.id)
   const goToDm = (id: string) => openConversation('dm',id)
 
-  // Mark the DM read once per open (fires when `?dm=` changes), then
-  // refresh the thread list so the header badge clears.
-  useEffect(() => {
-    if (!requestedDm) return
-    void markDmRead(requestedDm)
-      .then(() => queryClient.invalidateQueries({ queryKey: dmKeys.list() }))
-      .catch(() => {})
-  }, [requestedDm, queryClient])
+  const pins = useInboxPins(embeddedProject ? undefined : profile?.id)
+  async function markRead(id: string) {
+    try {
+      await markDmRead(id)
+      queryClient.setQueryData<typeof dmThreads>(dmKeys.list(), threads =>
+        threads?.map(t => t.channel_id === id ? {...t,unread_count:0} : t))
+    } catch {
+      toast('Could not mark the conversation read.', 'error')
+    } finally {
+      void queryClient.invalidateQueries({queryKey:dmKeys.list()})
+    }
+  }
 
   // Phone back arrow: return to the list. Leaving a DM clears `?dm=` so its row can show new unreads again.
   const backToList = useCallback(() => {
@@ -468,6 +475,8 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
           .select('id, channel_id, sender_name, sender_id, sender_initial, content, created_at, attachments, edited_at')
           .single()
         if (error || !row) throw error ?? new Error('Insert failed')
+
+        if (activeIsDm) void markRead(activeChannel.id)
 
         // Swap optimistic → real (by pendingId). The realtime
         // INSERT sub will also fire for this row; the dedupe on
@@ -734,6 +743,66 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
   const visibleChannels = channels.filter(ch => ch.name.toLowerCase().includes(conversationFilter.trim().toLowerCase()))
   const visibleDmThreads = dmThreads.filter(t => dmThreadLabel(t).toLowerCase().includes(conversationFilter.trim().toLowerCase()))
 
+  const inbox = inboxSections(visibleDmThreads,pins.ids)
+  function threadSection(section: 'Pinned' | 'Unread' | 'Messages', threads: typeof dmThreads) {
+    if (conversationView !== 'Inbox' || !threads.length) return null
+    return <section className="inbox-section" aria-label={section}>
+      <h2>{section === 'Pinned' && <Pin size={12}/>}{section} · {threads.length}</h2>
+      {threads.map(t => {
+        const pinned = section === 'Pinned'
+        const label = dmThreadLabel(t)
+        const lead = t.members[0] ?? null
+        const isActive = activeChannel?.id === t.channel_id
+        const unread = t.unread_count > 0
+        const unreadLabel = t.unread_count > 9 ? '9+' : String(t.unread_count)
+        return (
+          <div className="inbox-line" key={t.channel_id}>
+          <button
+            onClick={() => goToDm(t.channel_id)}
+            onContextMenu={event => openActions(event, [
+              {label:'Open conversation', run:() => goToDm(t.channel_id)},
+              {label:pinned?'Unpin':'Pin', run:()=>pins.toggle({id:t.channel_id,pinned})},
+              ...(unread ? [{label:'Mark as read',run:()=>void markRead(t.channel_id)}] : []),
+              {label:'Copy conversation link', run:() => copyText(location.origin + '/messages?dm=' + encodeURIComponent(t.channel_id))},
+            ])}
+            aria-label={`Open ${t.kind === 'group' ? 'group' : 'direct message with'} ${label}${unread ? `, ${t.unread_count} unread` : ''}`}
+            aria-current={isActive ? 'true' : undefined}
+            className={`forum-conversation-row${unread ? ' is-unread' : ''} w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition-all ${
+              isActive ? 'bg-gold/10 text-gold' : 'text-text-muted hover:text-text hover:bg-white/[0.03]'
+            }`}
+          >
+            <span className="relative shrink-0">
+              {t.kind === 'group' ? <span className="forum-group-avatar"><Users size={18}/></span> : <MemberAvatar member={lead} displayName={label} size="md" />}
+              {unread && (
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-rose-500 ring-1 ring-surface" aria-hidden="true" />
+              )}
+            </span>
+            <span className="forum-conversation-label">
+              <strong>{label}</strong>
+              <small>
+                {t.latest_created_at && <time dateTime={t.latest_created_at}>{formatTime(t.latest_created_at)} · </time>}
+                {t.latest_content || (t.latest_id ? 'Attachment' : 'Start a conversation')}
+              </small>
+            </span>
+            {unread && (
+              <span className="ml-auto shrink-0 inline-flex items-center justify-center min-w-[20px] h-[16px] px-1 rounded-full bg-rose-500/15 border border-rose-400/30 text-[9px] font-bold text-rose-400 tabular-nums">
+                {unreadLabel}
+              </span>
+            )}
+          </button>
+          {unread && <button type="button" className="inbox-action focus-ring" title="Mark as read"
+            aria-label={'Mark as read: '+label} onClick={()=>void markRead(t.channel_id)}><MailCheck size={16}/></button>}
+          <button type="button" className="inbox-action focus-ring" title={pinned?'Unpin':'Pin'}
+            aria-label={(pinned?'Unpin ':'Pin ')+label} disabled={pins.busy}
+            onClick={()=>pins.toggle({id:t.channel_id,pinned})}>
+            {pinned ? <PinOff size={16}/> : <Pin size={16}/>}
+          </button>
+          </div>
+        )
+      })}
+    </section>
+  }
+
   if (loading && requestedChannel) {
     return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-6 w-6 border-2 border-gold/20 border-t-gold" /></div>
   }
@@ -760,17 +829,7 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
             <label className="studio-search"><Search size={15} aria-hidden="true" /><input value={conversationFilter} onChange={event => setConversationFilter(event.target.value)} placeholder="Find a conversation…" aria-label={messagesOnly ? "Search direct messages" : "Search projects, channels and messages"} /></label>
             <p className="sr-only" role="status">{visibleChannels.length} matching channels, {visibleDmThreads.length} matching messages</p>
           </div>
-          <div className="forum-dm-section px-3 pt-3 pb-2 border-t border-border/50" hidden={conversationView !== 'Inbox'}>
-            <div className="flex items-center justify-between mb-2">
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-[10px] font-bold text-text uppercase tracking-wider">
-                  <MessageSquare size={11} className="text-gold" aria-hidden="true" />
-                  Messages · {visibleDmThreads.length}
-                </p>
-
-              </div>
-            </div>
-            <div className="space-y-0.5">
+          {conversationView === 'Inbox' && <>
               {dmThreadsQuery.isLoading && <p role="status">Loading messages…</p>}
               {dmThreadsQuery.isError && <button type="button" onClick={() => void dmThreadsQuery.refetch()}>Could not load messages. Try again</button>}
               {dmThreads.length === 0 && !dmThreadsQuery.isLoading && !dmThreadsQuery.isError && (
@@ -788,45 +847,9 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
                 </div>
               )}
               {conversationFilter && visibleDmThreads.length === 0 && <p className="px-2 py-4 text-xs text-text-muted">No matching messages.</p>}
-              {visibleDmThreads.map((t) => {
-                const label = dmThreadLabel(t)
-                const lead = t.members[0] ?? null
-                const isActive = activeChannel?.id === t.channel_id
-                const unread = t.unread_count > 0
-                const unreadLabel = t.unread_count > 9 ? '9+' : String(t.unread_count)
-                return (
-                  <button
-                    key={t.channel_id}
-                    onClick={() => goToDm(t.channel_id)}
-                    onContextMenu={event => openActions(event, [
-                      {label:'Open conversation', run:() => goToDm(t.channel_id)},
-                      {label:'Copy conversation link', run:() => copyText(location.origin + '/messages?dm=' + encodeURIComponent(t.channel_id))},
-                    ])}
-                    aria-label={`Open ${t.kind === 'group' ? 'group' : 'direct message with'} ${label}${unread ? `, ${t.unread_count} unread` : ''}`}
-                    aria-current={isActive ? 'true' : undefined}
-                    className={`forum-conversation-row${unread && !isActive ? ' is-unread' : ''} w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left transition-all ${
-                      isActive ? 'bg-gold/10 text-gold' : 'text-text-muted hover:text-text hover:bg-white/[0.03]'
-                    }`}
-                  >
-                    <span className="relative shrink-0">
-                      {t.kind === 'group' ? <span className="forum-group-avatar"><Users size={18}/></span> : <MemberAvatar member={lead} displayName={label} size="md" />}
-                      {unread && !isActive && (
-                        <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-rose-500 ring-1 ring-surface" aria-hidden="true" />
-                      )}
-                    </span>
-                    <span className="forum-conversation-label"><strong>{label}</strong><small>{t.latest_content || (t.latest_id ? 'Attachment' : 'Start a conversation')}</small></span>
-                    {t.latest_created_at && <time className="forum-conversation-time" dateTime={t.latest_created_at}>{formatTime(t.latest_created_at)}</time>}
-                    {unread && !isActive && (
-                      <span className="ml-auto shrink-0 inline-flex items-center justify-center min-w-[20px] h-[16px] px-1 rounded-full bg-rose-500/15 border border-rose-400/30 text-[9px] font-bold text-rose-400 tabular-nums">
-                        {unreadLabel}
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
+          </>}
+          {threadSection('Pinned',inbox.pinned)}
+          {threadSection('Unread',inbox.unread)}
           {!messagesOnly && conversationView !== 'Channels' && (
             <section className="forum-projects" aria-label="Project chats">
               <h2>Project chats · {visibleProjects.length}</h2>
@@ -839,6 +862,7 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
               </button>)}
             </section>
           )}
+          {threadSection('Messages',inbox.read)}
           {/* Channels */}
           <div className="forum-channel-section px-3 pt-4 pb-2" hidden={messagesOnly || conversationView !== 'Channels'}>
             <div className="flex items-center justify-between mb-2">
@@ -986,6 +1010,9 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
                 <p className="text-[11px] text-text-light mt-0.5">{activeChannel.description}</p>
               )}
             </div>
+            {activeIsDm && activeChannel && dmThreads.some(t => t.channel_id === activeChannel.id && t.unread_count > 0) &&
+              <button type="button" className="inbox-action focus-ring" title="Mark as read" aria-label="Mark as read"
+                onClick={()=>void markRead(activeChannel.id)}><MailCheck size={18}/></button>}
             {project && <Link className="project-chat-jump focus-ring" data-workbench-tone={projectTone(project.id)}
               to={embeddedProject ? '/content?project='+encodeURIComponent(project.id) : projectDetailPath(project.id,'chat=1')}>
               {embeddedProject ? 'Forum' : 'Project'} <ExternalLink size={14}/>

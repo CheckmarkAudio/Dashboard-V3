@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { dmKeys } from '../../lib/queries/dms'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { MessageSquare, X } from 'lucide-react'
@@ -72,6 +74,7 @@ async function fetchMessage(messageId: string): Promise<ChatMessageRow | null> {
 export default function CommunicationNotifier() {
   const { profile } = useAuth()
   const navigate = useNavigate()
+  const client = useQueryClient()
   const [notices, setNotices] = useState<CommunicationNotice[]>([])
   const sound = getCommunicationSoundPreference(profile?.preferences)
 
@@ -103,6 +106,7 @@ export default function CommunicationNotifier() {
           void (async () => {
             const channel = await fetchChannel(message.channel_id)
             if (!channel || (channel.kind !== 'dm' && channel.kind !== 'group')) return
+            if (!channel.slug.startsWith('prj-')) void client.invalidateQueries({queryKey:dmKeys.list()})
             pushNotice({
               kind: 'dm',
               icon: '💬',
@@ -162,7 +166,7 @@ export default function CommunicationNotifier() {
     return () => {
       supabase.removeChannel(sub)
     }
-  }, [profile?.id, pushNotice])
+  }, [profile?.id, pushNotice, client])
 
   if (notices.length === 0) return null
 
