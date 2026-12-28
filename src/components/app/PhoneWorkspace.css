@@ -44,6 +44,12 @@
 .phone-wordmark .audio-wordmark {width:min(48vw,165px)}
 .phone-account {justify-content:space-between;margin:10px 0}
 .phone-account > button {text-align:left}
+.phone-admin-links {display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
+.phone-admin-links a {
+  display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  background:var(--phone-fill);color:var(--color-text);border-radius:10px;font-size:14px;font-weight:650;
+}
+.phone-admin-links a:first-child {background:var(--color-gold);color:#17171a}
 .phone-account small {display:block;color:var(--color-text-muted)}
 .phone-workspace .workspace-mobile-drawer > aside > .h-full {height:auto}
 .phone-workspace .workspace-mobile-drawer nav {padding:0;overflow:visible}
@@ -169,7 +175,9 @@
 @media (forced-colors: active) {
   .phone-workspace .phone-check:is(:checked,[aria-pressed=true])::before {border-color:CanvasText}
 }
-.phone-workspace .daily-row button[aria-controls] {min-height:44px;min-width:44px}
+.phone-workspace .my-task-columns .task-hover-actions {display:none}
+.phone-workspace .workspace-content .daily-row button.task-delete-action {min-height:44px}
+.phone-workspace .workspace-content .daily-row button[aria-controls] {min-height:44px;min-width:44px}
 .phone-workspace .my-task-columns button[aria-label="Add another task"] {display:none}
 .phone-workspace .task-desk section[aria-label=Private] > div > p {display:none}
 .phone-workspace .task-desk .my-task-columns [class*=divide-y] > * {border-color:var(--phone-rule)}

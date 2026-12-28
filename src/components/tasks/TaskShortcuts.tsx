@@ -1,6 +1,6 @@
 import './TaskActions.css'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, ChevronDown, Folder, Star, X } from 'lucide-react'
+import { CalendarDays, ChevronDown, Folder, Star, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useToast } from '../Toast'
 import { completeAssignedTask } from '../../lib/queries/assignments'
@@ -25,8 +25,9 @@ export function useTaskCompletion() {
 export type TaskOptions = { is_required: boolean; due_date: string | null; start_date?: string | null }
 
 // Only a newly created row auto-closes. Explicitly opened controls stay put.
-export function TaskActions({ task, children, title = 'Priority, dates and project' }: {
+export function TaskActions({ task, children, onDelete, title = 'Priority, dates and project' }: {
   title?: string
+  onDelete?: () => void
   task: TaskOptions & { title: string; created_at: string; project_id?: string | null }
   children: ReactNode
 }) {
@@ -104,7 +105,15 @@ export function TaskActions({ task, children, title = 'Priority, dates and proje
     </button>
     <div id={id} ref={menu} popover="manual" data-expanded={expanded} className="task-action-popover"
       onFocusCapture={() => setMode('open')} onPointerDownCapture={() => setMode('open')}>
-      <div className="flex flex-wrap items-center gap-1">{children}</div>
+      <div className="flex flex-wrap items-center gap-1">
+        {children}
+        {onDelete && (
+          <button type="button" className="task-delete-action flex items-center justify-center gap-2 w-full min-h-11 rounded-lg bg-rose-50 text-rose-800 text-sm font-semibold focus-ring"
+            onClick={() => { setHover(false); setMode('closed'); onDelete() }}>
+            <Trash2 size={16} aria-hidden="true"/> Delete task
+          </button>
+        )}
+      </div>
     </div>
   </div>
 }
