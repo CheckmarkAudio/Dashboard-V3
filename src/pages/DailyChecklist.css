@@ -77,7 +77,10 @@
   .task-desk aside > header { margin: 0 }
   .task-desk .desk-counts { display: flex; align-items: center; padding: 0; margin: 0; border: 0 }
   .task-desk .desk-counts progress { width: 44px }
-  .task-desk nav { display: flex; flex-wrap: wrap; gap:4px 12px }
+  .task-desk nav { display: flex; flex-wrap: nowrap; max-width: 100%; gap:4px 12px; overflow-x:auto }
+  .task-desk nav button { white-space: nowrap; flex: none }
+  .task-desk .task-nav-group { flex: none }
+  .task-desk:has(.project-task-tools) > aside > :is(header, .desk-counts) { display: none }
   .task-nav-group { display:flex; align-items:center }
   .task-nav-group > span { display:none }
   .task-nav-group + .task-nav-group { border-left:1px solid #8886; padding-left:8px }
@@ -86,12 +89,12 @@
 }
 @media(max-width:759px) {
   .task-desk { height: auto; overflow: auto }
-  :root:root:root .task-desk > aside[aria-label] { padding: 6px; color: inherit }
+  :root:root:root .task-desk > aside[aria-label] { padding: 6px }
   .workbench-shell .task-desk { height: 100% }
-  :root:root:root .workbench-shell .task-desk > aside[aria-label] { color: #fff8e9 }
+  .phone-workspace .task-desk > aside[aria-label] { color: inherit }
   .task-desk nav { width:100%; gap:0 }
-  .task-desk .task-nav-group { width:100%; border:none; padding:0; gap:2px }
-  .task-desk .task-nav-group button { flex:1; justify-content:center }
+  .task-desk .task-nav-group { border:none; padding:0; gap:2px }
+  .task-desk .task-nav-group button { justify-content:center }
   .task-desk nav button { font-size: 12px; gap: 4px; min-height: 44px }
   .task-sheet { margin: 0 4px 8px; flex: none }
   .task-sheet > header, .task-list-body { padding: 6px }
@@ -140,4 +143,79 @@
   .my-task-columns > section:first-child { padding-right:0 }
   .my-task-columns > section + section { border:0; border-top:1px solid var(--color-border); padding:16px 0 0 }
   .my-task-columns > section > .h-full { flex:auto; max-height:55dvh }
+}
+
+/* Tasks → Projects: keep the toolbar one line tall regardless of project count. */
+.task-sheet > .project-task-tools {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 5px;
+  padding: 5px 12px;
+}
+.task-project-picker, .project-task-tools .phone-type-size, .task-project-open {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 6px;
+  min-height: 34px;
+  padding: 0 8px;
+  font-weight: 600;
+}
+.task-project-picker { min-width: 0; font-size: 16px; padding-left: 3px }
+.task-project-picker span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.task-project-picker svg, .task-project-open, .project-task-tools .phone-type-size { flex: none }
+.task-project-open { margin-right: auto; color: var(--color-text-muted) }
+.project-task-tools .phone-type-size { font-size: 15px }
+.project-task-tools :is(label,a):hover { background: var(--color-surface-hover) }
+.project-task-tools label:focus-within { outline: 2px solid currentColor; outline-offset: 1px }
+.project-task-tools select {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0; cursor: pointer; font-size: 16px;
+}
+.task-sheet .project-task-tools .task-project-add {
+  flex: none; min-height: 34px; background: var(--color-gold); color: #151515;
+  font-size: 14px; gap: 4px; padding: 0 12px; border-radius: 8px;
+}
+.task-list-body.project-task-list { padding: 0 12px; min-height: 0; overflow-y: auto }
+.project-task-list[data-adding=false] .task-order-editor { display: none }
+.project-task-list .task-order-editor form { padding-top: 0 }
+.project-task-list .task-order-editor textarea { field-sizing: content; max-height: 25vh; resize: vertical }
+@media (min-width: 760px) {
+  .project-task-list .task-order-editor form { display: flex; gap: 12px; align-items: end }
+  .project-task-list .task-order-editor form > :first-child { margin: 0; flex: 1; min-width: 0 }
+  .project-task-list .task-order-editor textarea { display: block }
+}
+@media (max-width: 759px) {
+  .workbench-shell .task-sheet:has(.project-task-tools),
+  .workbench-shell .task-list-body.project-task-list { flex: 1; min-height: 0; height: auto }
+}
+.project-task-list .checklist-task-head {
+  grid-template-columns: 32px minmax(0,1fr) 32px;
+  gap: 4px;
+  padding: max(1px, calc(var(--task-pad) - 7px)) 0;
+}
+.project-task-list .checklist-task-content { align-items: center; padding: 0; gap: 2px 10px; min-height: 32px }
+/* Keep short titles and actions on one line, even when the task includes a URL. */
+.project-task-list .checklist-task-title { flex-basis: min(8rem, 55%); min-width: 0 }
+.project-task-list .checklist-task-content > a { max-width: 100% }
+.project-task-list .private-task-row { padding-block: 3px; align-items: center }
+.project-task-list .checklist-note { color: var(--color-text-muted); font-size: 12px }
+.project-task-list > details { padding: 6px 0; border: none }
+.project-task-list > details summary { margin: 0 }
+@media (max-width: 759px), (pointer: coarse) {
+  .task-sheet > .project-task-tools { padding: 2px 0; gap: 2px }
+  .task-project-picker, .task-project-open, .task-sheet .project-task-tools button.task-project-add,
+  .project-task-tools .phone-type-size { min-height: 44px }
+  .task-project-open { min-width: 44px }
+  .task-project-picker { padding-inline: 0 }
+  .project-task-tools .task-project-add span { display: none }
+  .project-task-list .checklist-task-head {
+    grid-template-columns:44px minmax(0,1fr) 44px;
+    padding-block: 1px;
+  }
+  .project-task-list .checklist-task-title { padding-block: 3px }
+  .project-task-list .checklist-task-content,
+  .project-task-list .checklist-task-head :is(.checklist-complete,.checklist-more,.checklist-note,button.checklist-task-title) { min-height: 44px }
 }

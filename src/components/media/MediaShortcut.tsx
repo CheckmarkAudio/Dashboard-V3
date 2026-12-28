@@ -1,3 +1,4 @@
+import '../WorkspaceShortcuts.css'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { UploadCloud, X } from 'lucide-react'

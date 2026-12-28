@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { flushSync } from 'react-dom'
 import { useAppearance } from '../contexts/AppearanceContext'
 import PrivateTasks from '../components/tasks/PrivateTasks'
 import { useSavedTab } from '../hooks/useSavedTab'
@@ -16,6 +17,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
+  ArrowUpRight,
   Archive,
   Check,
   CheckCircle2,
@@ -967,7 +969,7 @@ function ProjectTeam({
   )
 }
 
-function AddWorkspaceTask({ projectId }: { projectId: string }) {
+function AddWorkspaceTask({ projectId, onCreated }: { projectId: string; onCreated?: () => void }) {
   const [title, setTitle] = useState('')
   const [image, setImage] = useState('')
   const [dropping, setDropping] = useState(false)
@@ -979,7 +981,7 @@ function AddWorkspaceTask({ projectId }: { projectId: string }) {
       const { error } = await supabase.rpc(image ? 'add_project_task_with_image' : 'add_project_task', { p_project_id: projectId, p_title: title.trim(), ...(image ? {p_image:image} : {}) })
       if (error) throw new Error(error.message)
     },
-    onSuccess: () => { setTitle(''); setImage(''); void client.invalidateQueries({ queryKey: projectKeys.all }); refreshTaskSurfaces(client) },
+    onSuccess: () => { setTitle(''); setImage(''); onCreated?.(); void client.invalidateQueries({ queryKey: projectKeys.all }); refreshTaskSurfaces(client) },
     onError: (error: Error) => toast(error.message, 'error'),
   })
   const busy = reading || mutation.isPending
@@ -1008,7 +1010,7 @@ function AddWorkspaceTask({ projectId }: { projectId: string }) {
     }}
     onPaste={e => { if (e.clipboardData.files.length) { e.preventDefault(); void attach(e.clipboardData.files) } }}
     onSubmit={e => { e.preventDefault(); if (title.trim() && !busy) mutation.mutate() }}>
-    <Textarea data-paste-image="" data-context-focus="Add task" label={dropping ? 'Drop image here' : 'New task'} rows={3} value={title} disabled={mutation.isPending} placeholder="Type a task or drop a screenshot…"
+    <Textarea data-paste-image="" data-context-focus="Add task" label={dropping ? 'Drop image here' : 'New task'} rows={onCreated ? 1 : 3} value={title} disabled={mutation.isPending} placeholder="Type a task or drop a screenshot…"
       onKeyDown={event => {
         if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return
         event.preventDefault()
@@ -1023,12 +1025,30 @@ function AddWorkspaceTask({ projectId }: { projectId: string }) {
   </form>
 }
 
-export function ProjectTasksPane() {
+export function ProjectTasksPane({ sizePicker }: { sizePicker: ReactNode }) {
+  const [adding, setAdding] = useState(false)
+  const rows = useRef<HTMLDivElement>(null)
+  const addButton = useRef<HTMLButtonElement>(null)
+  const panelId = useId()
+  function closeEditor() {
+    setAdding(false)
+    addButton.current?.focus({ preventScroll: true })
+  }
+  function toggleEditor() {
+    if (adding) return closeEditor()
+    // Focus in the original tap so the phone keyboard opens, even with the editor at the bottom.
+    flushSync(() => setAdding(true))
+    const input = rows.current?.querySelector<HTMLTextAreaElement>('textarea[data-context-focus]')
+    input?.focus({ preventScroll: true })
+    input?.scrollIntoView({ block: 'nearest' })
+  }
+
   const { user } = useAuth()
   const [selected, select] = useState('')
   const projects = useQuery({ queryKey: projectKeys.list(), queryFn: fetchProjects })
   const list = (projects.data ?? []).filter(p => p.status !== 'paused')
-  const id = list.find(p => p.id === selected)?.id ?? list.find(p => p.status === 'active')?.id ?? list[0]?.id
+  const project = list.find(p => p.id === selected) ?? list.find(p => p.status === 'active') ?? list[0]
+  const id = project?.id
   const detail = useQuery({
     queryKey: projectKeys.detail(id ?? ''),
     queryFn: () => fetchProjectDetail(id!),
@@ -1039,20 +1059,49 @@ export function ProjectTasksPane() {
   if (!id) return <Link to="/projects">Open Projects ↗</Link>
   const data = detail.data
   const member = data?.members.some(m => m.member_id === (user?.id ?? data.currentMemberId))
-  return <div className="h-full overflow-y-auto space-y-4">
-    <div className="project-section-filters" role="group" aria-label="Filter tasks by project">
-      {list.map(p => <button type="button" className="focus-ring" key={p.id} aria-pressed={id === p.id} onClick={() => select(p.id)}>{p.title}</button>)}
+  const title = project.title
+  return <>
+    <header className="project-task-tools">
+      <label className="task-project-picker" title={title}>
+        <span>{title}</span><ChevronDown size={17} aria-hidden="true" />
+        <select aria-label="Filter tasks by project" value={id} onChange={event => {
+          setAdding(false)
+          select(event.target.value)
+        }}>
+          {list.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+        </select>
+      </label>
+      <Link className="task-project-open focus-ring" to={projectDetailPath(id)}
+        title={`Open ${title}`} aria-label={`Open project: ${title}`}>
+        <ArrowUpRight size={18} aria-hidden="true" />
+      </Link>
+      {sizePicker}
+      {member && <button type="button" className="task-project-add focus-ring" ref={addButton}
+        aria-label={adding ? 'Close project task editor' : 'Add project task'}
+        data-context-add={adding ? undefined : 'Add task'} aria-expanded={adding}
+        aria-controls={panelId} onClick={toggleEditor}>
+        {adding ? <X size={16}/> : <Plus size={16}/>}
+        {adding ? 'Close' : <>Add<span> task</span></>}
+      </button>}
+    </header>
+    <div className="task-list-body project-task-list overflow-y-auto" ref={rows} key={id}
+      id={panelId} data-adding={adding}
+      onKeyDown={event => {
+        if (adding && event.key === 'Escape' && (event.target as HTMLElement).closest('.task-order-editor')) {
+          event.stopPropagation()
+          closeEditor()
+        }
+      }}>
+      {detail.isError ? <button onClick={() => void detail.refetch()}>Retry loading tasks</button> : !data ? <p>Loading tasks…</p> :
+        <>
+          <PrivateTasks projectId={id}/>
+          <TaskOrder defaultTop composer={member && <AddWorkspaceTask projectId={id} onCreated={closeEditor} />}>
+            {!data.tasks.length && <p className="py-2">No tasks yet.</p>}
+            {data.tasks.map(task => <ProjectTaskRow key={task.id} projectId={id} task={task} canCompleteWork={Boolean(member)} embedded />)}
+          </TaskOrder>
+        </>}
     </div>
-    {detail.isError ? <button onClick={() => void detail.refetch()}>Retry loading tasks</button> : !data ? <p>Loading tasks…</p> :
-      <section key={id} className="space-y-3">
-        <Link className="font-semibold text-gold focus-ring" to={projectDetailPath(id)}>{data.project.title} ↗</Link>
-        <PrivateTasks projectId={id}/>
-        <TaskOrder defaultTop composer={member && <AddWorkspaceTask projectId={id} />}>
-        {!data.tasks.length && <p>No tasks yet.</p>}
-        {data.tasks.map(task => <ProjectTaskRow key={task.id} projectId={id} task={task} canCompleteWork={Boolean(member)} embedded />)}
-        </TaskOrder>
-      </section>}
-  </div>
+  </>
 }
 
 const ProjectChat = lazy(() => import('./Content'))
