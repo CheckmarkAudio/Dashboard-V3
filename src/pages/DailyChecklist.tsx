@@ -134,11 +134,10 @@ function TaskGroup({ name, visibility, phone, children, onSwap, first }: {
   )
 }
 
-function renderTaskPane(paneId: TaskPaneId, showSchedule: boolean, visibility: TaskVisibility, phone: boolean): ReactNode {
+function renderTaskPane(paneId: Exclude<TaskPaneId, 'projects'>, showSchedule: boolean, visibility: TaskVisibility, phone: boolean): ReactNode {
   switch (paneId) {
     case 'shopping': return <ShoppingLists />
     case 'watch': return <WatchList />
-    case 'projects': return <ProjectTasksPane />
     case 'team_tasks':
       return <TeamAssignedTasksCard key={String(showSchedule)} showSchedule={showSchedule} />
     case 'studio_tasks':
@@ -214,6 +213,14 @@ export default function DailyChecklist() {
   const wide = useMediaQuery('(min-width: 1100px)')
   const [collapsed, setCollapsed] = useState(false)
 
+  const sizePicker = (
+    <label className="phone-choice phone-type-size">Aa<ChevronDown size={15} aria-hidden="true"/>
+      <select aria-label="Task text size" value={size} onChange={event => setSize(event.target.value as typeof size)}>
+        {TASK_SIZES.map(option => <option key={option}>{option}</option>)}
+      </select>
+    </label>
+  )
+
   if (new URLSearchParams(location.search).get('view') === 'widgets') return (
     <div className="portal-task-page space-y-5">
       <div>
@@ -247,11 +254,7 @@ export default function DailyChecklist() {
               {TASK_VISIBILITY.map(option => <option key={option}>{option}</option>)}
             </select>
           </label>}
-          <label className="phone-choice phone-type-size">Aa<ChevronDown size={15} aria-hidden="true"/>
-            <select aria-label="Task text size" value={size} onChange={event => setSize(event.target.value as typeof size)}>
-              {TASK_SIZES.map(option => <option key={option}>{option}</option>)}
-            </select>
-          </label>
+          {sizePicker}
         </div>
       </div> : <aside className={wide && collapsed ? 'workbench-project-rail' : 'workbench-project-tools'} aria-label="Task sections">
         <header>
@@ -277,25 +280,29 @@ export default function DailyChecklist() {
         </nav>
       </aside>}
       <section className="task-sheet bg-surface" aria-label={activePane.title}>
-        {!phone && <header>
-          <h2>{activePane.title}</h2>
-          <div role="group" aria-label="Task size">
-            {TASK_SIZES.map(option => (
-              <button type="button" key={option} aria-pressed={option === size} aria-label={option}
-                title={option} onClick={() => setSize(option)}>
-                {option === 'Focus in' && <ZoomIn size={15}/>}
-                <span>{option}</span>
-              </button>
-            ))}
-          </div>
-        </header>}
-        {['projects', 'team_tasks', 'studio_tasks'].includes(activePane.key) && (
-          <div className="px-4 pt-3">
-            <QuickTask/>
-            <p className="mt-1 text-xs text-text-muted">Adds to My Tasks and Team Tasks</p>
-          </div>
-        )}
-        <div className="task-list-body">{renderTaskPane(activePane.key, showSchedule, visibility, phone)}</div>
+        {activePane.key === 'projects' ? (
+          <ProjectTasksPane sizePicker={phone ? null : sizePicker} />
+        ) : <>
+          {!phone && <header>
+            <h2>{activePane.title}</h2>
+            <div role="group" aria-label="Task size">
+              {TASK_SIZES.map(option => (
+                <button type="button" key={option} aria-pressed={option === size} aria-label={option}
+                  title={option} onClick={() => setSize(option)}>
+                  {option === 'Focus in' && <ZoomIn size={15}/>}
+                  <span>{option}</span>
+                </button>
+              ))}
+            </div>
+          </header>}
+          {['team_tasks', 'studio_tasks'].includes(activePane.key) && (
+            <div className="px-4 pt-3">
+              <QuickTask/>
+              <p className="mt-1 text-xs text-text-muted">Adds to My Tasks and Team Tasks</p>
+            </div>
+          )}
+          <div className="task-list-body">{renderTaskPane(activePane.key, showSchedule, visibility, phone)}</div>
+        </>}
       </section>
     </div>
     </TaskCategoryProvider>
