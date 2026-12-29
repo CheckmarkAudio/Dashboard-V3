@@ -209,7 +209,7 @@ export default function TeamChecklistWidget() {
   // fires when the widget is rendered on the Overview route (`/`);
   // on /daily where the checklist also lives, no pulse.
   const location = useLocation()
-  const isOverview = location.pathname === '/'
+  const isOverview = location.pathname === '/overview'
   const pulse = useThrottledPulse('overview-checklist', 30, isOverview)
 
   return (

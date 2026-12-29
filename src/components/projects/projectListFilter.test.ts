@@ -30,7 +30,7 @@ test('new work resurfaces after progress, completion takes precedence and reopen
 })
 
 test('the gallery filters include untouched and newly assigned projects in progress', () => {
-  assert.deepEqual(PROJECT_LIST_FILTERS.map(f => f.label), ['In Progress','All caught up','Complete','Closed','All'])
+  assert.deepEqual(PROJECT_LIST_FILTERS.map(f => f.label), ['Active','In progress','Caught up','Completed','Paused','All'])
   const work = {assigned:0, progress:0, tasks:0, openTasks:0, objectiveCount:0, completedCount:0}
   assert.ok(matchesProjectFilter('active','progress',work))
   assert.ok(matchesProjectFilter('active','progress',{...work, assigned:2, openTasks:1, tasks:1}))

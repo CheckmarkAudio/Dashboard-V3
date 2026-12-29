@@ -9,7 +9,10 @@ import { assignCustomTaskToMembers } from '../../lib/queries/assignments'
 import { submitTaskRequest, taskRequestKeys } from '../../lib/queries/taskRequests'
 import type { AssignedTask } from '../../types/assignments'
 
-export default function QuickTask({ input, rowRefs, onCreated }: {
+export default function QuickTask({ input, rowRefs, onCreated, draft, onTitle, onDetails }: {
+  draft?: string
+  onTitle?: (name: string) => void
+  onDetails?: () => void
   input?: RefObject<HTMLInputElement | null>
   rowRefs?: RefObject<Map<string, HTMLDivElement>>
   onCreated?: () => void
@@ -18,7 +21,9 @@ export default function QuickTask({ input, rowRefs, onCreated }: {
   const queryClient = useQueryClient()
   const categories = useTaskCategories()
   const { toast } = useToast()
-  const [title, setTitle] = useState('')
+  const [localTitle, setLocalTitle] = useState('')
+  const title = draft ?? localTitle
+  const setTitle = onTitle ?? setLocalTitle
   const localInput = useRef<HTMLInputElement>(null)
   const titleInput = input ?? localInput
   const cacheKey = ['assigned-tasks', profile?.id ?? 'none']
@@ -59,6 +64,7 @@ export default function QuickTask({ input, rowRefs, onCreated }: {
       <form className="flex items-center gap-1.5 rounded-2xl bg-gold/10 p-1.5 ring-1 ring-inset ring-gold/35 focus-within:ring-gold"
         onSubmit={event => {
           event.preventDefault()
+          if (onDetails) return onDetails()
           if (!title.trim()) return titleInput.current?.focus()
           if (!quickAdd.isPending) quickAdd.mutate(title.trim())
         }}>
@@ -69,7 +75,7 @@ export default function QuickTask({ input, rowRefs, onCreated }: {
         <button type="submit" data-context-add="Add task" disabled={quickAdd.isPending}
           className="inline-flex shrink-0 items-center justify-center gap-1.5 min-h-11 rounded-xl bg-gold px-4 text-[14px] font-bold text-black shadow-md hover:brightness-110 motion-safe:transition motion-safe:active:scale-95 focus-ring">
           {quickAdd.isPending ? <Loader2 className="animate-spin" size={18} /> : <Plus size={18} strokeWidth={3} />}
-          {isAdmin ? 'Add task' : 'Request task'}
+          {onDetails ? 'Review draft' : isAdmin ? 'Add task' : 'Request task'}
         </button>
       </form>
   )

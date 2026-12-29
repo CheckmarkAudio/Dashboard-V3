@@ -1,4 +1,6 @@
-import { useLocation } from 'react-router-dom'
+import { fetchProjects, projectKeys } from '../../lib/queries/projects'
+import { projectDetailPath } from '../../app/projectPaths'
+import { Link, useLocation } from 'react-router-dom'
 import { useTaskCategories, TaskCategoryLabel } from './PhoneTaskCategories'
 import { resolveRequests } from './taskCategories'
 import { adminTaskChanges, compareStarts } from '../../lib/taskDates'
@@ -42,18 +44,17 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { setUserPreference } from '../../lib/preferences'
+import { useMemberRequests } from '../../hooks/useMemberRequests'
 import { useAuth } from '../../contexts/AuthContext'
 import { fetchMemberAssignedTasks } from '../../lib/queries/assignments'
 import { adminTaskKeys, adminUpdateAssignedTask } from '../../lib/queries/adminTasks'
 import {
   cancelMyTaskRequest,
-  fetchMyTaskRequests,
   taskRequestKeys,
   type MyTaskRequest,
 } from '../../lib/queries/taskRequests'
 import { useToast } from '../Toast'
 import {
-  fetchMyOutgoingPendingReassignRequests,
   taskReassignKeys,
 } from '../../lib/queries/taskReassign'
 import { fetchTeamMembers, teamMemberKeys } from '../../lib/queries/teamMembers'
@@ -71,7 +72,7 @@ import {
 } from './shared'
 import { TaskActions, TaskShortcuts, useTaskCompletion } from './TaskShortcuts'
 import QuickTask from './QuickTask'
-import TaskRequestModal from './requests/TaskRequestModal'
+import TaskRequestModal, { emptyRequestDraft, type RequestDraft } from './requests/TaskRequestModal'
 import TaskDetailModal from './TaskDetailModal'
 
 // PR #69 — assignment-source filter. "Self" means the user pressed the
@@ -104,22 +105,33 @@ interface PendingMeta {
 }
 
 export default function MyTasksCard({ embedded = false, startWithAllSources = false }: MyTasksCardProps = {}) {
-  const { profile } = useAuth()
+  const { profile, isAdmin } = useAuth()
+  const location=useLocation()
+  const returnKey='task-view:'+profile?.id
+  const [back]=useState(()=>{
+    try {
+      const state=JSON.parse(sessionStorage.getItem(returnKey)??'null')
+      if(state?.entry===location.key && typeof state.task==='string') return state as {task:string;source:SourceFilter;priority:boolean;dates:'all'|'scheduled'|'active'}
+    }catch{/* No saved position */}
+    return null
+  })
   const titleInput = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
   const realtimeTopicRef = useRef(`my-tasks:${crypto.randomUUID()}`)
   const [completionView, setCompletionView] = useSavedTab<'open'|'all'>('task-completion','open',['open','all'])
   const showCompleted = completionView === 'all'
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
+  const [drafts,setDrafts] = useState<RequestDraft[]>([])
+  const hasDetails = drafts.length > 1 || drafts.some(d=>d.startDate || d.dueDate || d.description || d.priority || d.recurrence!=='off')
   const [requestModalOpen, setRequestModalOpen] = useState(false)
   // PR #69 — replaces the stage filter (deferred to the flywheel-event-
   // ledger PR where stages will surface as real KPIs). Splits My Tasks
   // by who put the task in the queue: someone else (admin / approver)
   // vs the user themselves.
-  const [sourceFilter, setSourceFilter] = useSavedTab<SourceFilter>('task-source','all',['all','assigned','self'], startWithAllSources ? 'all' : undefined)
+  const [sourceFilter, setSourceFilter] = useSavedTab<SourceFilter>('task-source','all',['all','assigned','self'], back?.source??(startWithAllSources ? 'all' : undefined))
   // 2026-05-17 (Task tweaks PR) — Priority filter, per-session. When
   // on, only is_required tasks render. Stacks with sourceFilter.
-  const [priorityOnly, setPriorityOnly] = useState(false)
+  const [priorityOnly, setPriorityOnly] = useState(back?.priority??false)
   // 2026-05-17 (Task tweaks PR) — User-defined task order. Seeded
   // once from `team_members.preferences.my_tasks_order` on profile
   // load; every drag-end mutates this in-memory + fires a
@@ -178,29 +190,9 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
   }, [])
   const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map())
 
-  // Outgoing task_requests — covers the user's pending New Task
-  // requests (kind='create') AND the user's pending Delete requests
-  // (kind='delete', target_task_id refs an existing assigned_task).
-  const myRequestsQuery = useQuery({
-    queryKey: taskRequestKeys.mine(),
-    queryFn: () => fetchMyTaskRequests(20),
-    enabled: Boolean(profile?.id),
-    refetchInterval: 90_000,
-    staleTime: 30_000,
-  })
-  const myRequests = myRequestsQuery.data ?? []
-
-  // 2026-05-02 — outgoing pending reassign requests so MyTasksCard
-  // can mark tasks the user has offered to hand off to a teammate.
-  // Filtered server-side to status='pending' and to the OUTGOING
-  // direction the caller initiated.
-  const myOutgoingReassignsQuery = useQuery({
-    queryKey: taskReassignKeys.outgoing(),
-    queryFn: fetchMyOutgoingPendingReassignRequests,
-    enabled: Boolean(profile?.id),
-    staleTime: 30_000,
-  })
-  const myOutgoingReassigns = myOutgoingReassignsQuery.data ?? []
+  const {requests:myRequestsQuery,moves:myOutgoingReassignsQuery}=useMemberRequests(profile?.id??'')
+  const myRequests=myRequestsQuery.data??[]
+  const myOutgoingReassigns=myOutgoingReassignsQuery.data??[]
 
   const cacheKey = ['assigned-tasks', profile?.id ?? 'none'] as const
   const tasksQuery = useQuery({
@@ -210,7 +202,7 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
     refetchInterval: 60_000,
   })
 
-  const location = useLocation()
+
   const handledAlert = useRef<string | null>(null)
   useEffect(() => {
     const batchId = location.state?.assignmentBatch
@@ -279,7 +271,18 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
     }
     if (approvals.size) changeCategories(state => resolveRequests(state, approvals))
   }, [changeCategories, myRequestsQuery.data])
-  const schedule = useTaskSchedule(tasksQuery.data)
+  const schedule = useTaskSchedule(tasksQuery.data,back?.dates)
+  const restored=useRef(false)
+  useEffect(()=>{
+    if(!back||restored.current||!tasksQuery.data)return
+    const raf=requestAnimationFrame(()=>{
+      const row=rowRefs.current.get(back.task)
+      if(row) {row.scrollIntoView({block:'center'});row.focus({preventScroll:true})}
+      restored.current=true
+      try{sessionStorage.removeItem(returnKey)}catch{/* optional */}
+    })
+    return ()=>cancelAnimationFrame(raf)
+  },[back,tasksQuery.data,returnKey])
   useEffect(() => {
     const handler = (event: Event) => {
       const detail = (event as CustomEvent<{ taskId?: string; batchId?: string }>).detail
@@ -492,19 +495,23 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
 
   const toolbar = (
     <div className="task-entry shrink-0 space-y-2 mb-2">
-      <QuickTask input={titleInput} rowRefs={rowRefs} onCreated={() => {
+      <QuickTask input={titleInput} rowRefs={rowRefs}
+        draft={drafts[0]?.title ?? ''}
+        onTitle={title=>setDrafts(([head,...rest])=>[{...(head??emptyRequestDraft()),title},...rest])}
+        onDetails={hasDetails ? ()=>setRequestModalOpen(true) : undefined}
+        onCreated={() => {
         schedule.setView('active')
         setPriorityOnly(false)
         setSourceFilter('all')
       }}/>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-text-muted">Visible to the team</span>
+        <span className="text-xs text-text-muted">{isAdmin ? 'Visible to the team' : 'Team task · Requires approval'}</span>
       <button
         type="button"
         onClick={() => setRequestModalOpen(true)}
         className="ml-auto text-xs text-text-muted hover:text-gold focus-ring"
       >
-        Request several or add details
+        {isAdmin ? 'Request tasks for approval' : 'Request several or add details'}
       </button>
       </div>
     </div>
@@ -529,6 +536,11 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
       {/* Completion and creation stay visible at the top. */}
       {toolbar}
       <TaskScheduleTabs schedule={schedule} />
+      {(priorityOnly || sourceFilter !== 'all') && <button type="button" className="active-task-filter focus-ring"
+        onClick={()=>{setPriorityOnly(false); setSourceFilter('all')}}>
+        {[priorityOnly && 'Priority only',sourceFilter==='self' && 'By me',sourceFilter==='assigned' && 'Assigned to me'].filter(Boolean).join(' · ')}
+        {' · '}{visibleTasks.length} of {preFilterVisible.length} · Clear filters ×
+      </button>}
 
       {/* 2026-05-17 (Task tweaks rev3) — all filter affordances on a
           single row. The 3 SourcePills are rendered INLINE (not via
@@ -587,7 +599,7 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
               schedule.nextStart ? 'Next start is ' + formatDueShort(schedule.nextStart) + '. See Scheduled for upcoming work.' :
               doneTasks.length > 0
                 ? 'Toggle to review completed work.'
-                : 'Add a task to get started. No due date needed.'}
+                : isAdmin ? 'Add a team task or assign work.' : 'You can request a team task or message your lead.'}
             </p>
           </div>
         ) : (
@@ -718,8 +730,13 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
   void embedded
   return (
     <>
-      <div className="flex flex-col h-full min-h-0">{body}</div>
-      {requestModalOpen && <TaskRequestModal onClose={() => setRequestModalOpen(false)} />}
+      <div className="flex flex-col h-full min-h-0" onClickCapture={event=>{
+        const link=(event.target as Element).closest('.task-project-name')
+        const task=link?.closest<HTMLElement>('[data-assignment]')?.dataset.assignment
+        if(!task || event.metaKey || event.ctrlKey || event.shiftKey) return
+        try{sessionStorage.setItem(returnKey,JSON.stringify({entry:location.key,task,source:sourceFilter,priority:priorityOnly,dates:schedule.view}))}catch{/* optional */}
+      }}>{body}</div>
+      {requestModalOpen && <TaskRequestModal initialDrafts={drafts} keepDrafts={setDrafts} onClose={() => setRequestModalOpen(false)} />}
       {detailTask && (
         <TaskDetailModal
           task={detailTask}
@@ -1019,6 +1036,8 @@ function AssignedTaskRow({
 }) {
   const openContextMenu = useWorkspaceContextMenu()
   const { isAdmin } = useAuth()
+  const {data:projectTitle}=useQuery({queryKey:projectKeys.list(),queryFn:fetchProjects,
+    enabled:!!task.project_id,staleTime:60000,select:rows=>rows.find(p=>p.id===task.project_id)?.title})
   const color = useTaskCategories()?.colors.get('public:' + task.id)
   const done = task.is_completed
   const showActions = !done && !pendingMeta && task.can_complete
@@ -1091,6 +1110,7 @@ function AssignedTaskRow({
   return (
     <div
       ref={rowRef}
+      data-assignment={task.id}
       onContextMenu={event => openContextMenu(event, [
         { label: 'Open task', run: () => onOpenDetail(task) },
         { label: 'Copy task', run: () => copyText(task.title) },
@@ -1098,7 +1118,7 @@ function AssignedTaskRow({
         ...(!pendingMeta && onRequestEdit ? [{ label: 'Edit task…', run: () => onRequestEdit(task) }] : []),
         ...(!pendingMeta && onRequestDelete ? [{ label: isAdmin ? 'Delete task…' : 'Request deletion…', danger: true, run: () => onRequestDelete(task) }] : []),
       ])}
-      onClick={() => onOpenDetail(task)}
+      onClick={e => { e.currentTarget.focus({preventScroll:true}); onOpenDetail(task) }}
       role="button"
       tabIndex={0}
       onKeyDown={(event) => {
@@ -1134,7 +1154,7 @@ function AssignedTaskRow({
           if (canQueue) onToggle(task)
         }}
         disabled={!canQueue}
-        aria-label={done ? 'Mark incomplete' : 'Mark complete'}
+        aria-label={(done ? 'Mark incomplete: ' : 'Mark complete: ')+task.title}
         aria-pressed={checkVisual}
         data-task-color={color}
         className={`phone-check shrink-0 w-[18px] h-[18px] mt-[2px] rounded-md border-[1.5px] flex items-center justify-center transition-colors ${
@@ -1252,9 +1272,12 @@ function AssignedTaskRow({
         ) : (
           <div className="flex items-center gap-2 mt-0.5 text-[10px] text-text-light flex-wrap">
             {done && task.completed_by_name && <strong>Completed by {task.completed_by_name} · Assigned to</strong>}
-            {roleLabel && <span className="lowercase">{roleLabel}</span>}
-            {roleLabel && shortName && <span aria-hidden="true">·</span>}
-            {shortName && <span>{shortName}</span>}
+            {projectTitle && task.project_id && <Link className="task-project-name underline focus-ring"
+              onClick={e=>e.stopPropagation()} state={{fromTasks:true}}
+              to={projectDetailPath(task.project_id,undefined,{task:task.id})}>{projectTitle}</Link>}
+            {!projectTitle && roleLabel && <span className="lowercase">{roleLabel}</span>}
+            {!projectTitle && roleLabel && shortName && <span aria-hidden="true">·</span>}
+            {!projectTitle && shortName && <span>{shortName}</span>}
             <TaskCategoryLabel taskKey={'public:' + task.id}/>
 
           </div>

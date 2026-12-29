@@ -192,11 +192,11 @@ export default function HeaderActivityBar() {
     <div
       role="button"
       tabIndex={0}
-      onClick={() => navigate('/')}
+      onClick={() => navigate('/overview')}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault()
-          navigate('/')
+          navigate('/overview')
         }
       }}
       // Gold glass chrome, always at the "deeper" weight (not just on

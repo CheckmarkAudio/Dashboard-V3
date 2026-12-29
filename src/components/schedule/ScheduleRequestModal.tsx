@@ -80,7 +80,7 @@ export interface ScheduleRequestModalProps {
    *  drop the user into the Block tab with the picked day + start time
    *  already filled in. */
   prefill?: {
-    mode?: 'block' | 'recurring'
+    mode?: 'block' | 'recurring' | 'time_off'
     date?: string // YYYY-MM-DD
     startTime?: string // HH:MM
     endTime?: string

@@ -1,3 +1,16 @@
+.today-return {display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600}
+.active-task-filter {align-self:flex-start;padding:8px 11px;min-height:44px;border-radius:12px;background:var(--color-surface-alt);border:1px solid var(--color-gold-muted);color:var(--color-text);font-size:13px;margin-bottom:6px}
+.task-project-name {display:inline-block;font-size:12px;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.task-overdue {font-weight:650;white-space:normal;max-width:88px}
+.phone-workspace .phone-task-group {flex-wrap:wrap}
+.phone-workspace .phone-title-row {flex-wrap:wrap}
+@media(max-width:360px){
+  .phone-workspace .workspace-content .phone-task-group .phone-task-add svg {display:none}
+}
+@media(min-width:760px) and (max-width:1099px) {
+  .task-desk .task-sheet>header>h2 {display:none}
+  .task-desk .task-sheet>header {justify-content:flex-end}
+}
 .task-desk {
   --task-font: 16px;
   --task-pad: 11px;

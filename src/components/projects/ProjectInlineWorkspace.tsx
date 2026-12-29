@@ -27,26 +27,34 @@ export default function ProjectInlineWorkspace({projectId,teamId,userId,summary,
  renderTasks:(filter:'all'|'open'|'done')=>ReactNode;state:ReturnType<typeof useProjectToolBoard>;onEditProject:()=>void
 }) {
  const {board,query,disabled,dirty,saving,saved,error,stale}=state
- const [filter,setFilter]=useSavedTab<'all'|'open'|'done'>('tasks:'+projectId,'all',['all','open','done'])
+ const [filter,setFilter]=useSavedTab<'all'|'open'|'done'>('tasks:'+projectId,'open',['all','open','done'],new URLSearchParams(window.location.search).has('task')?'all':undefined)
+ const [editingLayout,setEditingLayout]=useState(false)
  const [dragging,setDragging]=useState<ProjectSectionId|null>(null)
  const client=useQueryClient(),{toast}=useToast()
  const inspo=useQuery({queryKey:projectMediaKeys.inspo(projectId),queryFn:()=>fetchProjectInspo(projectId)})
  const upload=useMutation({mutationFn:(file:File)=>{if(!userId)throw new Error('Sign in to upload inspiration.');return uploadProjectInspo({projectId,teamId,userId,file})},onSuccess:()=>{void client.invalidateQueries({queryKey:projectMediaKeys.inspo(projectId)});toast('Inspiration image saved.','success')},onError:(e:Error)=>toast(e.message,'error')})
  const removeImage=useMutation({mutationFn:deleteProjectInspo,onSuccess:()=>{void client.invalidateQueries({queryKey:projectMediaKeys.inspo(projectId)});toast('Inspiration image removed.','success')},onError:(e:Error)=>toast(e.message,'error')})
  function uploadImage(e:ChangeEvent<HTMLInputElement>){const file=e.target.files?.[0];e.target.value='';if(file)upload.mutate(file)}
- const order=sectionOrder(board?.sectionOrder)
+ const stored=sectionOrder(board?.sectionOrder)
+ const order:ProjectSectionId[]=editingLayout ? stored : ['tasks',...stored.filter(id=>id!=='tasks' && id!=='summary')]
  function reorder(id:ProjectSectionId,target:ProjectSectionId){if(board&&!disabled)state.change({...board,sectionOrder:moveSection(board.sectionOrder,id,target)})}
  function drop(e:DragEndEvent){setDragging(null);if(e.over)reorder(e.active.id as ProjectSectionId,e.over.id as ProjectSectionId)}
  const typeFor:Partial<Record<ProjectSectionId,ToolType>>={notes:'note',shopping:'shopping',measurements:'measurements',blueprints:'sketch'}
  function toolContent(tool:ProjectTool){return <fieldset key={tool.id} disabled={disabled} className="project-inline-tool pt-tool-body"><Input aria-label={`${tool.type} title`} value={tool.title} maxLength={160} onChange={e=>state.changeTool({...tool,title:e.target.value})}/><ProjectToolContent inline tool={tool} tools={board?.tools??[]} change={state.changeTool} disabled={disabled} objectives={objectives} renderTasks={()=>renderTasks('all')}/></fieldset>}
  return <div className="project-inline-workspace project-tools" data-project-id={projectId}>
-  <div className="project-inline-toolbar"><span>{canEdit?'Drag section handles to rearrange your project.':'Project workspace'}</span><div><span role="status">{saving?'Saving…':dirty?'Unsaved layout or notes':saved?'Workspace saved':''}</span>{canEdit&&<Button disabled={!dirty||saving} loading={saving} onClick={()=>void state.save()}>Save workspace</Button>}</div></div>
+  {canEdit && <div className="project-inline-toolbar">
+    <button className="focus-ring text-sm underline" type="button" aria-pressed={editingLayout} onClick={()=>setEditingLayout(!editingLayout)}>
+      {editingLayout?'Finish editing layout':'Edit layout'}
+    </button>
+    <div><span role="status">{saving?'Saving…':dirty?'Unsaved layout or notes':saved?'Layout and notes saved':'Tasks save automatically'}</span>
+    {dirty&&<Button disabled={saving} loading={saving} onClick={()=>void state.save()}>Save layout &amp; notes</Button>}</div>
+  </div>}
   {(error||query.error)&&<div role="alert" className="pt-error"><p>{error||query.error?.message}</p><Button variant="secondary" onClick={()=>void state.reload()}>Load latest</Button>{dirty&&<><Button onClick={()=>void state.save()} disabled={saving}>Retry save</Button><Button variant="ghost" onClick={state.downloadDraft}>Download draft</Button></>}</div>}
   {query.isPending&&<p role="status">Loading notes and layout…</p>}
   {stale&&<p role="status" className="pt-error">Someone else updated this workspace. Your unsaved changes are kept; saving will check for conflicts.</p>}
   <DndContext sensors={state.sensors} collisionDetection={closestCenter} onDragStart={e=>setDragging(e.active.id as ProjectSectionId)} onDragCancel={()=>setDragging(null)} onDragEnd={drop}>
    <SortableContext items={order} strategy={verticalListSortingStrategy}>
-    {order.map((id,index)=>{const title=PROJECT_SECTIONS.find(s=>s.id===id)!.title,type=typeFor[id],tools=board?.tools.filter(t=>t.type===type)??[];return <Section key={id} id={id} title={title} disabled={disabled||!board} first={index===0} last={index===order.length-1} move={direction=>reorder(id,order[index+direction]!)}>
+    {order.map((id,index)=>{const title=PROJECT_SECTIONS.find(s=>s.id===id)!.title,type=typeFor[id],tools=board?.tools.filter(t=>t.type===type)??[];return <Section key={id} id={id} title={title} disabled={disabled||!board||!editingLayout} first={index===0} last={index===order.length-1} move={direction=>reorder(id,order[index+direction]!)}>
      {id==='summary'&&<><p className="project-inline-summary">{summary?.trim()||'No project description yet.'}</p>{canEdit&&<Button size="sm" variant="ghost" onClick={onEditProject}>Edit description</Button>}</>}
      {id==='tasks'&&<><div className="project-inline-task-controls"><div role="group" aria-label="Filter project tasks">{(['all','open','done'] as const).map(f=><button key={f} type="button" aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f==='done'?'Completed':f==='all'?'All':'Open'}</button>)}</div><span>{completedTasks} of {taskCount} checked off</span></div><div className="project-inline-tasks">{renderTasks(filter)}</div></>}
      {type&&<>{tools.map(toolContent)}{canEdit&&<Button variant="ghost" size="sm" iconLeft={<Plus size={15}/>} disabled={disabled||!board||(board.tools.length>=40)} onClick={()=>state.add(type)}>Add {id==='notes'?'note':id==='blueprints'?'blueprint':id==='shopping'?'shopping list':'measurements'}</Button>}{!tools.length&&!canEdit&&<p className="project-inline-empty">Nothing here yet.</p>}</>}

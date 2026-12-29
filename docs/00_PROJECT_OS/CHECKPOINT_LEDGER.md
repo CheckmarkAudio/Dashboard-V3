@@ -1098,3 +1098,22 @@ Signature: CODEX:
 - Release pending normal PR and production checks. Preview backend isolation remains unchanged.
 
 - Director added a brighter-gray page request before release. Updated the page fills while preserving the wood, and included it in the release announcement.
+
+## 2026-12-29 12:17 MST - CODEX - Employee task request usability
+
+- Reviewed the Checkmark Workspace project conversations and compared the task-first plan with `main` at `b4537fd`.
+- Updated `TaskRequestModal.tsx`, `FloatingDetailModal.tsx`, `useFocusTrap.ts`, `TaskActions.css`, and `TaskShortcuts.tsx`. The request form focuses the title, shows one flame toggle, and retains drafts the server could not confirm. Floating dialogs stay above task row actions.
+- Updated `docs/ux/TASKS_PAGE_REDESIGN_PLAN.md` with the employee flow and acceptance checks. The broader usability plan follows the existing Tasks and Projects priority.
+- Verification covered 157 automated tests, the production build, and the release-bundle guard. Local synthetic browser checks covered Chromium at 320px and 1440px and WebKit at 390px and 820px in light and dark modes, including draft focus, the request payload, partial failure, and retry. No production request was submitted during verification.
+- NEEDS-WORKER-TEST: Check a signed-in member and admin, physical-device keyboard behavior, and the installed app. Compare the admin dialog with open PR #301 before implementing its redesign. The employee update is on local branch `codex/employee-task-request-usability`.
+
+CODEX:
+
+## 2026-12-29 15:30 MST - CODEX - Today and workspace usability release
+
+- The owner requested implementation and publication of the workspace assessment. The default signed-in entry now opens Today in My Tasks. The Projects start preference is per account on this device. Existing installed launch URLs work with either choice, and direct links remain available.
+- Today reads current assignments, private reminders, requests, shifts and studio bookings. It prioritizes due work, labels overdue items, offers Do first and Undo, and keeps pending, scheduled and restricted work separate. The admin review link uses the waiting request count.
+- Made filters visible, connected request drafts, used a shared assignment form in Assign and Hub, and adapted the recipient and studio choices from the design reviewed in #301. Project checklists open ahead of layout settings. Also updated the messaging audience, schedule search, phone bookings and upload feedback.
+- Verification covered 161 automated tests, a production build and the release bundle check. Local Chrome and WebKit runs covered member and admin screens, including widths of 320, 390, 820 and 1280 pixels. Simulated saves covered completion and undo, private reminders, partial submissions, member and studio assignments and media retry. The tests used isolated sample data. No schema, role or credential changes.
+- NEEDS-WORKER-TEST: Run the first-day prompts with new staff and leads on installed devices. Verify invitation handling, assistive technology, keyboard and safe areas, reconnect, and both sides of a real assignment using dedicated test accounts. Web deployment uses the existing GitHub and Vercel checks.
+- Addressed both review findings on PR #392 before publish. Confirmed Review requests opens from another admin pane and Widget View. Checked booking sync status, the Calendar link, a simulated sync error, session URLs and offline draft recovery. All 161 tests and the release bundle guard passed again.

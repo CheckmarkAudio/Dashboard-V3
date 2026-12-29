@@ -18,7 +18,7 @@ export default function PrivateTasks({ projectId, compact = false }: { projectId
 export function usePrivateTasks(owner: string) {
   const queryKey = ['private-tasks', owner]
   return useQuery({
-    queryKey, gcTime: 0,
+    queryKey, enabled:!!owner, gcTime: 0, refetchInterval:60000,
     queryFn: async () => {
       const { data, error } = await supabase.from('private_tasks')
         .select('id,created_at,project_id,project_objective_id,title,is_required,due_date,is_completed').eq('owner_id', owner)

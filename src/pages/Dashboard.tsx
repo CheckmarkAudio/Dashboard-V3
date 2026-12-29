@@ -61,7 +61,7 @@ function OverviewPanel({ id, kicker, title, to, linkLabel = 'View all', children
 }
 
 function OverviewMainStage() {
-  const [workView, setWorkView] = useState<'tasks' | 'projects'>('projects')
+  const [workView, setWorkView] = useState<'tasks' | 'projects'>('tasks')
   const workViews = ['tasks', 'projects'] as const
   return <>
     <OverviewScorePreview onSelect={id => {
@@ -106,7 +106,7 @@ function OverviewMainStage() {
             <OverviewProjectsPanel />
           </div>
         </section>
-        <OverviewPanel id="overview-messages" kicker="Conversations" title="Messages" to={APP_ROUTES.member.content} linkLabel="Open forum" bodyClassName="p-4">
+        <OverviewPanel id="overview-messages" kicker="Conversations" title="Messages" to={APP_ROUTES.member.messages} linkLabel="Open messages" bodyClassName="p-4">
           <OverviewMessagesPanel />
         </OverviewPanel>
       </div>

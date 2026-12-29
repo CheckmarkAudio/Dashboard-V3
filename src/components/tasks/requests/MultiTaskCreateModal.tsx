@@ -1,6 +1,9 @@
+import './AssignmentForm.css'
 import { TaskDates } from '../TaskSchedule'
 import { taskDescription, validTaskDates } from '../../../lib/taskDates'
-import { useState } from 'react'
+import { useState, useRef, type Ref } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { teamMemberKeys, fetchTeamMembers } from '../../../lib/queries/teamMembers'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Building2, Check, FileText, Flame, Loader2, Plus, Repeat, Send, Trash2, Users } from 'lucide-react'
 import FloatingDetailModal from '../../FloatingDetailModal'
@@ -115,6 +118,8 @@ export default function MultiTaskCreateModal({
   const { toast } = useToast()
   const queryClient = useQueryClient()
 
+  const titleInput=useRef<HTMLInputElement>(null)
+  const members=useQuery({queryKey:teamMemberKeys.list(),queryFn:fetchTeamMembers})
   const [scope, setScope] = useState<AssignedTaskScope>(initialScope)
   const [drafts, setDrafts] = useState<DraftRow[]>(() => {
     if (initialDrafts && initialDrafts.length > 0) {
@@ -148,23 +153,25 @@ export default function MultiTaskCreateModal({
   const removeDraft = (tempId: string) => {
     setDrafts((prev) => (prev.length === 1 ? prev : prev.filter((d) => d.tempId !== tempId)))
   }
-  const addEmpty = () =>
+  const addEmpty = () => {
     setDrafts((prev) => {
       const inheritedRecipients =
         prev[prev.length - 1]?.recipientIds ?? new Set(defaultRecipientIds ?? [])
       return [
         ...prev,
-        emptyRow(scope === 'studio' ? 'Studio A' : null, inheritedRecipients),
+        emptyRow(scope === 'studio' ? (prev[prev.length-1]?.studioSpace ?? 'Studio A') : null, inheritedRecipients),
       ]
     })
+    requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('.assign-drafts input[aria-label="Task title '+(drafts.length+1)+'"]')?.focus())
+  }
 
-  const changeScope = (nextScope: AssignedTaskScope) => {
+  const changeScope = (nextScope: AssignedTaskScope,room?:StudioSpace) => {
     setScope(nextScope)
     if (nextScope === 'studio') {
       setDrafts((prev) =>
         prev.map((draft) => ({
           ...draft,
-          studioSpace: draft.studioSpace ?? 'Studio A',
+          studioSpace: room ?? draft.studioSpace ?? 'Studio A',
         })),
       )
     } else {
@@ -194,7 +201,7 @@ export default function MultiTaskCreateModal({
         prev[prev.length - 1]?.recipientIds ?? new Set(defaultRecipientIds ?? [])
       const imported: DraftRow[] = newDrafts.map((d) => ({
         ...emptyRow(
-          scope === 'studio' ? 'Studio A' : null,
+          scope === 'studio' ? (prev[prev.length-1]?.studioSpace ?? 'Studio A') : null,
           inheritedRecipients,
         ),
         title: d.title,
@@ -205,7 +212,12 @@ export default function MultiTaskCreateModal({
     })
   }
 
+  const filled=drafts.filter(d=>d.title.trim())
+  const nameOf=(id:string)=>members.data?.find(member=>member.id===id && member.status?.toLowerCase()!=='inactive')?.display_name
+  const recipients=(d:DraftRow)=>scope==='studio'? d.studioSpace??'All studios' : [...d.recipientIds].map(id=>nameOf(id)??'Unavailable member').join(', ')
+  const delivery=filled.map(d=>d.title.trim()+' → '+(recipients(d)||'Choose recipients'))
   const submitMutation = useMutation({
+    retry:false,
     mutationFn: () => {
       const payload: CustomTaskDraft[] = drafts
         .filter((d) => d.title.trim().length > 0)
@@ -227,7 +239,7 @@ export default function MultiTaskCreateModal({
         }))
       const memberIds =
         scope === 'member'
-          ? Array.from(new Set(drafts.flatMap((draft) => Array.from(draft.recipientIds))))
+          ? Array.from(new Set(filled.flatMap((draft) => Array.from(draft.recipientIds))))
           : []
       return assignCustomTasksToMembers(
         memberIds,
@@ -239,15 +251,15 @@ export default function MultiTaskCreateModal({
       const tasks = summary.task_count
       if (scope === 'studio') {
         toast(
-          `${tasks} studio task${tasks === 1 ? '' : 's'} posted — visible to the whole team.`,
+          `${tasks} studio task${tasks === 1 ? '' : 's'} posted — visible to the team in ${Array.from(new Set(filled.map(recipients))).join(', ')}.`,
           'success',
         )
       } else {
         const recipientTotal = new Set(
-          drafts.flatMap((draft) => Array.from(draft.recipientIds)),
+          filled.flatMap((draft) => Array.from(draft.recipientIds)),
         ).size
         toast(
-          `Assigned ${validDraftCount} task${validDraftCount === 1 ? '' : 's'} across ${recipientTotal} member${recipientTotal === 1 ? '' : 's'}.`,
+          `Assigned ${validDraftCount} task${validDraftCount === 1 ? '' : 's'} across ${recipientTotal} member${recipientTotal === 1 ? '' : 's'} · ${[...new Set(filled.flatMap(d=>[...d.recipientIds]))].map(nameOf).join(', ')}.`,
           'success',
         )
       }
@@ -273,7 +285,7 @@ export default function MultiTaskCreateModal({
     (scope === 'studio' ||
       drafts
         .filter((draft) => draft.title.trim().length > 0)
-        .every((draft) => draft.recipientIds.size > 0))
+        .every((draft) => draft.recipientIds.size > 0 && [...draft.recipientIds].every(id=>!!nameOf(id))))
 
   return (
     <>
@@ -285,27 +297,37 @@ export default function MultiTaskCreateModal({
             : 'Choose who should receive the work'
         }
         onClose={onClose}
-        maxWidth={720}
+        maxWidth={740}
+        initialFocusRef={titleInput}
+        locked={submitMutation.isPending || templatePickerOpen}
+        footer={<div className="space-y-2">
+          {delivery.length>0 && <div className="max-h-[15dvh] overflow-auto text-sm break-words" aria-live="polite">
+            {delivery.map((line,i)=><p key={i}>{line}</p>)}
+          </div>}
+          <button type="button" className="focus-ring min-h-11 w-full flex items-center justify-center gap-2 rounded-xl bg-gold text-black font-bold disabled:opacity-50"
+            disabled={!canSubmit} onClick={()=>{if(canSubmit) submitMutation.mutate()}}>
+            {submitMutation.isPending?<Loader2 size={17} className="animate-spin"/>:<Send size={16}/>}
+            {submitMutation.isPending?'Saving…':(scope==='studio'?'Post ':'Assign ')+(validDraftCount||1)+(validDraftCount>1?' tasks':' task')}
+          </button>
+        </div>}
       >
-        <div className="flex flex-col gap-4">
+        <fieldset disabled={submitMutation.isPending} className="assign-drafts min-w-0 flex flex-col gap-3">
           {!lockScope && (
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-surface-alt ring-1 ring-border self-start">
+            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-surface-alt ring-1 ring-border">
               <ScopeButton
                 active={scope === 'member'}
                 icon={<Users size={13} />}
                 label="Members"
                 onClick={() => changeScope('member')}
               />
-              <ScopeButton
-                active={scope === 'studio'}
-                icon={<Building2 size={13} />}
-                label="Studio"
-                onClick={() => changeScope('studio')}
-              />
+              {(['Studio A','Studio B'] as const).map(room=><ScopeButton key={room}
+                active={scope==='studio' && drafts.every(d=>d.studioSpace===room)}
+                icon={<Building2 size={13}/>} label={room}
+                onClick={()=>changeScope('studio',room)}/>)}
             </div>
           )}
 
-          <div className="rounded-2xl bg-[#c8c8c4] dark:bg-surface-alt p-2.5 sm:p-3 ring-1 ring-[#b8b8b4] dark:ring-border">
+          <div className="min-w-0">
             <div className="space-y-3">
               {/* Draft rows */}
               <div className="space-y-2">
@@ -313,6 +335,7 @@ export default function MultiTaskCreateModal({
                   <DraftRowCard
                     key={d.tempId}
                     index={i}
+                    titleRef={i===0?titleInput:undefined}
                     draft={d}
                     scope={scope}
                     canRemove={drafts.length > 1}
@@ -331,7 +354,7 @@ export default function MultiTaskCreateModal({
                   aria-label="Add another task"
                 >
                   <Plus size={14} strokeWidth={2.5} />
-                  Task
+                  Add another task
                 </button>
                 <button
                   type="button"
@@ -345,30 +368,7 @@ export default function MultiTaskCreateModal({
             </div>
           </div>
 
-          {/* Submit row */}
-          <div className="flex items-center gap-2 pt-2 border-t border-border">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 inline-flex items-center justify-center py-2 rounded-lg text-[13px] font-semibold btn-subtle"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => submitMutation.mutate()}
-              disabled={!canSubmit}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-[13px] font-bold bg-gold text-black hover:bg-gold-muted disabled:opacity-100 disabled:bg-gold/55 disabled:text-black disabled:cursor-not-allowed"
-            >
-              {submitMutation.isPending ? (
-                <Loader2 size={13} className="animate-spin" />
-              ) : (
-                <Send size={13} strokeWidth={2.5} />
-              )}
-              Submit
-            </button>
-          </div>
-        </div>
+        </fieldset>
       </FloatingDetailModal>
 
       {templatePickerOpen && (
@@ -410,6 +410,7 @@ function ScopeButton({
 
 function DraftRowCard({
   index,
+  titleRef,
   draft,
   scope,
   canRemove,
@@ -417,6 +418,7 @@ function DraftRowCard({
   onRemove,
 }: {
   index: number
+  titleRef?: Ref<HTMLInputElement>
   draft: DraftRow
   scope: AssignedTaskScope
   canRemove: boolean
@@ -425,7 +427,7 @@ function DraftRowCard({
 }) {
   const isStudio = scope === 'studio'
   return (
-    <div className="rounded-2xl border border-[#bdbdb8] dark:border-border bg-[#efefec] dark:bg-surface p-3 sm:p-4 space-y-2.5 shadow-[0_7px_18px_rgba(20,20,20,0.12)]">
+    <div className="rounded-2xl border border-border bg-surface p-3 sm:p-4 space-y-2.5 shadow-[0_7px_18px_rgba(20,20,20,0.12)]">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[10px] font-semibold tracking-[0.08em] text-text-muted uppercase">
           Task {index + 1}
@@ -444,16 +446,26 @@ function DraftRowCard({
 
       <input
         type="text"
-        autoFocus={index === 0 && !draft.title}
+        ref={titleRef}
+        aria-label={'Task title '+(index+1)}
         value={draft.title}
         onChange={(e) => onChange({ title: e.target.value })}
         placeholder="Task title"
         className="w-full px-3 py-2.5 rounded-xl bg-surface border border-border text-[14px] font-semibold text-text placeholder:text-text-muted focus:outline-none focus:border-gold/60 focus:ring-2 focus:ring-gold/10"
       />
 
+      <div className="space-y-2">
+        <button type="button" aria-pressed={draft.isRequired} onClick={()=>onChange({isRequired:!draft.isRequired})}
+          className={'focus-ring min-h-11 inline-flex items-center gap-2 border rounded-xl px-3 text-sm font-semibold '+(draft.isRequired?'bg-gold text-black border-gold':'border-border')}>
+          <Flame size={16}/> Priority
+        </button>
+        <TaskDates startDate={draft.startDate} dueDate={draft.dueDate}
+          onStart={startDate=>onChange({startDate})} onDue={dueDate=>onChange({dueDate})}/>
+      </div>
       {!isStudio && (
         <MemberMultiSelect
-          layout="chips"
+          layout="list"
+          maxHeightClass="assign-recipients"
           label="Assign to"
           selectedIds={draft.recipientIds}
           showPosition={false}
@@ -469,15 +481,13 @@ function DraftRowCard({
       {isStudio && (
         <StudioRoomTabs
           value={
-            draft.studioSpace === 'Studio A' || draft.studioSpace === 'Studio B'
-              ? draft.studioSpace
-              : null
+            draft.studioSpace
           }
           onChange={(studioSpace) => onChange({ studioSpace })}
         />
       )}
 
-      <div className="pt-1 space-y-3 border-t border-border/70">
+      <details className="space-y-3"><summary className="cursor-pointer py-2 text-sm font-semibold">Description &amp; repeat</summary>
         <textarea
           value={draft.description}
           onChange={(e) => onChange({ description: e.target.value })}
@@ -491,35 +501,7 @@ function DraftRowCard({
           onChange={(next) => onChange({ recurrence: next })}
         />
 
-        <div className="grid grid-cols-2 gap-2">
-          <TaskDates startDate={draft.startDate} dueDate={draft.dueDate}
-            onStart={startDate => onChange({ startDate })} onDue={dueDate => onChange({ dueDate })} />
-          <button
-            type="button"
-            role="switch"
-            aria-checked={draft.isRequired}
-            onClick={() => onChange({ isRequired: !draft.isRequired })}
-            style={
-              draft.isRequired
-                ? { color: '#fff', backgroundColor: '#ef4444' }
-                : { color: '#dc2626', backgroundColor: '#fef2f2' }
-            }
-            className={`col-span-full self-end min-h-8 inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold ring-1 transition-all ${
-              draft.isRequired
-                ? 'bg-red-500 text-white ring-red-400/60 shadow-[0_6px_18px_rgba(239,68,68,0.24)]'
-                : 'bg-red-50 text-red-600 ring-red-300 hover:bg-red-100 hover:ring-red-400'
-            }`}
-          >
-            <Flame
-              size={13}
-              strokeWidth={2.4}
-              className={draft.isRequired ? 'fill-white/25 text-white' : ''}
-              aria-hidden="true"
-            />
-            Priority
-          </button>
-        </div>
-      </div>
+      </details>
     </div>
   )
 }
@@ -528,8 +510,8 @@ function StudioRoomTabs({
   value,
   onChange,
 }: {
-  value: 'Studio A' | 'Studio B' | null
-  onChange: (next: 'Studio A' | 'Studio B' | null) => void
+  value: StudioSpace | null
+  onChange: (next: StudioSpace | null) => void
 }) {
   const studios = [
     {
@@ -543,7 +525,12 @@ function StudioRoomTabs({
       activeClass: 'bg-slate-200',
     },
     {
-      label: 'Custom',
+      label: 'Control Room',
+      value: 'Control Room',
+      activeClass: 'bg-stone-200',
+    },
+    {
+      label: 'No room',
       value: null,
       activeClass: 'bg-gray-200',
     },
@@ -551,7 +538,7 @@ function StudioRoomTabs({
 
   return (
     <div
-      className="grid grid-cols-3 gap-1 p-1.5 rounded-xl bg-surface-hover ring-1 ring-border shadow-inner"
+      className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1.5 rounded-xl bg-surface-hover ring-1 ring-border shadow-inner"
       role="tablist"
       aria-label="Studio"
     >

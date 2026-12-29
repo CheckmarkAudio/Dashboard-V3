@@ -12,7 +12,7 @@ export function useOverviewProjects() {
     queryKey: projectKeys.list(),
     queryFn: fetchProjects,
     enabled: Boolean(profile?.id),
-    select: projects => projects.filter(project => project.status !== 'completed' && project.status !== 'archived'),
+    select: projects => projects.filter(project => project.status === 'active' || project.status === 'planned'),
     refetchInterval: 60_000,
   })
 }

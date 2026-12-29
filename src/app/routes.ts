@@ -3,7 +3,7 @@ export const APP_ROUTES = {
     login: '/login',
   },
   member: {
-    overview: '/',
+    overview: '/overview',
     profile: '/profile/:memberId',
     tasks: '/daily',
     projects: '/projects',

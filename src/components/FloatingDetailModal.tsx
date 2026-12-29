@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 
 /**
  * FloatingDetailModal — shared overlay for "click-to-expand" details.
@@ -43,6 +44,10 @@ interface FloatingDetailModalProps {
   /** Max width of the floating panel. Defaults to 560px. */
   maxWidth?: number | string
   ariaLabel?: string
+  /** Opt into focus containment and restoration, starting at this field. */
+  initialFocusRef?: RefObject<HTMLElement | null>
+  /** Keep the dialog open while a write is in flight. */
+  locked?: boolean
   children: ReactNode
 }
 
@@ -54,6 +59,8 @@ export default function FloatingDetailModal({
   footer,
   maxWidth = 640,
   ariaLabel,
+  initialFocusRef,
+  locked = false,
   children,
 }: FloatingDetailModalProps) {
   const id = useId()
@@ -78,11 +85,11 @@ export default function FloatingDetailModal({
       if (e.key !== 'Escape') return
       if (modalStack[modalStack.length - 1] !== id) return
       e.stopPropagation()
-      onClose()
+      if (!locked) onClose()
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [onClose, id])
+  }, [onClose, id, locked])
 
   // Lock body scroll while the modal is open. Safe with nested modals —
   // each push/pop on the stack toggles independently, but the body
@@ -101,9 +108,10 @@ export default function FloatingDetailModal({
 
   // Autofocus the panel so keyboard users can tab inside immediately.
   const panelRef = useRef<HTMLDivElement | null>(null)
+  useFocusTrap(panelRef, true, initialFocusRef ?? panelRef)
   useEffect(() => {
-    panelRef.current?.focus()
-  }, [])
+    if (!initialFocusRef) panelRef.current?.focus()
+  }, [initialFocusRef])
 
   // Track where mouseDown fires so we don't close on text-selection
   // drags. Reported 2026-05-04: clicking into the +Add task title
@@ -143,7 +151,7 @@ export default function FloatingDetailModal({
         // mouseDown is inside an input and mouseUp lands on the
         // backdrop — the resulting click would otherwise dismiss the
         // modal mid-edit.
-        if (e.target === e.currentTarget && mouseDownOnBackdropRef.current) {
+        if (!locked && e.target === e.currentTarget && mouseDownOnBackdropRef.current) {
           onClose()
         }
         mouseDownOnBackdropRef.current = false
@@ -198,7 +206,8 @@ export default function FloatingDetailModal({
             <button
               type="button"
               onClick={onClose}
-              className="shrink-0 p-2 rounded-lg text-text-light hover:text-gold hover:bg-surface-hover transition-colors focus-ring"
+              disabled={locked}
+              className="shrink-0 p-2 rounded-lg text-text-light hover:text-gold hover:bg-surface-hover transition-colors focus-ring disabled:opacity-50"
               aria-label="Close"
             >
               <X size={16} aria-hidden="true" />

@@ -20,6 +20,13 @@
 :root:root:root .workbench-banner .workspace-jump kbd {font-size:8px;padding:1px 3px}
 :root:root:root .workbench-banner .app-download-button {min-height:30px;height:30px;font-size:11px;padding:0 9px;background:var(--scheme-accent);color:#172a35;white-space:nowrap;border-radius:6px}
 .workbench-banner > button:not(.workspace-jump):not(.app-download-button) {color:#fff8e9}
+.tablet-send {position:relative; margin-left:auto;color:white;font-size:13px}
+.tablet-send summary {cursor:pointer;padding:7px 8px;border-radius:7px;background:#ffffff17}
+.tablet-send[open] summary {background:#ffffff33}
+.tablet-send .workbench-quick-send {position:absolute;right:0;top:100%;min-width:min(450px,85vw);z-index:44;box-shadow:0 5px 16px #0003}
+.workbench-navigation:has(.tablet-send) {flex-wrap:nowrap}
+.workbench-navigation:has(.tablet-send) nav {flex:1;width:auto}
+.workbench-navigation:has(.tablet-send) nav a {padding:5px}
 .workbench-navigation {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 14px 6px;min-height:39px}
 .workbench-navigation nav {display:flex;gap:5px;flex:none}
 .workbench-navigation nav a {display:flex;align-items:center;justify-content:center;gap:7px;min-height:32px;padding:5px 12px;border-radius:6px;color:#fff8e9;font-size:13px;font-weight:600;white-space:nowrap;text-decoration:none;text-shadow:0 1px 2px #171a1466}

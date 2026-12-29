@@ -196,6 +196,7 @@ function MediaPreviewContent({ row }: { row: MediaSubmissionRow }) {
 }
 
 interface PendingUpload {
+  submission?: MediaSubmissionRow
   id: string
   file: File
   status: 'queued' | 'uploading' | 'done' | 'error'
@@ -337,7 +338,7 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
       )
 
       try {
-        const submission = await uploadFileToDropbox(next.file, {
+        const uploaded = await uploadFileToDropbox(next.file, {
           signal: controller.signal,
           onProgress: (bytes) => {
             setPending((prev) =>
@@ -348,10 +349,11 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
           },
         })
 
+        const submission: MediaSubmissionRow = { ...uploaded, submitter: {display_name: memberName} }
         setPending((prev) =>
           prev.map((p) =>
             p.id === next.id
-              ? { ...p, status: 'done', progressBytes: next.file.size, controller: undefined }
+              ? { ...p, status: 'done', submission, progressBytes: next.file.size, controller: undefined }
               : p,
           ),
         )
@@ -362,7 +364,7 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
         // appears instantly without waiting for refetch.
         queryClient.setQueryData<MediaSubmissionRow[]>(historyKey, (prev) => {
           const existing = prev ?? []
-          return [submission as MediaSubmissionRow, ...existing]
+          return [submission, ...existing]
         })
         // Flywheel: uploading media into the Dropbox pipeline = a Workflow
         // event (getting work + assets into the system). Fire-and-forget;
@@ -380,8 +382,7 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
         })
       } catch (err) {
         // User-cancelled uploads vanish from the queue; everything
-        // else surfaces as an error row the user can retry by re-
-        // dropping the file.
+        // else stays in the queue for manual retry.
         if (err instanceof UploadCancelledError) {
           setPending((prev) => prev.filter((p) => p.id !== next.id))
         } else {
@@ -400,7 +401,7 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
     }
 
     void run()
-  }, [pending, historyKey, queryClient])
+  }, [pending, historyKey, queryClient, memberName])
 
   const clearDone = () => setPending((prev) => prev.filter((p) => p.status !== 'done'))
   const dismiss = (id: string) =>
@@ -480,12 +481,14 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
       </div>}
       {!compact && <>
         <header className="media-page-heading studio-page-heading">
-          <div><h1>Media library</h1>
-            </div>
+          <div>
+            <h1>Media library</h1>
+            <p className="text-sm text-text-muted">Uploads go to {memberName}’s folder in Raw Media, shared with the team.</p>
+          </div>
           <div className="studio-page-actions">
             <button type="button" onClick={() => setView(view === 'grid' ? 'list' : 'grid')} className="studio-secondary focus-ring" aria-label={`Switch to ${view === 'grid' ? 'list' : 'grid'} view`}><List size={15} /> View</button>
             {PARENT_FOLDER_LINK && <a href={PARENT_FOLDER_LINK} target="_blank" rel="noopener noreferrer" className="studio-secondary focus-ring"><FolderOpen size={15} /> Browse all submissions <ExternalLink size={12} /></a>}
-            <button type="button" onClick={() => uploadInputRef.current?.click()} className="studio-primary focus-ring"><UploadCloud size={16} /> Upload media</button>
+            <button type="button" title="Uploads go to your shared team media folder" onClick={() => uploadInputRef.current?.click()} className="studio-primary focus-ring"><UploadCloud size={16} /> Upload media</button>
           </div>
         </header>
       </>}
@@ -603,6 +606,22 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
                       {p.status === 'done' && `Uploaded · ${formatBytes(p.file.size)}`}
                       {p.status === 'error' && (p.error ?? 'Upload failed')}
                     </p>
+                    {p.status === 'error' && p.file.size > 0 && p.file.size <= MAX_FILE_BYTES && (
+                      <button type="button" className="min-h-11 text-sm underline focus-ring"
+                        aria-label={`Retry upload of ${p.file.name}`}
+                        onClick={() => setPending(rows => rows.map(row => row.id === p.id && row.status === 'error'
+                          ? { id: row.id, file: row.file, status: 'queued' } : row))}>Retry upload</button>
+                    )}
+                    {p.status === 'done' && p.submission && (
+                      p.submission.drive_view_url ? (
+                        ['Images', 'Audio', 'Video'].includes(getMediaKind(p.submission)) ?
+                          <button type="button" className="min-h-11 text-sm underline focus-ring"
+                            aria-label={`View uploaded file ${p.file.name}`}
+                            onClick={() => setLightbox(p.submission ?? null)}>View uploaded file</button> :
+                          <a href={p.submission.drive_view_url} target="_blank" rel="noopener noreferrer"
+                            className="inline-flex items-center min-h-11 text-sm underline focus-ring">Open uploaded file ↗</a>
+                      ) : <span className="text-sm">Saved to Raw Media · Preview unavailable</span>
+                    )}
                     {/* Progress bar — only meaningful for active +
                         completed uploads; queued shows nothing, error
                         leaves the row at whatever it reached. */}
@@ -625,17 +644,15 @@ export function MediaWorkspace({ compact = false, onPreviewChange }: { compact?:
                   </div>
                   {/* During upload, X cancels via AbortController.
                       After done/error, X just dismisses the row. */}
-                  {(p.status === 'done' || p.status === 'error' || p.status === 'uploading') && (
-                    <button
+                  <button
                       type="button"
                       onClick={() => dismiss(p.id)}
-                      aria-label={p.status === 'uploading' ? `Cancel ${p.file.name}` : `Dismiss ${p.file.name}`}
-                      title={p.status === 'uploading' ? 'Cancel upload' : 'Dismiss'}
-                      className="shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md text-text-light hover:text-text hover:bg-surface-hover transition-colors focus-ring"
+                      aria-label={p.status === 'uploading' || p.status === 'queued' ? `Cancel ${p.file.name}` : `Dismiss ${p.file.name}`}
+                      title={p.status === 'uploading' || p.status === 'queued' ? 'Cancel upload' : 'Dismiss'}
+                      className="shrink-0 inline-flex items-center justify-center w-11 h-11 rounded-md text-text-light hover:text-text hover:bg-surface-hover transition-colors focus-ring"
                     >
                       <X size={13} />
-                    </button>
-                  )}
+                  </button>
                 </li>
               )
             })}

@@ -31,7 +31,7 @@ export interface BookingDetail {
   status: 'Confirmed' | 'Pending' | 'Cancelled' | 'Completed'
   type: string             // engineering / training / education / music_lesson / consultation
   googleEventId?: string | null
-  googleSyncStatus?: 'pending' | 'synced' | 'error'
+  googleSyncStatus?: 'pending' | 'syncing' | 'synced' | 'error'
   googleSyncError?: string | null
 }
 
@@ -94,6 +94,7 @@ const STATUS_DOT: Record<BookingDetail['status'], string> = {
 
 const GOOGLE_SYNC_TONE: Record<NonNullable<BookingDetail['googleSyncStatus']>, string> = {
   synced: 'bg-emerald-500/12 text-emerald-300 ring-emerald-500/35',
+  syncing: 'bg-amber-500/12 text-amber-300 ring-amber-500/35',
   pending: 'bg-amber-500/12 text-amber-300 ring-amber-500/35',
   error: 'bg-rose-500/12 text-rose-300 ring-rose-500/35',
 }
@@ -234,7 +235,7 @@ export default function BookingDetailModal({
           <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md ring-1 text-[11px] font-bold capitalize ${GOOGLE_SYNC_TONE[googleSyncStatus]}`}>
             <GoogleSyncIcon
               size={12}
-              className={googleSyncStatus === 'pending' ? 'animate-spin' : ''}
+              className={googleSyncStatus === 'pending' || googleSyncStatus === 'syncing' ? 'animate-spin' : ''}
               aria-hidden="true"
             />
             {googleSyncStatus}

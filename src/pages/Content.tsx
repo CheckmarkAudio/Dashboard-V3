@@ -91,10 +91,10 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
   const requestedProject = embeddedProject?.id ?? (!messagesOnly && searchParams.get('project'))
   const requestedChannel = !requestedProject && !messagesOnly ? searchParams.get('channel') : null
   const requestedDm = !requestedProject && !requestedChannel ? searchParams.get('dm') : null
-  const [showNewMessage, setShowNewMessage] = useState<'direct' | 'group' | null>(null)
+  const [showNewMessage, setShowNewMessage] = useState<'direct' | 'group' | null>(messagesOnly && searchParams.has('new')?'direct':null)
   const [phoneChat, setPhoneChat] = useState(Boolean(requestedProject || requestedChannel || requestedDm))
   const [conversationFilter, setConversationFilter] = useState('')
-  const [conversationView, setConversationView] = useState(requestedChannel ? 'Channels' : requestedProject ? 'Projects' : 'Inbox')
+  const [conversationView, setConversationView] = useState(requestedChannel ? 'Channels' : messagesOnly || requestedDm ? 'Inbox' : 'Projects')
   const dmThreadsQuery = useDmThreads()
   const dmThreads = dmThreadsQuery.data ?? []
   // Keep the opening conversation stable as new messages reorder the inbox.
@@ -131,8 +131,9 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
     setPhoneChat(Boolean(requestedProject || requestedChannel || requestedDm))
     if (requestedChannel) setConversationView('Channels')
     else if (requestedDm) setConversationView('Inbox')
-    else if (requestedProject) setConversationView(view => view === 'Channels' ? 'Projects' : view)
-  }, [requestedProject,requestedChannel,requestedDm])
+    else if (requestedProject) setConversationView('Projects')
+    else if (!messagesOnly) setConversationView(view=>view==='Inbox'?'Projects':view)
+  }, [requestedProject,requestedChannel,requestedDm,messagesOnly])
   // 2026-05-20 — Admin-only "create channel" dialog. Opens from
   // the small +New button next to the Channels sidebar header.
   // RLS (admins_can_insert_channels) gates the actual INSERT, so
@@ -211,7 +212,7 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
 
   function openConversation(key:'project'|'dm'|'channel', id:string) {
     const next = new URLSearchParams(searchParams)
-    for (const field of ['project','dm','channel']) next.delete(field)
+    for (const field of ['project','dm','channel','new']) next.delete(field)
     next.set(key,id)
     setSearchParams(next)
     setPhoneChat(true)
@@ -236,7 +237,7 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
   const backToList = useCallback(() => {
     setPhoneChat(false)
     const next = new URLSearchParams(searchParams)
-    for (const field of ['project','dm','channel']) next.delete(field)
+    for (const field of ['project','dm','channel','new']) next.delete(field)
     setSearchParams(next, {replace:true})
   }, [searchParams, setSearchParams])
 
@@ -815,13 +816,13 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
           </div>
         <div className="forum-filter-bar" hidden={messagesOnly}>
             <div className="studio-filter-tabs" aria-label="Conversation filters">
-              {['Inbox', 'Projects', 'Channels'].map(view => <button key={view} type="button" aria-pressed={conversationView === view} onClick={() => setConversationView(view)} className="focus-ring">{view}</button>)}
+              {['Projects', 'Channels'].map(view => <button key={view} type="button" aria-pressed={conversationView === view} onClick={() => setConversationView(view)} className="focus-ring">{view}</button>)}
             </div>
         </div>
-        <div className="studio-page-actions">
+        {messagesOnly && <div className="studio-page-actions">
           <button type="button" onClick={() => setShowNewMessage('group')} className="studio-secondary forum-new-group focus-ring"><Users size={16}/> New group</button>
           <button type="button" data-context-add="New message" onClick={() => setShowNewMessage('direct')} className="studio-primary focus-ring"><Plus size={16} /> New message</button>
-        </div>
+        </div>}
       </header>}
       <div className="forum-workspace">
         {/* Sidebar: Channels + Members */}
@@ -1100,6 +1101,9 @@ export default function Content({ messagesOnly = false, embeddedProject }: { mes
               OR at least one attachment. */}
           {activeChannel && (
             <div className="forum-composer px-5 py-3 border-t border-border shrink-0 space-y-2">
+              <p className="text-xs font-semibold text-text-muted break-words">
+                {project ? 'Project · ' : activeIsDm ? dmThreads.find(t=>t.channel_id===activeChannel.id)?.kind==='group'?'Group · ':'Direct to ' : 'Channel · #'}{activeChannel.name}
+              </p>
               <MediaPicker
                 channelId={activeChannel.id}
                 userId={profile?.id ?? 'anon'}

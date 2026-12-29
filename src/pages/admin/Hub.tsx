@@ -1,5 +1,6 @@
 import { useSavedTab } from '../../hooks/useSavedTab'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { AdminOverviewProvider } from '../../contexts/AdminOverviewContext'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
@@ -7,7 +8,7 @@ import { Button, EmptyState, PageHeader } from '../../components/ui'
 import WorkspacePanel from '../../components/dashboard/WorkspacePanel'
 import { ADMIN_WIDGET_DEFINITIONS } from '../../components/dashboard/widgetRegistry'
 import MemberHighlights, { SocialStatsBar } from '../../components/members/MemberHighlights'
-import QuickAssignModal from '../../components/admin/QuickAssignModal'
+import QuickAssignModal from '../../components/tasks/requests/MultiTaskCreateModal'
 import { AdminSectionNavItem, type AdminSection } from '../../components/admin/AdminSectionNavItem'
 import type { AdminWidgetId } from '../../domain/workspaces/types'
 import {
@@ -154,11 +155,21 @@ export default function AdminHub() {
   useDocumentTitle('Dashboard - Checkmark Workspace')
   const { isAdmin, appRole, profile } = useAuth()
   const [viewMode, setViewMode] = useState<DashboardViewMode>('command')
-  const [activePaneId, setActivePaneId] = useSavedTab<DashboardPaneId>('dashboard','command',DASHBOARD_PANES.map(p=>p.key))
+  const [params, setParams] = useSearchParams()
+  const reviewing = params.get('view') === 'requests'
+  const [savedPane, setSavedPane] = useSavedTab<DashboardPaneId>('dashboard', 'command', DASHBOARD_PANES.map(p => p.key))
+  const activePaneId = reviewing ? 'requests' : savedPane
+  // Opening a queue link should not overwrite the admin's preferred tab.
+  function leaveReview() {
+    if (!reviewing) return
+    const next = new URLSearchParams(params)
+    next.delete('view')
+    setParams(next, { replace: true })
+  }
   const activePane =
     DASHBOARD_PANES.find((pane) => pane.key === activePaneId) ?? DEFAULT_DASHBOARD_PANE
   const ActiveIcon = activePane.icon
-  const showingWidgetView = viewMode === 'widgets'
+  const showingWidgetView = !reviewing && viewMode === 'widgets'
 
   if (!isAdmin) {
     return (
@@ -179,7 +190,10 @@ export default function AdminHub() {
           actions={
             <Button
               variant="secondary"
-              onClick={() => setViewMode(showingWidgetView ? 'command' : 'widgets')}
+              onClick={() => {
+                leaveReview()
+                setViewMode(showingWidgetView ? 'command' : 'widgets')
+              }}
               iconLeft={
                 showingWidgetView
                   ? <Zap size={16} aria-hidden="true" />
@@ -219,7 +233,11 @@ export default function AdminHub() {
                     key={pane.key}
                     section={pane}
                     active={activePane.key === pane.key}
-                    onSelect={() => setActivePaneId(pane.key)}
+                    onSelect={() => {
+                      setViewMode('command')
+                      setSavedPane(pane.key)
+                      leaveReview()
+                    }}
                   />
                 ))}
               </div>

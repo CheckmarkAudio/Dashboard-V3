@@ -1,4 +1,8 @@
 import { useSavedTab } from '../hooks/useSavedTab'
+import BookingDetailModal, {type BookingDetail} from '../components/calendar/BookingDetailModal'
+import { taskCalendarDate } from '../lib/taskDates'
+import { useSearchParams } from 'react-router-dom'
+import './BookingRows.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -61,6 +65,14 @@ function StatusLabel({ status }: { status: string }) {
 export default function Sessions() {
   useDocumentTitle('Booking Agent - Checkmark Workspace')
   const { isAdmin } = useAuth()
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('session')
+  function setDetailId(id: string | null) {
+    const next = new URLSearchParams(params)
+    if (id) next.set('session', id)
+    else next.delete('session')
+    setParams(next, { replace: true })
+  }
 
   // 2026-05-17 — admin-only fetch of the full sessions library for
   // CSV/PDF export. Distinct from `loadSessionsWindow` (used by the
@@ -83,17 +95,17 @@ export default function Sessions() {
   // URL hash drives the initial state so a deep link (or the booking-
   // modal "Manage clients" hint) can jump straight to the Clients view.
   const [view, setView] = useSavedTab<ViewTab>('bookings','bookings',['bookings','clients'],
-    window.location.hash === '#clients' ? 'clients' : undefined,
+    requested ? 'bookings' : window.location.hash === '#clients' ? 'clients' : undefined,
   )
   useEffect(() => {
     if (typeof window === 'undefined') return
     const next = view === 'clients' ? '#clients' : ''
     if (window.location.hash !== next) {
-      history.replaceState(null, '', `${window.location.pathname}${next}`)
+      history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}${next}`)
     }
   }, [view])
 
-  const [activeCategory, setActiveCategory] = useSavedTab<CategoryTab>('booking-category','All',CATEGORIES)
+  const [activeCategory, setActiveCategory] = useSavedTab<CategoryTab>('booking-category','All',CATEGORIES,requested?'All':undefined)
   const [showBooking, setShowBooking] = useState(false)
   // PR #158 — Reschedule from the BookingStatusPopover opens
   // CreateBookingModal in edit mode (mirror of Calendar.tsx).
@@ -106,7 +118,7 @@ export default function Sessions() {
   // Highlight-session pipeline: row refs + currently-flashing id.
   const rowRefs = useRef<Map<string, HTMLTableRowElement>>(new Map())
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
-  const pendingHighlightRef = useRef<string | null>(null)
+  const pendingHighlightRef = useRef<string | null>(requested)
 
   // PR #64 — opener for the Clients-tab "+ Add Client" header button.
   // ClientsPanel registers its open-editor function via this ref so
@@ -161,6 +173,8 @@ export default function Sessions() {
     }
   }, [sessions, applyHighlight])
 
+  const detail=sessions.find(s=>s.id===requested)
+  const formatHour=(clock:string)=>new Date('2000-01-01T'+clock).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})
   const filtered = activeCategory === 'All'
     ? sessions
     : sessions.filter((row) => row.category === activeCategory)
@@ -185,6 +199,11 @@ export default function Sessions() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 animate-fade-in">
+      {detail && <BookingDetailModal
+        booking={{...detail,startTime:detail.startTime.slice(0,5),endTime:detail.endTime.slice(0,5),
+          type:detail.sessionType,assignee:detail.engineer,status:detail.status as BookingDetail['status']}}
+        onClose={()=>setDetailId(null)} onStatusChanged={()=>void refetch()}
+        onEdit={()=>{setDetailId(null);setEditSessionId(detail.id)}}/>}
       {showBooking && <CreateBookingModal onClose={() => { setShowBooking(false); void refetch() }} />}
       {editSessionId && (
         <CreateBookingModal
@@ -326,7 +345,7 @@ export default function Sessions() {
                     <span>{error}</span>
                   </div>
                 ) : (
-              <table className="w-full text-sm">
+              <table className="booking-rows w-full text-sm">
                 <thead>
                   <tr className="border-b theme-divider bg-surface-alt/40">
                     <th className="px-5 py-3 text-left text-label">Client</th>
@@ -350,12 +369,12 @@ export default function Sessions() {
                       }`}
                     >
                       <td className="px-5 py-4">
-                        <p className="text-[14px] font-medium text-text tracking-tight">{booking.client}</p>
+                        <button className="text-sm font-semibold underline text-left focus-ring" onClick={()=>setDetailId(booking.id)}>{booking.client}</button>
                         <p className="text-[11px] text-text-light">{booking.description}</p>
                       </td>
                       <td className="px-5 py-4">
-                        <p className="text-[13px] text-text-muted">{booking.date}</p>
-                        <p className="text-[11px] text-text-light">{booking.startTime} – {booking.endTime}</p>
+                        <p className="text-[13px] text-text-muted">{taskCalendarDate(booking.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</p>
+                        <p className="text-[11px] text-text-light">{formatHour(booking.startTime)} – {formatHour(booking.endTime)} MT</p>
                       </td>
                       <td className="px-5 py-4">
                         <p className="text-[13px] text-text-muted">{booking.engineer}</p>

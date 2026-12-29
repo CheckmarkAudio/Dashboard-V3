@@ -1,10 +1,12 @@
 import './TaskActions.css'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, ChevronDown, Folder, Star, Trash2, X } from 'lucide-react'
+import { CalendarDays, ChevronDown, Folder, Flame, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useToast } from '../Toast'
 import { completeAssignedTask } from '../../lib/queries/assignments'
 import { adminTaskKeys } from '../../lib/queries/adminTasks'
+import { taskToday } from '../../lib/taskDates'
+import { dueReason } from '../../lib/today'
 import { formatDueShort } from './shared'
 
 export function useTaskCompletion() {
@@ -68,7 +70,7 @@ export function TaskActions({ task, children, onDelete, title = 'Priority, dates
       if (!anchor?.contains(event.target as Node)) { setHover(false); setMode('closed') }
     }
     function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && box && getComputedStyle(box).visibility !== 'hidden') {
         setHover(false)
         setMode('closed')
         anchor?.querySelector('button')?.focus()
@@ -99,8 +101,8 @@ export function TaskActions({ task, children, onDelete, title = 'Priority, dates
       className="inline-flex items-center gap-1 rounded-lg px-1 min-h-7 pointer-coarse:min-h-10 text-xs text-text-muted hover:bg-surface-hover focus-ring"
       onClick={() => { setHover(false); setMode(expanded ? 'closed' : 'open') }}>
       <ChevronDown size={16} className={'motion-safe:transition-transform ' + (expanded ? 'rotate-180' : '')}/>
-      {task.is_required && <Star size={13} fill="currentColor" aria-label="Priority"/>}
-      {task.due_date && <span>{formatDueShort(task.due_date)}</span>}
+      {task.is_required && <Flame size={13} fill="currentColor" aria-label="Priority"/>}
+      {task.due_date && <span className={task.due_date<taskToday()?'task-overdue':''}>{task.due_date<taskToday()?dueReason(task.due_date,taskToday()):formatDueShort(task.due_date)}</span>}
       {task.project_id && <Folder size={14} aria-label="In project"/>}
     </button>
     <div id={id} ref={menu} popover="manual" data-expanded={expanded} className="task-action-popover"
@@ -128,12 +130,12 @@ export function TaskShortcuts({ task, save }: {
     <button type="button" className={pill + (task.is_required ? ' bg-gold text-black border-gold' : ' border-border text-text')}
       aria-label={'Priority: ' + task.title} aria-pressed={task.is_required} disabled={change.isPending}
       onClick={() => change.mutate({ is_required: !task.is_required })}>
-      <Star size={15} fill={task.is_required ? 'currentColor' : 'none'} /> Priority
+      <Flame size={15} fill={task.is_required ? 'currentColor' : 'none'} /> Priority
     </button>
     {(['start_date', 'due_date'] as const).map(field => {
       if (!(field in task)) return null
       const start = field === 'start_date'
-      const name = start ? 'Start' : 'Due'
+      const name = start ? 'Flamet' : 'Due'
       return <Fragment key={field}>
         <label className={pill + ' relative border-border text-text focus-within:ring-2 focus-within:ring-gold'}>
           <CalendarDays size={15}/> {name} {formatDueShort(task[field])}

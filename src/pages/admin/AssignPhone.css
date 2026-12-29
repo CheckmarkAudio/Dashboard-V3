@@ -1,0 +1,9 @@
+.assign-phone-primary {display:none}
+@media(max-width:1023px){
+  .desk-assign,.workbench-shell .desk-assign {grid-template-columns:minmax(0,1fr);gap:14px}
+  .desk-assign > * {min-width:0}
+  .desk-assign .assign-phone-primary {position:sticky;top:4px;z-index:6;display:flex;align-items:center;justify-content:center;gap:6px;background:#ffcd2a;color:#1a1917;min-height:48px;padding:9px 10px;overflow-wrap:anywhere;font-size:16px;font-weight:650;border-radius:12px}
+  .desk-assign>section {padding:12px}
+  .desk-assign>section .flex.items-center.justify-between {flex-wrap:wrap}
+  .desk-assign>section button[aria-label^="Add one or more tasks"]{display:none}
+}

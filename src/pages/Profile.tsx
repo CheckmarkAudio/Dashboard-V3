@@ -96,7 +96,7 @@ export default function Profile() {
     return (
       <div className="max-w-5xl mx-auto py-16 text-center animate-fade-in">
         <p className="text-[16px] text-text-muted">Profile not found.</p>
-        <Link to="/" className="text-[13px] text-gold hover:underline mt-3 inline-block">
+        <Link to="/overview" className="text-[13px] text-gold hover:underline mt-3 inline-block">
           Back to Overview
         </Link>
       </div>
@@ -129,7 +129,7 @@ export default function Profile() {
   return (
     <div className="portal-profile max-w-5xl mx-auto animate-fade-in">
       {/* Back link */}
-      <Link to="/" className="flex items-center gap-1 text-[12px] text-text-light hover:text-gold transition-colors mb-6">
+      <Link to="/overview" className="flex items-center gap-1 text-[12px] text-text-light hover:text-gold transition-colors mb-6">
         <ChevronLeft size={14} /> Back to Overview
       </Link>
 

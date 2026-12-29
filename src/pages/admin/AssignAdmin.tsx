@@ -3,6 +3,7 @@ import { adminTaskChanges, validTaskDates } from '../../lib/taskDates'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import './AssignPhone.css'
 import { useAuth } from '../../contexts/AuthContext'
 import { fetchUserPreferences, setUserPreference } from '../../lib/preferences'
 import MemberAvatar from '../../components/members/MemberAvatar'
@@ -452,17 +453,11 @@ export default function AssignAdmin() {
         <h1 className="text-2xl font-bold">Assign</h1>
       </div>
 
-      {/* Two-column shell: Sidebar | Main content.
-          PR #63 — `items-stretch` so the sidebar grows to the same height
-          as the main pane (bottom borders flush). Mirrors the `/calendar`
-          pattern (`grid-cols-[300px_1fr] gap-3 items-stretch`). The aside
-          loses `h-fit sticky top-4` because that pinned the sidebar at
-          its content height and broke the bottom-flush requirement. */}
-      {/* 2026-05-14 — sidebar stays at 260px always; the toggle
-          inside the Members section folds ONLY the member name list
-          (accordion-style). Studio / Templates / Other tabs remain
-          full-size regardless. */}
-      <div className="desk-assign grid gap-6 items-stretch grid-cols-[260px_1fr]">
+      <div className="desk-assign grid gap-6 items-stretch grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)]">
+        {view==='member' && selectedMember && <button type="button"
+          className="assign-phone-primary focus-ring" onClick={()=>setAddTaskOpen(true)}>
+          <Plus size={17}/> Assign to {selectedMember.display_name}
+        </button>}
         {/* ─── Sidebar ───────────────────────────────────────────── */}
         <aside className="rounded-xl border border-border bg-surface p-3">
           {/* Members section header doubles as the accordion toggle.
@@ -705,7 +700,7 @@ export default function AssignAdmin() {
         </aside>
 
         {/* ─── Main content ──────────────────────────────────────── */}
-        <section className="rounded-xl border border-border bg-surface p-5">
+        <section className="min-w-0 rounded-xl border border-border bg-surface p-5">
           {view === 'templates' ? (
             <TemplateLibrary embedded />
           ) : view === 'studio' ? (
@@ -948,7 +943,7 @@ export default function AssignAdmin() {
                   aria-label={`Add one or more tasks for ${selectedMember?.display_name ?? 'the selected member'}`}
                 >
                   <Plus size={18} strokeWidth={2.7} aria-hidden="true" />
-                  Task
+                  Assign to {selectedMember?.display_name ?? 'member'}
                 </button>
               </div>
             </div>
@@ -1023,7 +1018,6 @@ export default function AssignAdmin() {
           }}
           initialScope="member"
           defaultRecipientIds={[selectedMember.id]}
-          lockScope
         />
       )}
 
