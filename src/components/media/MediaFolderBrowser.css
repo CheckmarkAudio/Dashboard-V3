@@ -83,8 +83,8 @@
 .media-source-library { min-height: 40px; padding: 6px 4px; font-size: 12px; font-weight: 700; color: var(--color-text-muted); text-decoration: underline; text-underline-offset: 3px; }
 .media-source-library[aria-pressed='true'] { color: var(--color-text); }
 /* Keep the source row when appearance changes reload workspace.css last. */
-.media-workspace:not(.media-browsing-folders) { grid-template-areas: 'heading' 'source' 'filters' 'library' 'upload' 'queue'; }
-.media-workspace.media-browsing-folders { grid-template-areas: 'heading' 'source' 'browser' 'queue'; }
+.media-workspace:not(.media-browsing-folders) { grid-template-areas: 'heading' 'queue' 'source' 'filters' 'library' 'upload'; }
+.media-workspace.media-browsing-folders { grid-template-areas: 'heading' 'queue' 'source' 'browser'; }
 .media-upload-panel[hidden] { display: none; }
 @media (min-width: 640px) {
   .media-workspace > .media-source-row .mfb-source-switch { flex: 0 0 auto; }

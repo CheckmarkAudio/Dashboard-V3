@@ -47,10 +47,10 @@ import type { ExpandedSchedule, ScheduleRecurring } from '../../types'
  */
 type Mode = 'mine' | 'team'
 
-export default function MyScheduleWidget() {
+export default function MyScheduleWidget({ timeOff = false }: { timeOff?: boolean } = {}) {
   const { profile } = useAuth()
   const [mode, setMode] = useState<Mode>('mine')
-  const [showModal, setShowModal] = useState(false)
+  const [showModal, setShowModal] = useState<boolean|'time_off'>(timeOff ? 'time_off' : false)
 
   // Always pin to the current week. A future PR could add a chevron
   // navigator, but the user asked for "your schedule snapshot" on
@@ -232,6 +232,7 @@ export default function MyScheduleWidget() {
       {showModal && myId && (
         <ScheduleRequestModal
           memberId={myId}
+          prefill={showModal==='time_off'?{mode:'time_off'}:undefined}
           onClose={() => setShowModal(false)}
           onSubmitted={async () => {
             setShowModal(false)

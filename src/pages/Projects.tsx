@@ -14,7 +14,7 @@ import { useDesktopWorkspace } from '../hooks/useDesktopWorkspace'
 import ProjectGalleryTools from '../components/workbench/ProjectGalleryTools'
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent, type ReactNode, useId } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -79,6 +79,11 @@ import { useStoredProjectArt } from '../components/projects/useStoredProjectArt'
 import { NewProjectTile, ProjectCard, ProjectGridSkeleton, ProjectHero, type ProjectCardModel } from '../components/projects/ProjectCard'
 import { PROJECT_LIST_FILTERS, matchesProjectFilter, type ProjectListFilter } from '../components/projects/projectListFilter'
 import { legacyProjectSearchRedirect, projectDetailPath, projectsListPath } from '../app/projectPaths'
+import TaskDetailModal from '../components/tasks/TaskDetailModal'
+import FloatingDetailModal from '../components/FloatingDetailModal'
+import { fetchMemberAssignedTasks } from '../lib/queries/assignments'
+import { dueReason } from '../lib/today'
+import { taskToday } from '../lib/taskDates'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { memberActivityKeys } from '../lib/activity/queries'
@@ -355,6 +360,21 @@ function AddObjectiveForm({
   )
 }
 
+function ProjectTaskDetails({task,close}:{task:ProjectTask;close:()=>void}){
+  const {profile}=useAuth()
+  const mine=useQuery({
+    queryKey:['assigned-tasks',profile?.id],enabled:!!profile,
+    queryFn:()=>fetchMemberAssignedTasks(profile!.id,{includeCompleted:true}),
+    select:tasks=>tasks.find(row=>row.id===task.id),staleTime:30000,
+  })
+  if (mine.data) return <TaskDetailModal task={mine.data} onClose={close}/>
+  return <FloatingDetailModal title={task.title} onClose={close}>
+    <p>{task.is_completed?'Completed':dueReason(task.due_date,taskToday())}</p>
+    {task.hasImage && <TaskImage id={task.id}/>}
+    {task.progressNotes?.map(note=><p className="mt-3" key={note.id}>{note.note}</p>)}
+  </FloatingDetailModal>
+}
+
 function ProjectTaskRow({
   projectId,
   task,
@@ -368,6 +388,7 @@ function ProjectTaskRow({
 }) {
   const queryClient = useQueryClient()
   const { toast } = useToast()
+  const [details,setDetails]=useState(false)
   const [showNotes, setShowNotes] = useState(false)
   const notes = task.progressNotes ?? []
   const [writing, setWriting] = useState(false)
@@ -426,7 +447,10 @@ function ProjectTaskRow({
     if (window.confirm(`Delete subtask “${task.title}”? Its progress notes will remain in the project timeline.`)) deleteMutation.mutate(task.id)
   }
   return (
-    <div id={embedded ? undefined : `task-${task.id}`} className="border-b border-border last:border-b-0 scroll-mt-28">
+    <div data-project-task={task.id} id={embedded ? undefined : `task-${task.id}`} className="border-b border-border last:border-b-0 scroll-mt-28">
+      {details && <ProjectTaskDetails task={task} close={()=>setDetails(false)}/>}
+      {completeMutation.isPending&&<p role="status">Saving change…</p>}
+      {completeMutation.isError&&<button className="underline" onClick={()=>completeMutation.mutate(!task.is_completed)}>Could not save. Retry</button>}
       {editing ? (
         <form
           className="flex flex-col gap-2 bg-surface-alt/50 p-3 sm:flex-row"
@@ -468,7 +492,8 @@ function ProjectTaskRow({
           {task.is_completed ? <CheckCircle2 size={17} aria-hidden="true" /> : <Circle size={17} aria-hidden="true" />}
         </button>
         <div className="checklist-task-content">
-          {embedded && canCompleteWork ? <button type="button" className="checklist-task-title checklist-inline-edit focus-ring" data-completed={task.is_completed || undefined} aria-label={`Edit task name: ${task.title}`} onClick={() => { setEditTitle(task.title); setEditing(true) }}>{displayTitle}</button> : <span className="checklist-task-title" data-completed={task.is_completed || undefined}>{displayTitle}</span>}
+          <button type="button" className="checklist-task-title focus-ring text-left" data-completed={task.is_completed || undefined}
+            onClick={event=>{event.currentTarget.focus({preventScroll:true});setDetails(true)}}>{displayTitle}</button>
           {link && <a href={link} rel="noreferrer" target="_blank" className="block text-sm underline break-all">{new URL(link).hostname} ↗</a>}
           <button type="button" className="checklist-note focus-ring" onClick={() => setWriting(value => !value)} aria-expanded={writing}>
             Add note
@@ -1190,7 +1215,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
     },
     onSuccess: async (_, closed) => {
       await queryClient.invalidateQueries({ queryKey: projectKeys.all })
-      toast(closed ? 'Project closed. Find it under Closed.' : 'Project reopened', 'success')
+      toast(closed ? 'Project paused. Find it under Paused.' : 'Project resumed', 'success')
     },
     onError: error => toast(error.message, 'error'),
   })
@@ -1232,7 +1257,12 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
     if (!query.data) return
     const taskId = new URLSearchParams(window.location.search).get('task')
     if (!taskId) return
-    window.setTimeout(() => document.getElementById(`task-${taskId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80)
+    const timer=window.setTimeout(()=>{
+      const row=document.querySelector<HTMLElement>('[data-project-task="'+CSS.escape(taskId)+'"]')
+      row?.scrollIntoView({block:'center'})
+      row?.querySelector<HTMLElement>('.checklist-task-title')?.focus({preventScroll:true})
+    },100)
+    return ()=>window.clearTimeout(timer)
   }, [query.data])
 
   useEffect(() => {
@@ -1385,6 +1415,11 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
                   >
                     <Share2 size={16} aria-hidden="true" />Copy link
                   </button>
+                  {canManageMembers && (project.status === 'active'||project.status === 'paused') &&
+                    <button type="button" role="menuitem" disabled={closeProject.isPending}
+                      onClick={()=>{setMoreOpen(false);closeProject.mutate(project.status==='active')}}>
+                      {project.status==='paused'?'Resume project':'Pause project'}
+                    </button>}
                   {project.status === 'completed' ? (
                     <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); projectCompletionMutation.mutate(false) }}>
                       <CheckCircle2 size={16} aria-hidden="true" />Reopen project
@@ -1408,14 +1443,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
         ))}
       </div>
 
-      {canManageMembers && (project.status === 'active' || project.status === 'paused') && (
-        <Button size="sm" variant="secondary" loading={closeProject.isPending}
-          title="Closing defers the project without completing its tasks"
-          onClick={() => closeProject.mutate(project.status === 'active')}>
-          {project.status === 'paused' ? 'Reopen project' : 'Close project'}
-        </Button>
-      )}
-      {editable && <Button size="sm" iconLeft={<Plus size={16} />} data-context-add="Add a tool" aria-expanded={deckTab === 'visual' && boardState.bank}
+      {editable && deckTab==='visual' && <Button size="sm" iconLeft={<Plus size={16} />} data-context-add="Add a tool" aria-expanded={deckTab === 'visual' && boardState.bank}
         onClick={() => { boardState.setBank(deckTab !== 'visual' || !boardState.bank); setDeckTab('visual') }}>Add a tool</Button>}
       </div>
       <PrivateTasks projectId={project.id}/>
@@ -1529,7 +1557,7 @@ export default function Projects() {
 
 function ProjectCounts({ projects, onChoose, phoneFilter }: { phoneFilter?: ProjectListFilter; projects: Project[]; onChoose?: (id: ProjectListFilter) => void }) {
   const [params] = useSearchParams()
-  const [lastFilter,choose] = useSavedTab<ProjectListFilter>('projects','all',PROJECT_LIST_FILTERS.map(f=>f.id))
+  const [lastFilter,choose] = useSavedTab<ProjectListFilter>('projects','active',PROJECT_LIST_FILTERS.map(f=>f.id))
   const [expanded, setExpanded] = useState(false)
   const ids = projects.map(p => p.id)
   const meta = useQuery({ queryKey: projectKeys.cardMeta(ids), queryFn: () => fetchProjectCardMeta(ids), enabled: !!ids.length })
@@ -1579,6 +1607,8 @@ function ProjectWorkspace({ projectId }: { projectId: string }) {
   const { style } = useAppearance()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const {state}=useLocation()
+  const fromTasks=Boolean(state?.fromTasks)
   const listPath = projectsListPath(searchParams)
   const projectsQuery = useQuery({ queryKey: projectKeys.list(), queryFn: fetchProjects })
   const title = projectsQuery.data?.find((project) => project.id === projectId)?.title
@@ -1586,7 +1616,8 @@ function ProjectWorkspace({ projectId }: { projectId: string }) {
 
   function goBack() {
     if (!window.dispatchEvent(new Event('project-tools-leave', { cancelable: true }))) return
-    navigateWithTransition(navigate, listPath)
+    if(fromTasks) navigate(-1)
+    else navigateWithTransition(navigate, listPath)
   }
 
   if (desktop) return <div className="workbench-project-workspace">
@@ -1611,7 +1642,7 @@ function ProjectWorkspace({ projectId }: { projectId: string }) {
     </ProjectGalleryTools>
     <div className="workbench-detail-canvas">
       <article className="workbench-expanded-project" aria-label={title ?? 'Project'} style={{ viewTransitionName: projectSurfaceName(projectId) }} data-workbench-tone={projectTone(projectId)}>
-        <div className="workbench-expanded-toolbar"><span>Projects / {title ?? 'Project'}</span><button type="button" className="focus-ring" onClick={goBack} aria-label="Return to all projects"><X size={18}/> Back to projects</button></div>
+        <div className="workbench-expanded-toolbar"><span>Projects / {title ?? 'Project'}</span><button type="button" className="focus-ring" onClick={goBack} aria-label={fromTasks?"Back to tasks":"Back to projects"}><X size={18}/> {fromTasks?"Back to tasks":"Back to projects"}</button></div>
         <ProjectDetail key={projectId} projectId={projectId} onBack={goBack} />
       </article>
     </div>
@@ -1620,10 +1651,10 @@ function ProjectWorkspace({ projectId }: { projectId: string }) {
   return (
     <div className="project-grid-page mx-auto animate-fade-in space-y-5">
       <nav className="project-workspace-nav" aria-label="Project">
-        <Link to={listPath} className="project-back is-compact focus-ring" aria-label="Back to all projects">
+        <button type="button" onClick={goBack} className="project-back is-compact focus-ring">
           <ArrowLeft size={16} aria-hidden="true" />
-          Projects
-        </Link>
+          {fromTasks?"Back to tasks":"Back to Projects"}
+        </button>
       </nav>
       {style === 'classic' && <ProjectCounts projects={projectsQuery.data ?? []} />}
       <ProjectDetail key={projectId} projectId={projectId} onBack={goBack} />
@@ -1638,7 +1669,7 @@ function ProjectsGallery() {
   const [searchParams] = useSearchParams()
   const [creating, setCreating] = useState(false)
   const [, setParams] = useSearchParams()
-  const [lastFilter, rememberFilter] = useSavedTab<ProjectListFilter>('projects','all',PROJECT_LIST_FILTERS.map(f=>f.id))
+  const [lastFilter, rememberFilter] = useSavedTab<ProjectListFilter>('projects','active',PROJECT_LIST_FILTERS.map(f=>f.id))
   const requested = searchParams.get('filter')
   const filter = requested === 'new' ? 'progress' : requested === 'active' ? 'active' : PROJECT_LIST_FILTERS.find(item => item.id === requested)?.id ?? lastFilter
   function setFilter(value: ProjectListFilter) {
@@ -1730,8 +1761,8 @@ function ProjectsGallery() {
         <EmptyState
           icon={FolderKanban}
           title="No projects yet"
-          description="Create one outcome, then add its next concrete task."
-          action={<Button size="sm" data-context-add="New project" onClick={openCreateForm} iconLeft={<Plus size={14} />}>Create project</Button>}
+          description="Your shared projects will appear here. Check today’s work or ask a teammate."
+          action={<Link className="underline" to="/daily?view=today">See Today</Link>}
         />
       ) : (
         <div className="space-y-4">

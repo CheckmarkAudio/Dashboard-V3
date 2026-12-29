@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, Check, Inbox, Loader2, Plus } from 'lucide-react'
 import TaskRequestModal from './requests/TaskRequestModal'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import {
   fetchStudioAssignedTasks,
@@ -46,7 +47,7 @@ export function StudioAssignedTasksCard() {
   return (
     <AssignmentBoardBody
       emptyTitle="No studio tasks yet"
-      emptyBody="Add room-tagged tasks from Assign → Studio. They'll group here under Control Room · Studio A · Studio B."
+      emptyBody="Your team’s room assignments will appear here. General requests go to an admin for review."
       queryKeyPrefix="studio-assigned-tasks"
       queryFn={fetchStudioAssignedTasks}
       sectionedByStudioSpace
@@ -77,7 +78,7 @@ function AssignmentBoardBody({
   showSchedule?: boolean
   sectionedByStudioSpace?: boolean
 }) {
-  const { profile } = useAuth()
+  const { profile,isAdmin } = useAuth()
   const queryClient = useQueryClient()
   const [showCompleted, setShowCompleted] = useState(false)
   // 2026-05-17 (Task tweaks PR) — Priority filter, per-session.
@@ -268,16 +269,17 @@ function AssignmentBoardBody({
         }) : visibleTasks.map(row)}
         </div>
       </div>
-      {sectionedByStudioSpace && (
+      {sectionedByStudioSpace && isAdmin && <Link className="block p-3 underline focus-ring" to="/admin/templates#studio">Assign a studio task</Link>}
+      {sectionedByStudioSpace && !isAdmin && (
         <div className="shrink-0 mt-2">
           <button
             type="button"
             onClick={() => setRequestModalOpen(true)}
             className="w-full inline-flex items-center justify-center gap-2 h-9 px-3 rounded-xl border-2 border-gold-muted bg-gold/12 text-gold text-[13px] font-bold tracking-tight hover:bg-gold/20 hover:border-gold transition-colors focus-ring"
-            aria-label="Request a new studio task"
+            aria-label="Request a general team task"
           >
             <Plus size={14} strokeWidth={2.4} aria-hidden="true" />
-            New Task
+            Request a general team task
           </button>
         </div>
       )}

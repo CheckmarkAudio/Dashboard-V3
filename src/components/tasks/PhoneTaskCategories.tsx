@@ -19,13 +19,13 @@ export const useTaskCategories = () => useContext(Context)
 
 // Personal organization is separate from shared production stages and Watch list routing.
 // Store IDs only for task membership, never copies of task content.
-export function TaskCategoryProvider({ owner, enabled, children }: {
-  owner: string; enabled: boolean; children: ReactNode
+export function TaskCategoryProvider({ owner, enabled, children, startAll }: {
+  owner: string; enabled: boolean; children: ReactNode; startAll?: boolean
 }) {
   const key = 'checkmark:task-categories:v1:' + owner
   const { toast } = useToast()
   const [state, setState] = useState(() => {
-    try { return readCategories(localStorage.getItem(key)) } catch { return readCategories(null) }
+    try { const saved=readCategories(localStorage.getItem(key)); return startAll ? {...saved,active:null} : saved } catch { return readCategories(null) }
   })
   const latest = useRef(state)
   useEffect(() => {

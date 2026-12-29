@@ -1108,3 +1108,11 @@ Signature: CODEX:
 - NEEDS-WORKER-TEST: Check a signed-in member and admin, physical-device keyboard behavior, and the installed app. Compare the admin dialog with open PR #301 before implementing its redesign. The employee update is on local branch `codex/employee-task-request-usability`.
 
 CODEX:
+
+## 2026-12-29 15:30 MST - CODEX - Today and workspace usability release
+
+- The owner requested implementation and publication of the workspace assessment. The default signed-in entry now opens Today in My Tasks. The Projects start preference is per account on this device. Existing installed launch URLs work with either choice, and direct links remain available.
+- Today reads current assignments, private reminders, requests, shifts and studio bookings. It prioritizes due work, labels overdue items, offers Do first and Undo, and keeps pending, scheduled and restricted work separate. The admin review link uses the waiting request count.
+- Made filters visible, connected request drafts, used a shared assignment form in Assign and Hub, and adapted the recipient and studio choices from the design reviewed in #301. Project checklists open ahead of layout settings. Also updated the messaging audience, schedule search, phone bookings and upload feedback.
+- Verification covered 161 automated tests, a production build and the release bundle check. Local Chrome and WebKit runs covered member and admin screens, including widths of 320, 390, 820 and 1280 pixels. Simulated saves covered completion and undo, private reminders, partial submissions, member and studio assignments and media retry. The tests used isolated sample data. No schema, role or credential changes.
+- NEEDS-WORKER-TEST: Run the first-day prompts with new staff and leads on installed devices. Verify invitation handling, assistive technology, keyboard and safe areas, reconnect, and both sides of a real assignment using dedicated test accounts. Web deployment uses the existing GitHub and Vercel checks.

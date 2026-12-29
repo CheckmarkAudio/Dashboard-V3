@@ -50,19 +50,19 @@ export function TaskDates({ startDate, dueDate, onStart, onDue }: DateFields) {
   const input = 'mt-1 block w-full min-w-0 rounded-lg border border-border bg-surface px-2 py-2 text-[13px] text-text focus-ring'
   return (
     <div className="col-span-full min-w-0">
-      <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-text-muted">
-        <label className="min-w-0">Start date
+      <div className="task-date-fields grid grid-cols-2 max-[379px]:grid-cols-1 gap-2 text-xs font-semibold text-text-muted">
+        <label className="min-w-0">Start date (optional)
           <input type="date" className={input} value={startDate} max={dueDate || undefined}
             aria-invalid={invalid} onChange={event => onStart(event.target.value)} />
         </label>
-        <label className="min-w-0">Due date
+        <label className="min-w-0">Due date (optional)
           <input type="date" className={input} value={dueDate} min={startDate || undefined}
             aria-invalid={invalid} onChange={event => onDue(event.target.value)} />
         </label>
       </div>
       {invalid
         ? <p className="mt-1 text-xs text-rose-400" role="alert">The start date must be on or before the due date.</p>
-        : <p className="mt-1 text-xs text-text-muted">Leave start blank to activate immediately. Dates use Mountain time.</p>}
+        : <p className="mt-1 text-xs text-text-muted">Starts immediately unless scheduled. Dates use Mountain time.</p>}
     </div>
   )
 }

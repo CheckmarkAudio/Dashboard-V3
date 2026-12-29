@@ -10,7 +10,20 @@ export default function WorkspaceJump({ links }: { links: Destination[] }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
-  const results = links.filter(link => link.label.toLowerCase().includes(query.trim().toLowerCase()))
+  const aliases: Record<string, string> = {
+    '/daily?view=today':'my day next task today',
+    '/calendar?view=time-off':'time off vacation holiday leave day off unavailable',
+    '/calendar?view=mine':'my shifts work hours weekly schedule change shift',
+    '/admin/templates':'assign tasks delegate studio task',
+    '/admin?view=requests':'approval approve requests',
+    '/messages':'direct message dm chat coworker',
+    '/content':'project chats channels',
+    '/sessions':'bookings studio sessions',
+    '/add-media':'upload file media',
+  }
+  const words = query.trim().toLowerCase().replace(/-/g, ' ').split(/\s+/)
+  const results = links.filter(link => words.every(word =>
+    (link.label.toLowerCase() + ' ' + (aliases[link.to] ?? '')).includes(word)))
   const close = () => { setOpen(false); setQuery('') }
   const go = (to: string) => { close(); navigate(to) }
 

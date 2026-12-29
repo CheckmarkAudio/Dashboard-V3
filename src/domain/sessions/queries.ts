@@ -23,6 +23,7 @@ export interface SessionListItem {
   date: string
   startTime: string
   endTime: string
+  assignedTo?: string | null
   engineer: string
   studio: string
   /** UI status label: 'Confirmed' | 'Pending' | 'Cancelled' | 'Completed' */
@@ -127,6 +128,7 @@ export async function loadSessionsWindow(): Promise<SessionListItem[]> {
       date: row.session_date,
       startTime: row.start_time,
       endTime: row.end_time,
+      assignedTo: row.assigned_to,
       engineer: workingMember ? (nameById.get(workingMember) ?? 'Unassigned') : 'Unassigned',
       studio: row.room ?? 'TBD',
       status: titleCaseStatus(row.status),

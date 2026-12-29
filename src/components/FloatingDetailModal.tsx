@@ -108,7 +108,7 @@ export default function FloatingDetailModal({
 
   // Autofocus the panel so keyboard users can tab inside immediately.
   const panelRef = useRef<HTMLDivElement | null>(null)
-  useFocusTrap(panelRef, Boolean(initialFocusRef), initialFocusRef)
+  useFocusTrap(panelRef, true, initialFocusRef ?? panelRef)
   useEffect(() => {
     if (!initialFocusRef) panelRef.current?.focus()
   }, [initialFocusRef])

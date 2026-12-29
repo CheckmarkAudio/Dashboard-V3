@@ -1,0 +1,14 @@
+.assign-drafts .assign-recipients {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:6px;padding:6px;max-height:260px}
+.assign-recipients button {min-height:44px;border:1px solid transparent;border-radius:9px;padding:6px 9px}
+.assign-recipients button[aria-pressed=true]{border-color:var(--color-gold)}
+.assign-recipients button span.flex-1 {white-space:normal;overflow-wrap:anywhere}
+.assign-drafts button {min-height:44px}
+.assign-drafts input,.assign-drafts textarea {font-size:16px;min-width:0}
+.assign-drafts input[type=date] {width:100%;max-width:100%}
+@media(max-width:490px){
+  .assign-drafts>div:first-child button {padding:4px 7px;font-size:12px;flex:1}
+  .assign-drafts>div:first-child button svg {display:none}
+  .assign-drafts .assign-recipients {grid-template-columns:1fr;max-height:208px}
+  .assign-drafts .grid-cols-2{min-width:0}
+  .assign-drafts .task-date-fields {grid-template-columns: minmax(0,1fr)}
+}

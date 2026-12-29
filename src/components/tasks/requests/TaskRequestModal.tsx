@@ -12,7 +12,7 @@ import {
   type RecurrenceFrequency,
 } from './formAtoms'
 
-interface RequestDraft {
+export interface RequestDraft {
   tempId: string
   title: string
   description: string
@@ -22,7 +22,7 @@ interface RequestDraft {
   recurrence: RecurrenceFrequency
 }
 
-function emptyRequestDraft(): RequestDraft {
+export function emptyRequestDraft(): RequestDraft {
   return {
     tempId:
       typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -43,12 +43,17 @@ function needsTitle(draft: RequestDraft) {
   )
 }
 
-export default function TaskRequestModal({ onClose }: { onClose: () => void }) {
+export default function TaskRequestModal({ onClose, initialDrafts, keepDrafts }: {
+  onClose: () => void
+  initialDrafts?: RequestDraft[]
+  keepDrafts?: (rows: RequestDraft[]) => void
+}) {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const formId = useId()
   const firstTitleRef = useRef<HTMLInputElement>(null)
-  const [drafts, setDrafts] = useState<RequestDraft[]>(() => [emptyRequestDraft()])
+  const [drafts, setDrafts] = useState<RequestDraft[]>(() => initialDrafts?.length ? initialDrafts : [emptyRequestDraft()])
+  const dismiss = () => { keepDrafts?.(drafts); onClose() }
   const [focusDraftId, setFocusDraftId] = useState<string>()
   const [submissionMessage, setSubmissionMessage] = useState<string>()
 
@@ -98,6 +103,7 @@ export default function TaskRequestModal({ onClose }: { onClose: () => void }) {
         return
       }
       toast(`${sent === 1 ? 'Task request' : `${sent} task requests`} submitted for approval.`, 'success')
+      keepDrafts?.([])
       onClose()
     },
     onError: (err) => {
@@ -123,7 +129,7 @@ export default function TaskRequestModal({ onClose }: { onClose: () => void }) {
 
   return (
     <FloatingDetailModal
-      onClose={onClose}
+      onClose={dismiss}
       title={drafts.length === 1 ? 'Request a task' : 'Request tasks'}
       maxWidth={680}
       initialFocusRef={firstTitleRef}
@@ -132,11 +138,11 @@ export default function TaskRequestModal({ onClose }: { onClose: () => void }) {
         <div className="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
-            onClick={onClose}
+            onClick={dismiss}
             disabled={isPending}
             className="hidden min-h-11 items-center px-3 py-2 rounded-xl text-[13px] font-semibold text-text-muted hover:text-text focus-ring disabled:opacity-50 sm:inline-flex"
           >
-            Cancel
+            {keepDrafts ? 'Keep draft' : 'Cancel'}
           </button>
           <button
             type="submit"
@@ -152,7 +158,7 @@ export default function TaskRequestModal({ onClose }: { onClose: () => void }) {
     >
       <form id={formId} onSubmit={handleSubmit} className="space-y-3">
         <p className="text-sm text-text-muted">
-          Approved requests appear in My Tasks.
+          An admin reviews your request. Approved tasks appear in My Tasks and are visible to the team.
         </p>
         {submissionMessage && (
           <p role="alert" className="rounded-lg border border-border bg-surface-alt px-3 py-2 text-sm text-text">
@@ -260,6 +266,7 @@ function RequestDraftCard({
         )}
       </div>
 
+      <details open={!!draft.description || draft.recurrence!=='off'}><summary className="cursor-pointer py-3 text-sm font-semibold">Description &amp; repeat</summary>
       <label className="block text-xs font-semibold text-text-muted">
         Description <span className="font-normal">(optional)</span>
         <textarea
@@ -275,6 +282,7 @@ function RequestDraftCard({
         value={draft.recurrence}
         onChange={(recurrence) => onChange({ recurrence })}
       />
+      </details>
     </section>
   )
 }

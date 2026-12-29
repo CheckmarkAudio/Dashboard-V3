@@ -7,7 +7,7 @@ import { Button, EmptyState, PageHeader } from '../../components/ui'
 import WorkspacePanel from '../../components/dashboard/WorkspacePanel'
 import { ADMIN_WIDGET_DEFINITIONS } from '../../components/dashboard/widgetRegistry'
 import MemberHighlights, { SocialStatsBar } from '../../components/members/MemberHighlights'
-import QuickAssignModal from '../../components/admin/QuickAssignModal'
+import QuickAssignModal from '../../components/tasks/requests/MultiTaskCreateModal'
 import { AdminSectionNavItem, type AdminSection } from '../../components/admin/AdminSectionNavItem'
 import type { AdminWidgetId } from '../../domain/workspaces/types'
 import {
@@ -154,7 +154,7 @@ export default function AdminHub() {
   useDocumentTitle('Dashboard - Checkmark Workspace')
   const { isAdmin, appRole, profile } = useAuth()
   const [viewMode, setViewMode] = useState<DashboardViewMode>('command')
-  const [activePaneId, setActivePaneId] = useSavedTab<DashboardPaneId>('dashboard','command',DASHBOARD_PANES.map(p=>p.key))
+  const [activePaneId, setActivePaneId] = useSavedTab<DashboardPaneId>('dashboard','command',DASHBOARD_PANES.map(p=>p.key), new URLSearchParams(window.location.search).get('view') === 'requests' ? 'requests' : undefined)
   const activePane =
     DASHBOARD_PANES.find((pane) => pane.key === activePaneId) ?? DEFAULT_DASHBOARD_PANE
   const ActiveIcon = activePane.icon

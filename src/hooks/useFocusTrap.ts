@@ -26,7 +26,9 @@ export function useFocusTrap(
     })
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return
+      if (e.key !== 'Tab' || e.defaultPrevented) return
+      const current = document.activeElement?.closest('[role="dialog"],dialog')
+      if (current && current !== container.closest('[role="dialog"],dialog') && !current.contains(container)) return
       const focusables = focusableElements()
       const first = focusables[0]
       const last = focusables[focusables.length - 1]

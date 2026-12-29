@@ -65,15 +65,20 @@ type NavLinkDef = {
  * gets the gold `focus-ring` treatment automatically.
  */
 function NavItem({ link, onNavigate }: { link: NavLinkDef; onNavigate: () => void }) {
+  const location=useLocation()
+  const view=new URLSearchParams(location.search).get('view')
+  const queryView=new URLSearchParams(link.to.split('?')[1]).get('view')
+  const activeView=queryView?view===queryView:!['mine','time-off','today','requests'].includes(view??'')
   return (
     <NavLink
+      aria-current={activeView?"page":false}
       to={link.to}
       end={link.to === '/' || link.to === '/admin'}
       onClick={onNavigate}
       className={({ isActive }) =>
         [
           'workspace-nav-item relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 focus-ring',
-          isActive
+          isActive && activeView
             ? 'bg-white/[0.08] text-gold before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-[3px] before:h-5 before:rounded-r-full before:bg-gold'
             : 'text-text-muted hover:bg-white/[0.04] hover:text-text',
         ].join(' ')
@@ -91,6 +96,9 @@ function NavItem({ link, onNavigate }: { link: NavLinkDef; onNavigate: () => voi
    generic original name. The route URL stays as `/content` so existing
    bookmarks still work. */
 const mainLinks: NavLinkDef[] = [
+  { to: '/daily?view=today', icon: CheckSquare, label: 'Today' },
+  { to: '/calendar?view=mine', icon: Calendar, label: 'My schedule' },
+  { to: '/calendar?view=time-off', icon: Calendar, label: 'Request time off' },
   { to: APP_ROUTES.member.overview, icon: LayoutDashboard, label: 'Overview' },
   { to: APP_ROUTES.member.tasks, icon: CheckSquare, label: 'Tasks' },
   { to: APP_ROUTES.member.projects, icon: FolderKanban, label: 'Projects' },
@@ -122,6 +130,7 @@ const adminLinks: NavLinkDef[] = [
   // oversight). Distinct from the Overview icon (LayoutDashboard)
   // so the two don't look identical in the top nav.
   { to: APP_ROUTES.admin.hub, icon: Gauge, label: 'Admin dashboard' },
+  { to: '/admin?view=requests', icon: ClipboardList, label: 'Review requests' },
   { to: APP_ROUTES.admin.templates, icon: ClipboardList, label: 'Assign' },
   // PR #49 — Members nav link points at `admin.members`
   // (`/admin/my-team`). Both `/admin/team` and `/admin/my-team`

@@ -234,6 +234,12 @@ Check the admin redesign in [PR #301](https://github.com/CheckmarkAudio/Dashboar
 
 <span style="color:#2563eb">NEEDS-WORKER-TEST</span>: Ask a worker to submit two requests with different dates and explain where to find them while they wait for approval. Include iPhone keyboard and safe-area checks on an installed build.
 
+### 2026-12-29 - Today and shared assignment form
+
+The signed-in entry and existing installed start URLs open Today by default. Today uses the same records as My Tasks and has a per-account start preference on this device. Explicit project URLs still open the project. Select **All tasks** for the full list, including upcoming and pending work. The employee Studio action identifies itself as a general team request because the current request record has no room field.
+
+Assign and Hub now share the combined form with member and studio choices. The separate room entry retains its room context. The form names the recipients, gives each task a priority and optional dates, and keeps the existing template import. The older #301 branch was used for design comparison only.
+
 ## Open Decisions
 
 <span style="color:#2563eb">NEEDS-WORKER-TEST</span>: Confirm whether employees understand "Studio Tasks" vs "Team Tasks" and whether the Main View / Widget View toggle feels obvious.

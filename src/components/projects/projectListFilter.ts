@@ -3,10 +3,11 @@ import type { ProjectStatus } from '../../lib/queries/projects'
 export type ProjectListFilter = 'all' | 'active' | 'new' | 'progress' | 'caught-up' | 'completed' | 'closed'
 
 export const PROJECT_LIST_FILTERS: { id: ProjectListFilter; label: string }[] = [
-  { id: 'progress', label: 'In Progress' },
-  { id: 'caught-up', label: 'All caught up' },
-  { id: 'completed', label: 'Complete' },
-  { id: 'closed', label: 'Closed' },
+  { id: 'active', label: 'Active' },
+  { id: 'progress', label: 'In progress' },
+  { id: 'caught-up', label: 'Caught up' },
+  { id: 'completed', label: 'Completed' },
+  { id: 'closed', label: 'Paused' },
   { id: 'all', label: 'All' },
 ]
 

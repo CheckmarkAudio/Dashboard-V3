@@ -2,8 +2,10 @@ import AudioWordmark, { HeadsetMark } from '../AudioWordmark'
 import CompanionBadge from './CompanionBadge'
 import QuickKeys from '../QuickKeys'
 import MediaShortcut from '../media/MediaShortcut'
-import { useRef, type ComponentType } from 'react'
+import { useMediaQuery } from '../../hooks/useDesktopWorkspace'
+import { useRef, useState, type ComponentType } from 'react'
 import QuickTask from '../tasks/QuickTask'
+import TaskRequestModal, {type RequestDraft} from '../tasks/requests/TaskRequestModal'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Images, Calendar, CheckSquare, FolderKanban, Menu, MessageSquare, MessagesSquare, type LucideProps } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -27,7 +29,11 @@ export default function WorkbenchHeader({ openMenu, links }: {
   openMenu: () => void
   links: { to: string; label: string; icon: ComponentType<LucideProps> }[]
 }) {
-  const { profile } = useAuth()
+  const { profile, isAdmin } = useAuth()
+  const tablet=useMediaQuery('(max-width:1099px)')
+  const [requestOpen,setRequestOpen]=useState(false)
+  const [drafts,setDrafts]=useState<RequestDraft[]>([])
+  const taskTitle=useRef<HTMLInputElement>(null)
   const unread = useDmUnreadCount()
   const navigate = useNavigate()
   const dialog = useRef<HTMLDialogElement>(null)
@@ -48,15 +54,21 @@ export default function WorkbenchHeader({ openMenu, links }: {
     </div>
     <div className="workbench-navigation">
       <nav aria-label="Quick navigation">{tabs.map(({ to, label, Icon }) => <NavLink key={to} to={to} state={to === '/daily' ? { myTasks: true } : undefined} className={`focus-ring${to === '/messages' ? ' workbench-messages' : ''}`}><Icon size={18}/><span>{label}</span>{to === '/messages' && unread > 0 && <b aria-label={`${unread} unread messages`}>{unread > 99 ? '99+' : unread}</b>}</NavLink>)}
-        <button type="button" onClick={() => dialog.current?.showModal()} className="focus-ring shrink-0 rounded-lg px-3 bg-gold text-black text-sm font-bold hover:brightness-110">+ Task</button>
+        <button type="button" onClick={event => {
+          event.currentTarget.focus({preventScroll:true})
+          if (!isAdmin) return setRequestOpen(true)
+          dialog.current?.showModal()
+          taskTitle.current?.focus()
+        }} className="focus-ring shrink-0 rounded-lg px-3 bg-gold text-black text-sm font-bold hover:brightness-110">{isAdmin?'+ Task':'Request task'}</button>
       </nav>
-      <dialog ref={dialog} className="m-auto w-[min(92vw,490px)] bg-surface text-text rounded-2xl p-5 backdrop:bg-black/60" aria-label="Add to My Tasks">
+      {requestOpen && !isAdmin && <TaskRequestModal initialDrafts={drafts} keepDrafts={setDrafts} onClose={()=>setRequestOpen(false)}/>}
+      {isAdmin && <dialog ref={dialog} className="m-auto w-[min(92vw,490px)] bg-surface text-text rounded-2xl p-5 backdrop:bg-black/60" aria-label="Add to My Tasks">
         <div className="flex justify-between items-center mb-3"><strong>My Tasks · Visible to team</strong>
           <button type="button" className="focus-ring p-2" onClick={() => dialog.current?.close()}>Close</button>
         </div>
-        <QuickTask onCreated={() => dialog.current?.close()} />
-      </dialog>
-      <QuickSend compact/>
+        <QuickTask input={taskTitle} onCreated={() => dialog.current?.close()} />
+      </dialog>}
+      {tablet ? <details className="tablet-send"><summary className="focus-ring">Quick Send</summary><QuickSend compact/></details> : <QuickSend compact/>}
     </div>
   </header>
 }
