@@ -24,6 +24,9 @@ export interface SessionListItem {
   startTime: string
   endTime: string
   assignedTo?: string | null
+  googleEventId?: string | null
+  googleSyncStatus?: 'pending' | 'syncing' | 'synced' | 'error'
+  googleSyncError?: string | null
   engineer: string
   studio: string
   /** UI status label: 'Confirmed' | 'Pending' | 'Cancelled' | 'Completed' */
@@ -77,7 +80,7 @@ export async function loadSessionsWindow(): Promise<SessionListItem[]> {
   const [sessionsRes, membersRes] = await Promise.all([
     supabase
       .from('sessions')
-      .select('id, client_name, session_date, start_time, end_time, session_type, status, room, notes, created_by, assigned_to')
+      .select('id, client_name, session_date, start_time, end_time, session_type, status, room, notes, created_by, assigned_to, google_event_id, google_sync_status, google_sync_error')
       .gte('session_date', lookbackYMD)
       .order('session_date', { ascending: false })
       .order('start_time', { ascending: true })
@@ -106,6 +109,9 @@ export async function loadSessionsWindow(): Promise<SessionListItem[]> {
     notes: string | null
     created_by: string | null
     assigned_to: string | null
+    google_event_id: string | null
+    google_sync_status: SessionListItem['googleSyncStatus'] | null
+    google_sync_error: string | null
   }>
 
   // Upcoming first (today and after, ascending), then past (descending).
@@ -129,6 +135,9 @@ export async function loadSessionsWindow(): Promise<SessionListItem[]> {
       startTime: row.start_time,
       endTime: row.end_time,
       assignedTo: row.assigned_to,
+      googleEventId: row.google_event_id,
+      googleSyncStatus: row.google_sync_status ?? 'pending',
+      googleSyncError: row.google_sync_error,
       engineer: workingMember ? (nameById.get(workingMember) ?? 'Unassigned') : 'Unassigned',
       studio: row.room ?? 'TBD',
       status: titleCaseStatus(row.status),

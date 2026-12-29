@@ -1,7 +1,7 @@
 import { useSavedTab } from '../hooks/useSavedTab'
 import BookingDetailModal, {type BookingDetail} from '../components/calendar/BookingDetailModal'
 import { taskCalendarDate } from '../lib/taskDates'
-import { useLocation } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import './BookingRows.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -65,8 +65,14 @@ function StatusLabel({ status }: { status: string }) {
 export default function Sessions() {
   useDocumentTitle('Booking Agent - Checkmark Workspace')
   const { isAdmin } = useAuth()
-  const requested = new URLSearchParams(useLocation().search).get('session')
-  const [detailId,setDetailId] = useState<string|null>(requested)
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('session')
+  function setDetailId(id: string | null) {
+    const next = new URLSearchParams(params)
+    if (id) next.set('session', id)
+    else next.delete('session')
+    setParams(next, { replace: true })
+  }
 
   // 2026-05-17 — admin-only fetch of the full sessions library for
   // CSV/PDF export. Distinct from `loadSessionsWindow` (used by the
@@ -167,7 +173,7 @@ export default function Sessions() {
     }
   }, [sessions, applyHighlight])
 
-  const detail=sessions.find(s=>s.id===detailId)
+  const detail=sessions.find(s=>s.id===requested)
   const formatHour=(clock:string)=>new Date('2000-01-01T'+clock).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})
   const filtered = activeCategory === 'All'
     ? sessions
