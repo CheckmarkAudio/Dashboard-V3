@@ -1,32 +1,44 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 
-const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+const FOCUSABLE = 'a[href], button:not(:disabled), textarea:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])'
 
-export function useFocusTrap(containerRef: RefObject<HTMLElement | null>, active: boolean) {
+export function useFocusTrap(
+  containerRef: RefObject<HTMLElement | null>,
+  active: boolean,
+  initialFocusRef?: RefObject<HTMLElement | null>,
+) {
   const previousFocus = useRef<HTMLElement | null>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return
     previousFocus.current = document.activeElement as HTMLElement
 
     const container = containerRef.current
     if (!container) return
 
-    const focusFirst = () => {
-      const first = container.querySelector<HTMLElement>(FOCUSABLE)
-      first?.focus()
-    }
-    requestAnimationFrame(focusFirst)
+    const focusableElements = () => Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE))
+      .filter(element => element.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible')
+
+    const initial = initialFocusRef?.current
+    initial?.focus()
+    const focusFrame = initial ? undefined : requestAnimationFrame(() => {
+      focusableElements()[0]?.focus()
+    })
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return
-      const focusables = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE))
-      if (focusables.length === 0) { e.preventDefault(); return }
-
+      const focusables = focusableElements()
       const first = focusables[0]
       const last = focusables[focusables.length - 1]
       if (!first || !last) {
         e.preventDefault()
+        return
+      }
+
+      if (initialFocusRef && !container.contains(document.activeElement)) {
+        e.preventDefault()
+        const target = e.shiftKey ? last : first
+        target.focus()
         return
       }
 
@@ -39,8 +51,9 @@ export function useFocusTrap(containerRef: RefObject<HTMLElement | null>, active
 
     document.addEventListener('keydown', handleKeyDown)
     return () => {
+      if (focusFrame !== undefined) cancelAnimationFrame(focusFrame)
       document.removeEventListener('keydown', handleKeyDown)
       previousFocus.current?.focus()
     }
-  }, [active, containerRef])
+  }, [active, containerRef, initialFocusRef])
 }

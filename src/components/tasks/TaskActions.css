@@ -20,6 +20,8 @@
   }
 }
 .task-action-popover:popover-open { opacity: 1; transform: none }
+/* Native popovers otherwise paint above the floating dialog's overlay. */
+body:has(> .app-dialog-overlay) .task-action-popover:not(.app-dialog-overlay *) { visibility: hidden }
 @supports not selector(:popover-open) {
   .task-action-popover { display: none; z-index: 100; opacity: 1; transform: none }
 }

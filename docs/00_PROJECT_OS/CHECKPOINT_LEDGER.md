@@ -1098,3 +1098,13 @@ Signature: CODEX:
 - Release pending normal PR and production checks. Preview backend isolation remains unchanged.
 
 - Director added a brighter-gray page request before release. Updated the page fills while preserving the wood, and included it in the release announcement.
+
+## 2026-12-29 12:17 MST - CODEX - Employee task request usability
+
+- Reviewed the Checkmark Workspace project conversations and compared the task-first plan with `main` at `b4537fd`.
+- Updated `TaskRequestModal.tsx`, `FloatingDetailModal.tsx`, `useFocusTrap.ts`, `TaskActions.css`, and `TaskShortcuts.tsx`. The request form focuses the title, shows one flame toggle, and retains drafts the server could not confirm. Floating dialogs stay above task row actions.
+- Updated `docs/ux/TASKS_PAGE_REDESIGN_PLAN.md` with the employee flow and acceptance checks. The broader usability plan follows the existing Tasks and Projects priority.
+- Verification covered 157 automated tests, the production build, and the release-bundle guard. Local synthetic browser checks covered Chromium at 320px and 1440px and WebKit at 390px and 820px in light and dark modes, including draft focus, the request payload, partial failure, and retry. No production request was submitted during verification.
+- NEEDS-WORKER-TEST: Check a signed-in member and admin, physical-device keyboard behavior, and the installed app. Compare the admin dialog with open PR #301 before implementing its redesign. The employee update is on local branch `codex/employee-task-request-usability`.
+
+CODEX:

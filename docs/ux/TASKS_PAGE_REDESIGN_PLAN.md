@@ -226,6 +226,14 @@ Verification:
 
 - `npm run build` passed
 
+### 2026-12-29 - Employee task requests
+
+The employee dialog starts in Task title and puts one Priority flame before the dates. Add task focuses the next title. The footer shows the number of requests ready for approval. On a mixed result, the form keeps the unconfirmed drafts and reports how many requests the server confirmed. The existing approval action, date format, and request fields still carry the submitted details.
+
+Check the admin redesign in [PR #301](https://github.com/CheckmarkAudio/Dashboard-V3/pull/301) against current Assign, Studio, and Hub entry points. Verify member-card selection, Studio A and Studio B, template imports, and each existing room context. Test task entry from the current phone Public group, as well as desktop My Tasks and Studio Tasks.
+
+<span style="color:#2563eb">NEEDS-WORKER-TEST</span>: Ask a worker to submit two requests with different dates and explain where to find them while they wait for approval. Include iPhone keyboard and safe-area checks on an installed build.
+
 ## Open Decisions
 
 <span style="color:#2563eb">NEEDS-WORKER-TEST</span>: Confirm whether employees understand "Studio Tasks" vs "Team Tasks" and whether the Main View / Widget View toggle feels obvious.

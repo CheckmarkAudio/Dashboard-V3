@@ -68,7 +68,7 @@ export function TaskActions({ task, children, onDelete, title = 'Priority, dates
       if (!anchor?.contains(event.target as Node)) { setHover(false); setMode('closed') }
     }
     function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && box && getComputedStyle(box).visibility !== 'hidden') {
         setHover(false)
         setMode('closed')
         anchor?.querySelector('button')?.focus()
