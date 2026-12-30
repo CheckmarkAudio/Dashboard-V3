@@ -55,7 +55,6 @@
   .fixed.inset-0:is(.z-50, .z-\[60\], .app-dialog-overlay) > .absolute.overflow-y-auto { padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .fixed.inset-0:is(.z-50, .z-\[60\], .app-dialog-overlay) :is(button, [role=button], a.inline-flex, summary):not([role=tab]) { min-height: 44px; }
   .fixed.inset-0:is(.z-50, .z-\[60\], .app-dialog-overlay) :is([aria-label^=Close], [aria-label*=" close" i]) { min-width: 44px; }
-  .workspace-mobile-drawer aside :is(a, button) { min-height: 44px; }
 
   [role=toolbar][aria-label="Attach media"] button { min-height: 44px; }
 
