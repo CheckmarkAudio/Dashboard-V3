@@ -1,0 +1,92 @@
+/* Same destinations, anchored at the trigger end of each layout. */
+.workbench-banner .workbench-menu {
+  display:flex; align-items:center; justify-content:center; gap:6px; padding:0 7px;
+  font-size:13px; font-weight:650;
+}
+.workbench-banner .workbench-menu:hover {background: #8883}
+@media (max-width:1099px) { .workbench-menu span {display:none} }
+
+.workspace-menu {
+  --menu-rule:color-mix(in srgb, var(--color-text) 13%, transparent);
+  --menu-fill:color-mix(in srgb, var(--color-text) 6%, var(--color-surface));
+  position:fixed; inset:0; z-index:50; color:var(--color-text);
+}
+.workspace-menu[hidden], .menu-grid[hidden] {display:none}
+.menu-backdrop {position:absolute; inset:0; background:#08080d73; touch-action:none}
+.menu-panel {
+  position:absolute; display:flex; flex-direction:column;
+  background:var(--color-surface); box-shadow:0 8px 40px #0003;
+  border-radius:16px; overflow:hidden; font:500 14px/1.25 var(--font-sans);
+}
+.workbench-shell .menu-panel {
+  left:10px; top:6px; width:min(410px, calc(100% - 20px)); max-height:calc(100% - 12px);
+  border:1px solid var(--menu-rule);
+}
+.phone-workspace .menu-panel {
+  bottom:0; left:0; right:0; margin:auto; max-width:540px;
+  max-height:calc(100dvh - env(safe-area-inset-top) - 18px);
+  padding-bottom:env(safe-area-inset-bottom); border-radius:22px 22px 0 0;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .phone-workspace .menu-panel {animation:app-sheet-up 170ms ease-out}
+}
+.menu-heading {
+  display:flex; align-items:center; flex:none; padding:5px 8px 5px 18px;
+  border-bottom:1px solid var(--menu-rule);
+}
+.menu-heading strong {font-size:20px; letter-spacing:-.03em; margin-right:auto}
+.workspace-menu .menu-heading > button {
+  display:grid; place-items:center; height:44px; width:44px; min-width:44px;
+  padding:0; border:0; border-radius:12px; margin:0; color:inherit; background:none;
+}
+.menu-heading .workspace-jump :is(span,kbd) {display:none}
+.menu-heading button > svg {width:20px;height:20px}
+.menu-scroll {overflow-y:auto; overscroll-behavior:contain; padding:12px 14px}
+.menu-grid,.menu-utilities {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px}
+.workspace-menu .menu-destination,.menu-utilities > button {
+  display:flex; align-items:center; gap:9px; padding:7px 10px; min-height:44px;
+  color:inherit; border-radius:10px; text-decoration:none; overflow-wrap:anywhere;
+  font-size:14px; font-weight:600; line-height:1.2;
+}
+.menu-destination svg,.menu-utilities svg {flex:none; color:var(--color-text-muted)}
+.menu-pages .menu-destination {background:var(--menu-fill)}
+.workspace-menu :is(.menu-destination, .menu-heading > button, .menu-utilities > button, .menu-disclosure):hover {
+  background:var(--color-surface-hover)
+}
+.workspace-menu .menu-grid .menu-destination[aria-current="page"] {
+  background:var(--color-gold); color:#17171a;
+}
+.menu-destination[aria-current="page"] svg {color:inherit}
+.workspace-menu .app-quick-send,.menu-section {
+  margin-top:12px; border:none; border-top:1px solid var(--menu-rule); padding:0;
+}
+.workspace-menu .app-quick-send {display:block}
+.workspace-menu .app-quick-send-heading,.menu-disclosure {
+  display:flex; align-items:center; gap:6px; min-height:38px; padding-inline:4px;
+  font-size:13px; font-weight:650; color:var(--color-text-muted);
+}
+.workspace-menu .app-quick-send-heading svg {width:15px}
+.workspace-menu .app-coworkers {
+  flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain; padding:3px;
+}
+.workspace-menu .app-coworker {
+  flex:none; max-width:95%; border:1px solid var(--menu-rule); background:var(--menu-fill); border-radius:24px;
+}
+.menu-disclosure {width:100%; min-height:44px; justify-content:space-between}
+.menu-disclosure[aria-expanded=true] svg {transform:rotate(180deg)}
+.menu-section .menu-grid {gap:0 6px}
+.menu-utilities {padding-top:8px}
+.workspace-menu .menu-utilities > button:not(.app-download-button) {
+  justify-content:flex-start; background:none; height:auto; border:none; text-align:left;
+}
+.menu-account small,.menu-account strong {display:block}
+.menu-account small {margin-top:2px; font-size:11px; color:var(--color-text-muted)}
+.menu-utilities > button:not(.menu-account) > span {display:inline}
+.menu-utilities :is(.app-download-button,.sample-preview-badge) {grid-column:1/-1; justify-content:center; max-width:none}
+.menu-utilities button.app-download-button {color:#17171a}
+.menu-utilities .app-download-button svg {color:inherit}
+.menu-disclosure[aria-expanded=false] {margin-bottom:-12px}
+@media (max-width:370px) {
+  .menu-scroll {padding-inline:9px}
+  .workspace-menu .menu-destination,.menu-utilities > button {font-size:13px; gap:6px; padding-inline:6px}
+}

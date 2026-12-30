@@ -7,7 +7,7 @@ import { useRef, useState, type ComponentType } from 'react'
 import QuickTask from '../tasks/QuickTask'
 import TaskRequestModal, {type RequestDraft} from '../tasks/requests/TaskRequestModal'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { Images, Calendar, CheckSquare, FolderKanban, Menu, MessageSquare, MessagesSquare, type LucideProps } from 'lucide-react'
+import { Images, Calendar, CheckSquare, FolderKanban, LayoutGrid, MessageSquare, MessagesSquare, type LucideProps } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import WorkspaceJump from '../WorkspaceJump'
 import QuickSend from '../messages/QuickSend'
@@ -25,7 +25,8 @@ const tabs = [
   { to: '/add-media', label: 'Media', Icon: Images },
   { to: '/messages', label: 'Messages', Icon: MessagesSquare },
 ]
-export default function WorkbenchHeader({ openMenu, links }: {
+export default function WorkbenchHeader({ openMenu, menuOpen, links }: {
+  menuOpen: boolean
   openMenu: () => void
   links: { to: string; label: string; icon: ComponentType<LucideProps> }[]
 }) {
@@ -39,7 +40,9 @@ export default function WorkbenchHeader({ openMenu, links }: {
   const dialog = useRef<HTMLDialogElement>(null)
   return <header className="workbench-header">
     <div className="workbench-banner">
-      <button type="button" className="workbench-menu focus-ring" aria-label="Open workspace menu" onClick={openMenu}><Menu size={21}/></button>
+      <button type="button" className="workbench-menu focus-ring" aria-label="Open workspace menu" aria-haspopup="dialog"
+        aria-expanded={menuOpen} aria-controls={menuOpen ? 'workspace-menu' : undefined} onClick={openMenu}>
+        <LayoutGrid size={19}/><span>Menu</span></button>
       <NavLink to="/projects" aria-label="Checkmark Audio Workspace · Projects" className="workbench-brand focus-ring">
         <HeadsetMark/>
         <span><AudioWordmark/><small>Workspace</small></span>

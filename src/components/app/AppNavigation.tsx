@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { CheckSquare, FolderKanban, Menu, MessagesSquare, Images, WifiOff } from 'lucide-react'
+import { CheckSquare, FolderKanban, LayoutGrid, MessagesSquare, Images, WifiOff } from 'lucide-react'
 import { useDmUnreadCount } from '../messages/useDmThreads'
 import { useQueryClient } from '@tanstack/react-query'
 
-export default function AppNavigation({ openMenu }: { openMenu: () => void }) {
+export default function AppNavigation({ openMenu, menuOpen }: { openMenu: () => void; menuOpen: boolean }) {
   const unread = useDmUnreadCount()
   return <nav className="app-bottom-nav" aria-label="Quick navigation">
     <NavLink to="/projects" className="focus-ring"><FolderKanban size={21}/><span>Projects</span></NavLink>
@@ -14,7 +14,8 @@ export default function AppNavigation({ openMenu }: { openMenu: () => void }) {
       <span>Messages</span>
     </NavLink>
     <NavLink to="/add-media" className="focus-ring"><Images size={21}/><span>Media</span></NavLink>
-    <button type="button" className="app-more-button focus-ring" onClick={openMenu}><Menu size={21}/><span>More</span></button>
+    <button type="button" className="focus-ring" aria-haspopup="dialog" aria-expanded={menuOpen}
+      aria-controls="workspace-menu" onClick={openMenu}><LayoutGrid size={21}/><span>Menu</span></button>
   </nav>
 }
 

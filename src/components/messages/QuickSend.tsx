@@ -14,7 +14,6 @@ import { Button, Modal, Textarea } from '../ui'
 import MemberAvatar from '../members/MemberAvatar'
 import { useDmDock } from './DmDockContext'
 import { useToast } from '../Toast'
-import InstallApp from '../app/InstallApp'
 
 /** One visible recipient button → paste into the focused field → Send. */
 export default function QuickSend({ compact = false }: { compact?: boolean }) {
@@ -94,17 +93,16 @@ export default function QuickSend({ compact = false }: { compact?: boolean }) {
         onKeyDown={event => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) event.currentTarget.form?.requestSubmit() }}/>
       <button type="submit" disabled={busy || !targetMember || !shareDraft.trim()} aria-label={targetMember ? 'Send to ' + targetMember.display_name : 'Send'}><Send size={16}/><span>{busy ? 'Sending…' : 'Send'}</span></button>
     </form> : <section className="app-quick-send" aria-label="Send a link or message to a coworker">
-      <div className="app-quick-send-heading"><Send size={20} aria-hidden="true"/><span>Send to coworker</span></div>
+      <div className="app-quick-send-heading"><Send size={20} aria-hidden="true"/><span>Quick Send</span></div>
       <div className="app-coworkers">
         {roster.isPending && <span role="status">Loading coworkers…</span>}
         {roster.isError && <Button variant="secondary" onClick={() => void roster.refetch()}>Reload coworkers</Button>}
         {!roster.isPending && !roster.isError && coworkers.length === 0 && <span>No active coworkers yet.</span>}
-        {coworkers.map(member => <button key={member.id} type="button" className="app-coworker focus-ring" onClick={() => { setError(''); setRecipient(member) }}>
+        {coworkers.map(member => <button key={member.id} type="button" className="app-coworker focus-ring" aria-label={`Send to ${member.display_name}`} onClick={() => { setError(''); setRecipient(member) }}>
           <MemberAvatar member={member} size="xs"/>
-          <span>Send to {member.display_name}</span>
+          <span>{member.display_name}</span>
         </button>)}
       </div>
-      <InstallApp />
     </section>}
     {createPortal(<div className="app-global-dialog"><Modal open={Boolean(recipient)} title={`Send to ${recipient?.display_name ?? 'coworker'}`} onClose={() => setRecipient(null)} locked={busy} hideCloseButton size="lg">
       <form onSubmit={event => { event.preventDefault(); void send() }} className="space-y-4">

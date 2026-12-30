@@ -31,35 +31,6 @@
   position:absolute; top:-5px; left:70%; min-width:17px; padding:0 4px; line-height:17px;
   border-radius:14px; font-size:10px; color:white; background:#bf3045; font-variant-numeric:tabular-nums;
 }
-.phone-workspace .workspace-mobile-drawer[hidden] {display:none}
-.phone-workspace .workspace-mobile-drawer > aside {
-  width:min(92vw,380px); padding:calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
-  overflow:auto; overscroll-behavior:contain;
-}
-.phone-workspace .workspace-mobile-drawer .phone-close {top:calc(8px + env(safe-area-inset-top));right:8px;display:grid;place-items:center;width:44px;height:44px}
-.phone-wordmark,.phone-account,.phone-account > button,.phone-shortcuts,
-.phone-workspace .workspace-mobile-drawer > aside > button:not(.phone-close) {display:flex;align-items:center;gap:10px;min-height:44px}
-.phone-wordmark {color:var(--brand-ink);margin-bottom:10px}
-.phone-wordmark .headset-mark {width:30px;height:30px}
-.phone-wordmark .audio-wordmark {width:min(48vw,165px)}
-.phone-account {justify-content:space-between;margin:10px 0}
-.phone-account > button {text-align:left}
-.phone-admin-links {display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
-.phone-admin-links a {
-  display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
-  background:var(--phone-fill);color:var(--color-text);border-radius:10px;font-size:14px;font-weight:650;
-}
-.phone-admin-links a:first-child {background:var(--color-gold);color:#17171a}
-.phone-account small {display:block;color:var(--color-text-muted)}
-.phone-workspace .workspace-mobile-drawer > aside > .h-full {height:auto}
-.phone-workspace .workspace-mobile-drawer nav {padding:0;overflow:visible}
-.phone-workspace .workspace-mobile-drawer .workspace-jump {width:100%;min-height:44px;max-width:none;margin:0}
-.phone-workspace .workspace-mobile-drawer .sample-preview-badge {display:block;max-width:none;margin-bottom:8px}
-.phone-workspace .workspace-mobile-drawer .app-quick-send {margin-top:12px;padding:10px 0;border:none}
-.phone-workspace .workspace-mobile-drawer .app-coworkers {flex-wrap:wrap}
-.phone-workspace .workspace-mobile-drawer .app-coworker {width:100%}
-.phone-shortcuts > button {min-height:44px}
-.phone-shortcuts > button span {display:inline}
 .phone-workspace .phone-title-row {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
 :root:root .phone-workspace .workspace-content :is(.phone-title-row,.studio-page-heading) h1 {
   margin:0; font:730 clamp(25px,7.4vw,32px)/1.15 var(--font-sans); letter-spacing:-.04em; color:var(--color-text);
