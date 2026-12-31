@@ -1,3 +1,5 @@
+import {GoogleBusy,useGoogleBusy} from '../components/calendar/GoogleBusy'
+import { Link } from 'react-router-dom'
 import { useSavedTab } from '../hooks/useSavedTab'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -382,10 +384,10 @@ export default function Calendar() {
   // any other value actually seen on a booking this week (e.g. a legacy
   // or unusual room string) so the filter never silently hides bookings.
   const studioFilterOptions = useMemo(() => {
-    const known = ['Studio B', 'Studio A', 'External Location', 'Virtual Session']
+    const known = ['Studio A', 'Studio B', 'External Location', 'Virtual Session']
     const seen = new Set(Object.keys(studioCounts))
     const extra = [...seen].filter((s) => !known.includes(s)).sort()
-    return [...known.filter((s) => s === 'Studio B' || seen.has(s)), ...extra]
+    return [...known.filter((s) => s === 'Studio A' || s === 'Studio B' || seen.has(s)), ...extra]
   }, [studioCounts])
 
   const bookingsByDate = useMemo(() => {
@@ -585,6 +587,9 @@ export default function Calendar() {
   const GRID_START_HOUR = 7
   const GRID_END_HOUR = 20
   const HOUR_PX = 76
+  const visibleDays=showMonthGrid ? monthGridDays(monthStart) : WEEK
+  const google=useGoogleBusy(visibleDays[0]!.key,visibleDays.length,selectedStudio,activeTab==='bookings')
+
 
   return (
     <>
@@ -741,12 +746,16 @@ export default function Calendar() {
           schedule, then the filter pills last. */}
       <header className="studio-page-heading">
         <div><h1>Calendar</h1></div>
+        <div className="studio-book-actions">
+        <Link to={'/calendar?view=rooms&date='+selectedDate} className="studio-primary focus-ring">Book Studio A or B →</Link>
         <button type="button" onClick={() => {
           const first = calendarDays.find(day => day.key >= TODAY_KEY)?.key
           setBookingPrefillDate(selectedDate >= TODAY_KEY && (showMonthGrid || WEEK.some(d => d.key === selectedDate)) ? selectedDate : first ?? TODAY_KEY)
           setShowBooking(true)
-        }} className="studio-primary focus-ring"><Plus size={18} /> Book a session</button>
+        }} className="focus-ring"><Plus size={16} /> Client session</button>
+        </div>
       </header>
+      {activeTab==='bookings'&&google.error&&<small role="alert"> Google busy times unavailable. Check before booking.</small>}
       <div className="calendar-filter-bar flex items-center gap-3 flex-wrap mb-3 min-w-0">
         <div className="flex items-center gap-2">
           {loading && <Loader2 size={14} className="animate-spin text-text-light" aria-label="Loading calendar" />}
@@ -924,13 +933,13 @@ export default function Calendar() {
             monthStart={monthStart}
             today={TODAY_KEY}
             selectedDate={selectedDate}
-            bookings={monthChips}
-            loading={monthLoading}
+            bookings={[...monthChips,...google.chips]}
+            loading={monthLoading||google.loading}
             onSelectDate={setSelectedDate}
             onMonthChange={changeMonth}
             onToday={() => { setMonthStart(new Date(new Date().getFullYear(), new Date().getMonth(), 1, 12)); setSelectedDate(TODAY_KEY) }}
           />
-          <CalendarDayCard key={monthTick} studioFilter={selectedStudio} selectedDate={selectedDate} onSelectDate={setSelectedDate} className="pmc-day" onBookingsChanged={() => setMonthTick((tick) => tick + 1)} />
+          <CalendarDayCard googleBusy={google.onDay(selectedDate)} key={monthTick} studioFilter={selectedStudio} selectedDate={selectedDate} onSelectDate={setSelectedDate} className="pmc-day" onBookingsChanged={() => setMonthTick((tick) => tick + 1)} />
         </div>
       )}
       {!showMonthGrid && (
@@ -948,7 +957,7 @@ export default function Calendar() {
             from over-sizing when the card has more content than the
             available space. */}
         <div className="calendar-supporting-panels">
-          <CalendarDayCard key={monthTick} studioFilter={activeTab === 'bookings' ? selectedStudio : null}
+          <CalendarDayCard googleBusy={google.onDay(selectedDate)} key={monthTick} studioFilter={activeTab === 'bookings' ? selectedStudio : null}
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
             className="flex-1 min-h-0"
@@ -1179,7 +1188,7 @@ export default function Calendar() {
                     tab so the two views don't overlay each other). */}
                 {activeTab === 'bookings' && calendarDays.map((wd, dayIndex) => {
                   const dayBookings = bookingsByDate[wd.key] ?? []
-                  const laned = assignBookingLanes(dayBookings)
+                  const laned = assignBookingLanes([...dayBookings,...google.grid(wd.key)])
                   return laned.map(({ booking: b, lane, groupSize }) => {
                     const startMin = timeToMinutes(b.startTime)
                     const endMin = timeToMinutes(b.endTime)
@@ -1193,6 +1202,9 @@ export default function Calendar() {
                     // collapses to the full column.
                     const laneWidth = `(${colWidth} / ${groupSize})`
                     const laneLeft = `(${colLeft} + ${laneWidth} * ${lane})`
+                    if ('external' in b) return <GoogleBusy key={'g'+lane+'-'+startMin} block={b.external}
+                      style={{top:topPx+1,height:Math.max(heightPx-2,14),left:`calc(${laneLeft} + 2px)`,width:`calc(${laneWidth} - 4px)`}}/>
+
 
                     // 2026-05-26 (PR B) — pastel block fill per session
                     // type. The legacy `.calendar-booking-block` CSS

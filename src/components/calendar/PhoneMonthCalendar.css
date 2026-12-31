@@ -50,3 +50,12 @@
   .pmc-page { gap: 12px; }
   .pmc-page .pmc-day { min-height: 0; }
 }
+
+.calendar-page .studio-book-actions {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.calendar-page .studio-book-actions button {display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600;min-height:44px}
+@media(max-width:620px){
+  .calendar-page > .studio-page-heading:has(.studio-book-actions){flex-wrap:wrap;gap:4px}
+  .calendar-page .studio-book-actions{gap:6px;justify-content:space-between;width:100%}
+  .calendar-page .studio-book-actions .studio-primary{padding-inline:9px;font-size:13px}
+  .calendar-page .studio-book-actions button{font-size:13px}
+}

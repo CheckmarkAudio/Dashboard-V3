@@ -1,3 +1,5 @@
+import {GoogleBusy} from './GoogleBusy'
+import type {Busy} from '../../../supabase/functions/_shared/roomTimes'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -151,6 +153,7 @@ const NOTES_STORAGE_KEY = 'checkmark-booking-notes'
 const EXPANDED_NOTES_STORAGE_KEY = 'checkmark-booking-notes-expanded'
 
 interface CalendarDayCardProps {
+  googleBusy?: (Busy & {date:string})[]
   studioFilter?: string | null
   /** Optional controlled date. If provided, caller owns the state. */
   selectedDate?: string
@@ -162,6 +165,7 @@ interface CalendarDayCardProps {
 }
 
 export default function CalendarDayCard({
+  googleBusy=[],
   selectedDate: controlledDate,
   studioFilter,
   onSelectDate,
@@ -495,12 +499,13 @@ export default function CalendarDayCard({
             <AlertCircle size={14} className="shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
-        ) : selectedBookings.length === 0 && selectedShifts.length === 0 ? (
+        ) : selectedBookings.length === 0 && selectedShifts.length === 0 && !googleBusy.length ? (
           <p className="text-[12px] text-text-light italic py-6 text-center">
             Nothing scheduled this day
           </p>
         ) : (
           <div className="space-y-0">
+            {googleBusy.map((block,i)=><GoogleBusy key={i} block={block}/>)}
             {/* 2026-05-23 — Scheduled shifts row (PR 5). Sits above the
                 booking list so "who's working today" reads first. Only
                 renders when there's at least one shift on this day.

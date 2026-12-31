@@ -15,9 +15,11 @@ import { useSavedTab } from '../../hooks/useSavedTab'
 import { startPage } from '../../lib/today'
 
 const PersonalWeek = lazy(()=>import('../../components/dashboard/MyScheduleWidget'))
+const StudioRooms=lazy(()=>import('../../pages/StudioRooms'))
 function CalendarPage() {
   const {key,search}=useLocation()
   const view=new URLSearchParams(search).get('view')
+  if (view==='rooms') return <StudioRooms/>
   if (view!=='mine'&&view!=='time-off') return <StyledPage name="Calendar"><Calendar /></StyledPage>
   return <section className="mx-auto max-w-3xl space-y-5 p-3">
     <div className="flex flex-wrap items-center justify-between gap-3">

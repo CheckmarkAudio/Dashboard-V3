@@ -21,6 +21,7 @@ import {
   searchClients,
   type Client,
 } from '../lib/queries/clients'
+import { googleWarning } from '../lib/calendar/rooms'
 import { findSessionConflict } from '../domain/sessions/queries'
 import type { Session, TeamMember } from '../types'
 import { localDateKey } from '../lib/dates'
@@ -107,7 +108,7 @@ export default function CreateBookingModal({
   // change to match.
   editSessionId?: string
 }) {
-  const { profile } = useAuth()
+  const { profile, isAdmin } = useAuth()
   const { toast } = useToast()
   const queryClient = useQueryClient()
 
@@ -251,6 +252,19 @@ export default function CreateBookingModal({
     return () => { cancelled = true }
   }, [editSessionId])
 
+  const [externalWarning,setExternalWarning]=useState<string|null>(null)
+  useEffect(()=>{
+    setExternalWarning(null)
+    if ((!isEditMode && step===0)|| !date || !startTime || !endTime || endTime<=startTime) return
+    let stale=false
+    const timer=setTimeout(()=>{
+      googleWarning(date,studio,startTime,endTime)
+        .then(message=>{if(!stale)setExternalWarning(message)})
+        .catch(()=>{if(!stale)setExternalWarning('Google Calendar unavailable. Check availability before saving.')})
+    },300)
+    return ()=>{stale=true;clearTimeout(timer)}
+  },[isEditMode,step===0,date,studio,startTime,endTime])
+
   // Re-check conflict whenever date/time/studio changes.
   // 2026-05-07 — pass `excludeId: editSessionId` so editing a booking
   // doesn't flag itself as a conflict ("Megan is booked … from 12-1"
@@ -295,7 +309,7 @@ export default function CreateBookingModal({
   const clientName = selectedClient?.name ?? clientQuery.trim()
   const engineer = activeMembers.find(member => member.id === assignedTo)?.display_name
   const canSubmit = clientName && validTime && assignedTo && !checkingConflict && !submitting && !saved
-  const blocked = Boolean(conflictWarning && !confirmedOverride)
+  const blocked = Boolean((conflictWarning || externalWarning) && !(isAdmin && confirmedOverride))
   const dateLabel = date && new Date(date + 'T12:00:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'})
   function chooseClient(client: Client | null) {
     setSelectedClient(client)
@@ -328,7 +342,15 @@ export default function CreateBookingModal({
         room: studio,
         excludeId: editSessionId ?? null,
       })
-      if (conflict && !confirmedOverride) {
+      const warning=await googleWarning(date,studio,startTime,endTime).catch(()=>'Google Calendar unavailable. Check availability before saving.')
+      if (warning && (!isAdmin || !confirmedOverride || warning !== externalWarning)) {
+        setExternalWarning(warning)
+        setConfirmedOverride(false)
+        setSubmitting(false)
+        return
+      }
+      if (conflict && (!isAdmin || !confirmedOverride || !conflictWarning)) {
+        setConfirmedOverride(false)
         setSubmitting(false)
         setConflictWarning(
           `Schedule conflict: "${conflict.client_name ?? 'another session'}" is booked at ${conflict.room ?? 'this studio'} from ${to12(conflict.start_time)} to ${to12(conflict.end_time)}. Confirm to override.`,
@@ -812,15 +834,15 @@ export default function CreateBookingModal({
         </>}
         {(isEditMode || step > 0) && <>
           {/* Conflict warning — auto-clears when resolved */}
-          {conflictWarning && (
+          {(conflictWarning || externalWarning) && (
             <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 flex items-start gap-2.5">
               <AlertTriangle size={16} className="text-red-400 shrink-0 mt-0.5" />
               <div>
-                <p className="text-xs text-red-400 font-semibold">{conflictWarning}</p>
+                <p className="text-xs text-red-400 font-semibold">{[conflictWarning, externalWarning].filter(Boolean).join(' ')}</p>
                 <p className="text-[10px] text-text-light mt-1">
-                  Change the date, time, or studio to resolve — or override below.
+                  Change the date, time, or studio.
                 </p>
-                {!confirmedOverride && (
+                {isAdmin && !confirmedOverride && (
                   <button
                     onClick={() => setConfirmedOverride(true)}
                     className="mt-2 text-[11px] font-semibold text-red-400 underline hover:text-red-300"

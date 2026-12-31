@@ -39,7 +39,7 @@ export default function PhoneMonthCalendar({ monthStart, today, selectedDate, bo
       list.push(b)
       map.set(b.date, list)
     }
-    for (const list of map.values()) list.sort((a, b) => a.startTime.localeCompare(b.startTime))
+    for (const list of map.values()) list.sort((a, b) => Number(a.type==='google')-Number(b.type==='google') || a.startTime.localeCompare(b.startTime))
     return map
   }, [bookings])
   const title = monthStart.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
@@ -74,6 +74,7 @@ export default function PhoneMonthCalendar({ monthStart, today, selectedDate, bo
             >
               <span className="pmc-num">{d.day}</span>
               {shown.map((b) => {
+                if(b.type==='google') return <span key={b.id} className="pmc-chip" style={{background:'rgba(112,151,211,.14)',border:'1px dashed #7795b9'}}>Busy</span>
                 const color = sessionTypeColor(b.type)
                 return <span key={b.id} className={`pmc-chip ${color.bg} ${color.border}`}><i className={color.accent} />{b.client}</span>
               })}

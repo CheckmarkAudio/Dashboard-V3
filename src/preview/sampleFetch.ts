@@ -12,6 +12,10 @@ export const sampleFetch: typeof fetch = async (input, init) => {
   const headers = new Headers(init?.headers ?? request.headers)
   const respond = (body: unknown, status = 200, count?: number) => new Response(JSON.stringify(body), {status, headers:{'Content-Type':'application/json', ...(count === undefined ? {} : {'Content-Range':`0-${Math.max(0,count-1)}/${count}`})}})
   const blocked = () => respond({ message:'Sample preview is read-only. No changes were saved.', code:'SAMPLE_READ_ONLY' }, 403)
+  if (url.pathname.endsWith('/functions/v1/studio-rooms')) {
+    const {sampleRooms}=await import('./roomsSample.ts')
+    return respond(sampleRooms(await request.json()))
+  }
   const threads = [...sampleGroups,...sampleThreads]
   if (url.pathname.endsWith('/rest/v1/dm_pins')) {
     if (method==='GET') return respond([...samplePins].reverse().map(channel_id=>({channel_id})))
