@@ -13,6 +13,7 @@ import { fetchProjects, projectKeys } from '../lib/queries/projects'
 import { completeAssignedTask, fetchMemberAssignedTasks } from '../lib/queries/assignments'
 import { fetchPendingTaskRequests, taskRequestKeys } from '../lib/queries/taskRequests'
 import { useMemberRequests } from '../hooks/useMemberRequests'
+import FloatingDetailModal from '../components/FloatingDetailModal'
 import TaskDetailModal from '../components/tasks/TaskDetailModal'
 import { adminTaskKeys } from '../lib/queries/adminTasks'
 import { useTeamSchedule } from '../lib/schedule/useTeamSchedule'
@@ -73,7 +74,7 @@ export default function Today({owner}:{owner:string}) {
     try { sessionStorage.setItem('first:'+owner+':'+today,key) } catch { /* Session-only fallback. */ }
   }
   useEffect(()=>{pick('');try{pick(sessionStorage.getItem('first:'+owner+':'+today)||'')}catch{/* optional */}},[owner,today])
-  const [details,setDetails]=useState<string>()
+  const [details,setDetails]=useState<Pick<WorkItem, "id" | "personal">>()
   const [text,setText]=useState('')
   const [last,setLast]=useState<WorkItem>()
   const [notice,setNotice]=useState('')
@@ -86,7 +87,9 @@ export default function Today({owner}:{owner:string}) {
   const {now,later,sharedCount,privateCount}=dailyWork(shared.data??[],personal.data??[],owner,today,waiting,
     Array.isArray(saved)?saved.filter(x=>typeof x==='string'):[],choice)
   const first=now[0]
-  const activeTask=details?shared.data?.find(t=>t.id===details):undefined
+  // Private reminders and assigned tasks have separate IDs and permissions.
+  const selected = details?.personal ? [...now, ...later].find(item => item.personal && item.id === details.id) : undefined
+  const activeTask = details && !details.personal ? shared.data?.find(t => t.id === details.id) : undefined
   const restricted=shared.data?.filter(t=>!t.can_complete&&!t.is_completed&&!waiting.has(t.id))??[]
   const scheduled=shared.data?.filter(t=>t.start_date&&t.start_date>today&&!t.is_completed)??[]
   const projectName=(t:WorkItem)=>projects.data?.find(p=>p.id===t.project_id)?.title
@@ -136,15 +139,39 @@ export default function Today({owner}:{owner:string}) {
       <span className={item.due_date&&item.due_date<today?'day-late':''}>{dueReason(item.due_date,today)}</span>
       {item.personal&&<span><LockKeyhole size={13}/> Private</span>}</span>
   }
+  function openTask(item: WorkItem) {
+    return <button type="button" className="day-open" aria-haspopup="dialog"
+      aria-label={`Open ${item.personal ? 'private reminder' : 'task'}: ${item.title}`}
+      onClick={event => {
+        event.currentTarget.focus({preventScroll:true})
+        setDetails({id: item.id, personal: item.personal})
+      }}>{item.title}</button>
+  }
   function row(item:WorkItem) {
-    return <div className="day-row" key={item.key}><div><strong>{item.title}</strong>{reason(item)}
-      {projectName(item)&&<small>{projectName(item)}</small>}</div>
-      <button type="button" disabled={change.isPending} aria-label={'Do first: '+item.title} onClick={()=>choose(item.key)}>Do first ↑</button></div>
+    return <div className="day-row" key={item.key}>
+      <div>{openTask(item)}{reason(item)}
+        {projectName(item)&&<small>{projectName(item)}</small>}
+      </div>
+      <button type="button" className="day-first" disabled={change.isPending}
+        aria-label={'Do first: '+item.title} onClick={()=>choose(item.key)}>Do first ↑</button>
+    </div>
   }
   const anyDone=!!last || [...shared.data??[],...personal.data??[]].some(t=>t.is_completed)
   const pendingCount=pending.length+transfers.length
   return <div className="today-page">
     {activeTask&&<TaskDetailModal task={activeTask} onClose={()=>setDetails(undefined)}/>}
+    {selected?.personal && <FloatingDetailModal ariaLabel="Private reminder" eyebrow="Private reminder"
+      onClose={()=>setDetails(undefined)} locked={change.isPending} maxWidth={460}
+      footer={<button type="button" disabled={!online||change.isPending} className="focus-ring rounded-xl bg-gold text-black font-semibold px-4 min-h-11"
+        onClick={()=>change.mutate({item:selected,done:true},{onSuccess:()=>setDetails(undefined)})}>
+        {change.isPending?'Saving…':'Mark done'}
+      </button>}>
+      <h2 className="text-xl font-bold [overflow-wrap:anywhere]">{selected.title}</h2>
+      <p className="mt-2">{selected.is_required && 'Priority · '}{dueReason(selected.due_date,today)}</p>
+      {projectName(selected)&&<p>{projectName(selected)}</p>}
+      <p className="mt-3 text-sm text-text-muted">Only you can see this reminder.</p>
+      {change.isError && change.variables?.item.key===selected.key && <p role="alert">Couldn’t confirm completion. Check your tasks before retrying.</p>}
+    </FloatingDetailModal>}
     <header><div><small>{dayLabel(today)} · Mountain time</small><h1>Today</h1></div><Link className="day-secondary" to="/daily?view=all">All tasks <ChevronRight size={17}/></Link></header>
     {isAdmin&&!!queue.data?.length&&<Link className="today-box day-review" to="/admin?view=requests">{queue.data.length} task request{queue.data.length===1?'':'s'} awaiting review <ChevronRight size={18}/></Link>}
     <div className="today-columns">
@@ -154,9 +181,7 @@ export default function Today({owner}:{owner:string}) {
         loading?<section className="today-box" role="status">Checking your tasks…</section>:<>
         <section className="today-box day-focus">
           {first?<>{reason(first)}
-            <h2>{first.personal?first.title:<button className="day-title" type="button" onClick={e=>{
-              e.currentTarget.focus({preventScroll:true});setDetails(first.id)
-            }}>{first.title}</button>}</h2>
+            <h2>{openTask(first)}</h2>
             <div className="day-context">
             {first.project_id&&!first.personal?<Link to={projectDetailPath(first.project_id,undefined,{task:first.id})} state={{fromTasks:true}}>{projectName(first)??'Open project'} ↗</Link>:first.personal?'Only you can see this reminder':'Team task'}
             {choice===first.key&&<button onClick={()=>choose('')}>Reset order</button>}</div>
@@ -173,9 +198,9 @@ export default function Today({owner}:{owner:string}) {
             <button disabled={change.isPending||!online} onClick={()=>change.mutate({item:last,done:false})}><Undo2 size={15}/> Undo</button></div>}
           </div>
         </section>
-        {now.length>1&&<section className="today-box day-next"><h2>Up next · {now.length-1}</h2>{now.slice(1,4).map(row)}
-          {now.length>4&&<details><summary>Show {now.length-4} more</summary>{now.slice(4).map(row)}</details>}</section>}
-        {later.length>0&&<details className="today-box" open={!first}><summary>Later &amp; undated · {later.length}</summary>{later.map(row)}</details>}
+        {now.length>1&&<details className="today-box day-next" open><summary>Up next · {now.length-1}</summary>{now.slice(1,4).map(row)}
+          {now.length>4&&<details><summary>Show {now.length-4} more</summary>{now.slice(4).map(row)}</details>}</details>}
+        {later.length>0&&<details className="today-box day-later" open={!first}><summary>Later &amp; undated · {later.length}</summary>{later.map(row)}</details>}
         {restricted.length>0&&<section className="today-box"><h2>Access needed · {restricted.length}</h2><p>Ask your studio admin about the tasks you can’t update. <Link className="underline" to="/messages?new=1">Message a teammate</Link></p></section>}
         {scheduled.length>0&&<details className="today-box"><summary>Scheduled · {scheduled.length}</summary>
           {scheduled.map(t=><p key={t.id}>{t.title} · Starts {dayLabel(t.start_date!)}</p>)}</details>}

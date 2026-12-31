@@ -1,5 +1,6 @@
 import { taskChanges, validTaskDates } from '../../lib/taskDates'
 import { TaskDates } from './TaskSchedule'
+import { linkifySegments } from '../../lib/forum/linkify'
 import { webLink } from '../../domain/projectTools/links'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -58,6 +59,17 @@ import { FLYWHEEL_STAGES, type FlywheelStage } from './requests/formAtoms'
  * scope (PR #14) — reused verbatim to disable the completion action
  * for users who can't act on the task.
  */
+
+function TaskDescription({ text }: { text: string }) {
+  return linkifySegments(text).map((part, index) => {
+    if (part.type === 'link') {
+      return <a key={index} className="underline break-all" href={part.href} target="_blank" rel="noopener noreferrer">{part.value}</a>
+    }
+    // Keep dates, task IDs and unformatted numbers as ordinary text.
+    return part.value.split(/(\b[2-9]\d{2}-[2-9]\d{2}-\d{4}\b)/).map((value, i) =>
+      i % 2 === 0 ? value : <a className="underline" key={i} href={'tel:+1' + value.replace(/-/g, '')}>{value}</a>)
+  })
+}
 
 type Compose = null | 'transfer' | 'delete' | 'edit' | 'admin-delete'
 
@@ -340,6 +352,7 @@ export default function TaskDetailModal({
       onClose={onClose}
       eyebrow={done ? 'Completed task' : task.scope === 'studio' ? 'Studio task' : 'Your task'}
       title={task.title}
+      wrapTitle
       maxWidth={560}
       ariaLabel="Task details"
       footer={
@@ -568,7 +581,7 @@ export default function TaskDetailModal({
             <p className="text-[13px] text-text leading-relaxed mt-1 whitespace-pre-line">
               {task.category === 'Watch list' && webLink(task.description)
                 ? <a className="underline" href={webLink(task.description)} target="_blank" rel="noreferrer">Watch video ↗</a>
-                : task.description}
+                : <TaskDescription text={task.description}/>}
             </p>
           </section>
         ) : (

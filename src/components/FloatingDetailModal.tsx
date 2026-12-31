@@ -35,6 +35,7 @@ const modalStack: string[] = []
 interface FloatingDetailModalProps {
   onClose: () => void
   title?: string
+  wrapTitle?: boolean
   /** Small uppercase label above the title (e.g. "Checklist · Intern"). */
   eyebrow?: string
   /** Custom header node replaces the default title/eyebrow block. */
@@ -54,6 +55,7 @@ interface FloatingDetailModalProps {
 export default function FloatingDetailModal({
   onClose,
   title,
+  wrapTitle = false,
   eyebrow,
   header,
   footer,
@@ -196,7 +198,9 @@ export default function FloatingDetailModal({
                     </p>
                   )}
                   {title && (
-                    <h2 className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-text leading-tight truncate">
+                    <h2 className={`mt-1 font-bold tracking-[-0.02em] text-text leading-tight ${wrapTitle
+                      ? 'max-h-[20dvh] overflow-y-auto [overflow-wrap:anywhere] text-lg sm:text-[22px]'
+                      : 'text-[22px] truncate'}`}>
                       {title}
                     </h2>
                   )}

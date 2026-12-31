@@ -18,7 +18,23 @@
 .today-page .day-focus {background:#1d1e22;color:#fcfaf5;border:1px solid #3a3b40;padding:clamp(20px,3vw,32px)}
 :root:root .today-page .day-focus h2 {display:block;color:inherit;font-size:clamp(25px,2.5vw,36px);line-height:1.16;letter-spacing:-.04em;margin:12px 0 4px}
 .day-reason {display:flex;align-items:center;gap:5px 11px;flex-wrap:wrap;font-size:13px}
-.today-page .day-focus h2 button.day-title{display:block;text-align:left;letter-spacing:inherit;min-height:0;overflow-wrap:anywhere;width:100%;font:inherit}
+/* Stretch the real detail button across its card. Actions stay separate
+   tab stops above the hit area, including actions disabled while saving. */
+.today-page :is(.day-focus,.day-row) {position:relative;isolation:isolate}
+.today-page button.day-open {
+  display:block; padding:0; min-height:0; text-align:left; font:inherit;
+  letter-spacing:inherit; overflow-wrap:anywhere; color:inherit; width:100%;
+}
+.today-page .day-open::after {content:"";position:absolute;inset:0;z-index:1;border-radius:10px}
+.today-page .day-focus .day-open::after {border-radius:18px}
+.today-page .day-open:focus-visible {outline:none}
+.today-page .day-open:focus-visible::after {outline:3px solid #be8c09;outline-offset:-2px}
+.today-page :is(.day-context a,.day-context button,.day-done,.day-first,.day-feedback button) {position:relative;z-index:2}
+.today-page .day-row > div {min-width:0}
+.today-page .day-row .day-open {font-weight:600;margin-bottom:4px}
+.today-page .day-row .day-first {flex-shrink:0;font-size:13px}
+.today-page .day-row:has(.day-open:hover) {background:color-mix(in srgb,currentColor 5%,transparent)}
+.today-page .day-focus:has(.day-open:hover) {border-color:#ffdc6a}
 .day-focus .day-reason {color:#ffdc6a}
 .day-reason .day-late {color:#b2301e}
 .day-focus .day-late,:root[data-theme=dark] .phone-workspace .day-late {color:#ffaf98}
@@ -28,8 +44,7 @@
 .day-focus .day-feedback button {color:#ffdb67;flex-shrink:0}
 .day-row,.day-calendar a {padding:14px 0;border-top:1px solid var(--color-border)}
 .day-row:last-child,.day-calendar a:last-child{padding-bottom:0}
-.day-row button,.day-feedback button{flex-shrink:0;font-size:13px}
-.day-row strong {font-weight:600;display:block;margin-bottom:4px}
+.day-feedback button{flex-shrink:0;font-size:13px}
 .day-row .day-reason,.today-page small,.day-total,.day-start {color:var(--color-text-muted)}
 .day-total,.day-start {font-size:14px;padding:0 4px}
 .day-start select {min-height:44px;color:var(--color-text)}
@@ -42,6 +57,14 @@
 .today-page form button {border-radius:10px;padding:0 12px;background:var(--color-surface-alt);border:1px solid var(--color-border)}
 .today-page summary {cursor:pointer;line-height:44px}
 .today-page details {padding-block:10px}
+.today-page .day-next > summary,.today-page .day-later > summary {display:flex;align-items:center;justify-content:space-between;line-height:1.35}
+.today-page :is(.day-next,.day-later) > summary::-webkit-details-marker {display:none}
+.today-page :is(.day-next,.day-later) > summary::after {
+  content:"";width:9px;height:9px;flex:none;border:solid currentColor;border-width:0 2px 2px 0;
+  transform:rotate(45deg);margin:0 5px 4px;
+}
+.today-page :is(.day-next,.day-later)[open] > summary::after {transform:rotate(225deg);margin-top:8px}
+.today-page :is(.day-next,.day-later) > .day-row:last-child {padding-bottom:8px}
 @media(max-width:760px){
  .today-columns {display:flex;flex-direction:column;gap:12px}
  .today-page .day-primary,.today-page aside {display:contents}
