@@ -59,7 +59,12 @@ const id = (v: unknown) => text(v, 100) && (v as string).length > 0
 const size = (v: unknown) => v === '' || (text(v, 24) && /^[0-9]+([.][0-9]+)?([eE][+-]?[0-9]{1,3})?$/.test(v as string) && Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) <= 100000)
 export function validateBoard(value: unknown): asserts value is ToolBoard {
   const fail = (message = 'This workspace contains invalid or oversized tool content.') => { throw new Error(message) }
-  if (!object(value) || value.version !== 1 || !Array.isArray(value.tools) || value.tools.length > 40 || JSON.stringify(value).length > 750000) return fail()
+  if (!object(value) || value.version !== 1 || !Array.isArray(value.tools) || value.tools.length > 40) return fail()
+  // The whole board shares one storage budget. PostgreSQL checks its own
+  // jsonb representation too, which can include extra separator spaces.
+  if (new TextEncoder().encode(JSON.stringify(value)).byteLength > 1_000_000) {
+    return fail('Project tools exceed the shared 1 MB limit. Reduce the content before saving.')
+  }
   if (value.canvas !== undefined && (!Array.isArray(value.canvas) || value.canvas.length > 41 ||
     !value.canvas.every(validFrame) || new Set(value.canvas.map(box => box.id)).size !== value.canvas.length)) return fail('Invalid project layout.')
   if (value.sectionOrder !== undefined && (!Array.isArray(value.sectionOrder) || value.sectionOrder.length > PROJECT_SECTIONS.length || new Set(value.sectionOrder).size !== value.sectionOrder.length || value.sectionOrder.some(id => !PROJECT_SECTIONS.some(section => section.id === id)))) return fail('Invalid project section order.')
@@ -85,9 +90,9 @@ export function validateBoard(value: unknown): asserts value is ToolBoard {
     } else if (t.type === 'tasks') {
       if (!(t.objectiveId === null || id(t.objectiveId))) return fail()
     } else if (t.type === 'note' || t.type === 'sketch') {
-      if (!text(t.text, 20000)) return fail()
+      if (typeof t.text !== 'string') return fail()
       if (t.type === 'sketch') {
-        if (!Array.isArray(t.strokes) || t.strokes.length > 300) return fail()
+        if (t.text.length > 20000 || !Array.isArray(t.strokes) || t.strokes.length > 300) return fail()
         for (const s of t.strokes) {
           if (!object(s) || ![2,4,8].includes(s.width as number) || !Array.isArray(s.points) || s.points.length < 1 || s.points.length > 1500) return fail()
           if (s.points.some(p => !Array.isArray(p) || p.length !== 2 || !p.every((v: unknown, i: number) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= (i ? 600 : 1000)))) return fail()

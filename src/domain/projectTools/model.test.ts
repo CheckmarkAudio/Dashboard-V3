@@ -40,3 +40,14 @@ test('invalid data, dangling links, duplicate identities and excessive drawing s
   assert.throws(()=>validateBoard({version:1,tools:[sketch]}))
   validateBoard(emptyBoard())
 })
+
+test('notes share the UTF-8 board budget and sketch captions keep their own limit', () => {
+  const note = createTool('note')
+  const board = (text: unknown) => ({ version: 1, tools: [{ ...note, text }] })
+  validateBoard(board('x'.repeat(800_000)))
+  assert.throws(() => validateBoard(board('🎛'.repeat(250_000))), /shared 1 MB/)
+  assert.throws(() => validateBoard(board(null)))
+  assert.throws(() => validateBoard({
+    version: 1, tools: [{ ...createTool('sketch'), text: 'x'.repeat(20_001) }],
+  }))
+})

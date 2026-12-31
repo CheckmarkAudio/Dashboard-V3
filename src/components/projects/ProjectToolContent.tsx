@@ -133,7 +133,7 @@ export default function ProjectToolContent({ tool, tools, change, objectives, re
   switch(tool.type) {
     case 'measurements': return <Measurements tool={tool} change={change} expanded={inline} />
     case 'shopping': return <Shopping tool={tool} measurements={tools.flatMap(t=>t.type==='measurements'?t.entries:[])} change={change} />
-    case 'note': return <Textarea label="Note" rows={7} value={tool.text} maxLength={20000} onChange={e=>change({...tool,text:e.target.value})} />
+    case 'note': return <Textarea label="Note" rows={7} value={tool.text} onChange={e=>change({...tool,text:e.target.value})} />
     case 'sketch': return <Sketchpad tool={tool} change={change} disabled={disabled} />
     case 'tasks': return <><label>Show tasks from<select aria-label="Show tasks from" value={tool.objectiveId??''} onChange={e=>change({...tool,objectiveId:e.target.value||null})}><option value="">All project tasks</option>{objectives.map(o=><option key={o.id} value={o.id}>{o.title}</option>)}</select></label>{tool.objectiveId && !objectives.some(o=>o.id===tool.objectiveId) ? <p role="alert">This objective was removed. Choose another list.</p> : renderTasks(tool.objectiveId)}</>
   }
