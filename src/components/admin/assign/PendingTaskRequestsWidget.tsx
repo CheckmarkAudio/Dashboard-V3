@@ -303,7 +303,6 @@ function RequestRow({ request }: { request: PendingTaskRequest }) {
             onChange={(e) => setNote(e.target.value)}
             placeholder="Optional note to requester…"
             className="w-full px-2.5 py-1.5 rounded-md bg-surface border border-border text-[12px] focus-ring placeholder:text-text-light/70"
-            maxLength={280}
             autoFocus
           />
           <div className="flex items-center justify-end gap-1.5">

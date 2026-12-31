@@ -166,35 +166,13 @@
 .phone-workspace .project-stats-strip .phone-choice strong {font-size:13px;color:var(--color-text-muted)}
 :root:root:root .phone-workspace .project-grid-page .project-grid {display:flex;flex-direction:column;gap:0;padding:0;perspective:none}
 :root:root:root .phone-workspace .project-grid a.project-card.focus-ring {
-  display:grid; grid-template-columns:56px minmax(0,1fr); column-gap:14px; row-gap:0; align-items:center;
-  padding:14px 0; min-height:86px; height:auto; border:0;
-  border-radius:0; background:none; box-shadow:none; transform:none; aspect-ratio:auto; overflow:visible;
+  justify-content:flex-start; text-align:left; padding:.875rem 0; min-height:3.5rem;
+  color:var(--color-text); border:0; border-bottom:1px solid var(--phone-rule);
+  border-radius:0; background:none; box-shadow:none; transform:none;
 }
 :root:root:root .phone-workspace a.project-card:is(:active,:focus-visible) {background:var(--phone-fill)}
-:root:root:root .phone-workspace a.project-card :is(.project-card-copy,.project-card-corners),
 :root:root:root .phone-workspace a.project-card::before,:root:root:root .phone-workspace a.project-card::after {display:none}
-:root:root:root .phone-workspace a.project-card .project-card-art {
-  display:grid; grid-area:1/1; place-items:center; margin:0; border:0; border-radius:14px; width:56px;height:56px;min-height:0;
-  background:var(--project-accent);box-shadow:none;overflow:hidden;
-}
-:root:root:root .phone-workspace a.project-card .project-card-art .project-art-img {padding:7px;filter:var(--tile-art)}
-:root:root:root .phone-workspace a.project-card .project-card-plate {grid-area:1/2; width:100%;padding:0;border:none;background:none;box-shadow:none;min-width:0}
-:root:root:root .phone-workspace a.project-card .project-card-title {
-  font:650 17px/1.3 var(--font-sans); letter-spacing:-.02em; color:var(--color-text); margin:0 0 5px;
-  display:block;white-space:normal;overflow-wrap:anywhere;text-shadow:none;
-}
-:root:root:root .phone-workspace a.project-card .project-card-meta {flex-wrap:wrap;gap:4px;margin:0;color:var(--color-text-muted);font-size:13px}
-.phone-workspace a.project-card .project-card-gem[data-status=active],
-.phone-workspace a.project-card .project-card-gem::before {display:none}
-:root:root:root .phone-workspace a.project-card .project-card-gem:not([data-status=active]) {
-  position:static; grid-area:2/1; justify-self:center; padding:0; margin-top:3px; color:var(--color-text-muted);
-  text-transform:capitalize; font:600 10px/1.15 var(--font-sans); letter-spacing:0; background:none; border:none; box-shadow:none;
-}
-:root:root:root .phone-workspace a.project-card .project-card-art .project-art-img.is-dark {display:none}
-:root:root:root .phone-workspace a.project-card .project-card-art .project-art-img.is-light {opacity:1}
-:root:root:root .phone-workspace a.project-card .project-card-meta-start {gap:8px}
-:root:root:root .phone-workspace a.project-card .project-card-progress {left:70px;right:0;height:3px;bottom:7px;background:var(--phone-rule);border-radius:6px;box-shadow:none}
-:root:root:root .phone-workspace a.project-card .project-card-progress span {background:var(--workspace-accent);box-shadow:none}
+:root:root:root .phone-workspace a.project-card .project-card-title {font-size:1.125rem}
 .phone-workspace .forum-page .forum-workspace {border:none;box-shadow:none;background:none}
 .phone-workspace .forum-page .forum-conversations {border:0;background:none}
 .phone-workspace .workspace-page-surface .studio-page-heading {min-height:0;padding:0;margin:0 0 12px;border:none}

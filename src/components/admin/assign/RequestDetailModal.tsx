@@ -123,7 +123,6 @@ export default function RequestDetailModal({
               value={declineNote}
               onChange={(e) => setDeclineNote(e.target.value)}
               placeholder="Optional note to requester…"
-              maxLength={280}
               autoFocus
               className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-[13px] placeholder:text-text-light focus:border-rose-400/60 focus:outline-none"
             />

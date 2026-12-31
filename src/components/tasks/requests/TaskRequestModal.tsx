@@ -237,7 +237,6 @@ function RequestDraftCard({
             value={draft.title}
             onChange={(event) => onChange({ title: event.target.value })}
             className="mt-1 block h-11 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-sm text-text focus-ring"
-            maxLength={200}
             aria-invalid={missingTitle}
             aria-describedby={missingTitle ? `${titleId}-error` : undefined}
           />
@@ -274,7 +273,6 @@ function RequestDraftCard({
           onChange={(event) => onChange({ description: event.target.value })}
           rows={2}
           className="mt-1 block w-full rounded-lg border border-border bg-surface px-2 py-2 text-sm text-text focus-ring resize-y"
-          maxLength={2000}
         />
       </label>
 

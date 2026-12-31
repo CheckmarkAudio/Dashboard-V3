@@ -388,7 +388,6 @@ export default function TaskDetailModal({
               value={transferReason}
               onChange={(e) => setTransferReason(e.target.value)}
               placeholder="Reason for the hand-off (required)"
-              maxLength={500}
               className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-[13px] placeholder:text-text-light focus:border-gold focus:outline-none"
             />
           </ComposerShell>
@@ -408,7 +407,6 @@ export default function TaskDetailModal({
               value={deleteReason}
               onChange={(e) => setDeleteReason(e.target.value)}
               placeholder="Reason (optional, helps the admin decide)"
-              maxLength={500}
               autoFocus
               className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-[13px] placeholder:text-text-light focus:border-rose-400/60 focus:outline-none"
             />
@@ -438,7 +436,6 @@ export default function TaskDetailModal({
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
               placeholder="Title"
-              maxLength={200}
               aria-label="Title"
               autoFocus
               className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-[13px] placeholder:text-text-light focus:border-orange-400/60 focus:outline-none"
@@ -447,7 +444,6 @@ export default function TaskDetailModal({
               value={editDescription}
               onChange={(e) => setEditDescription(e.target.value)}
               placeholder="Description (optional)"
-              maxLength={1000}
               rows={2}
               aria-label="Description"
               className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-[13px] placeholder:text-text-light focus:border-orange-400/60 focus:outline-none resize-y min-h-[44px]"
@@ -476,7 +472,6 @@ export default function TaskDetailModal({
                 value={editReason}
                 onChange={(e) => setEditReason(e.target.value)}
                 placeholder="Reason (optional, helps the admin decide)"
-                maxLength={500}
                 aria-label="Reason"
                 className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-[13px] placeholder:text-text-light focus:border-orange-400/60 focus:outline-none"
               />
@@ -578,7 +573,7 @@ export default function TaskDetailModal({
         {task.description ? (
           <section>
             <Label>Description</Label>
-            <p className="text-[13px] text-text leading-relaxed mt-1 whitespace-pre-line">
+            <p className="text-[13px] text-text leading-relaxed mt-1 whitespace-pre-line [overflow-wrap:anywhere]">
               {task.category === 'Watch list' && webLink(task.description)
                 ? <a className="underline" href={webLink(task.description)} target="_blank" rel="noreferrer">Watch video ↗</a>
                 : <TaskDescription text={task.description}/>}

@@ -61,6 +61,17 @@ test('round trips start-only, notes, special first lines and a cleared start', (
   }
 })
 
+test('long task edits keep the full title, multiline notes and schedule', () => {
+  const title = 'Record the set 🎧 '.repeat(15).trim()
+  const description = 'Line one: café 演出 🎧\n\nSecond line.\n'.repeat(1200).trim()
+  const task = { ...early, ...readTaskDates(early) }
+  const patch = taskChanges(task, { ...edit, title, description })
+  const updated = { ...task, ...patch }
+  assert.equal(updated.title, title)
+  assert.equal(updated.due_date, edit.dueDate)
+  assert.deepEqual(readTaskDates(updated), { description, start_date: edit.startDate })
+})
+
 test('prior structured multi-day, same-day and year-crossing plans require matching deadlines', () => {
   const result = readTaskDates(early)
   assert.equal(result.start_date, edit.startDate)

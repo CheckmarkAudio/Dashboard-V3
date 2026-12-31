@@ -76,7 +76,7 @@ import { fetchProjectInspo, projectMediaKeys, setProjectCover } from '../lib/que
 import { ProjectArtPicker, type ArtPick } from '../components/projects/ProjectArtPicker'
 import { setStoredProjectArt } from '../lib/projectArtStore'
 import { useStoredProjectArt } from '../components/projects/useStoredProjectArt'
-import { NewProjectTile, ProjectCard, ProjectGridSkeleton, ProjectHero, type ProjectCardModel } from '../components/projects/ProjectCard'
+import { NewProjectTile, ProjectCard, ProjectGridSkeleton, ProjectHero } from '../components/projects/ProjectCard'
 import { PROJECT_LIST_FILTERS, matchesProjectFilter, type ProjectListFilter } from '../components/projects/projectListFilter'
 import { legacyProjectSearchRedirect, projectDetailPath, projectsListPath } from '../app/projectPaths'
 import TaskDetailModal from '../components/tasks/TaskDetailModal'
@@ -1778,16 +1778,15 @@ function ProjectsGallery() {
             />
           ) : (
             <div className="project-grid" data-size={view}>
-              {visible.map((project) => {
-                const meta = metaQuery.data?.[project.id]
-                const card: ProjectCardModel = {
-                  ...project,
-                  objectiveCount: meta?.objectiveCount ?? 0,
-                  completedCount: meta?.completedCount ?? 0,
-                  members: meta?.members ?? [],
-                }
-                return <ProjectCard key={project.id} project={card} href={projectDetailPath(project.id, searchParams)} layout={view === 'list' ? 'row' : 'tile'} previewHover={import.meta.env.DEV && searchParams.get('previewHover') === project.id} />
-              })}
+              {visible.map(project => (
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  href={projectDetailPath(project.id, searchParams)}
+                  layout={view === 'list' ? 'row' : 'tile'}
+                  previewHover={import.meta.env.DEV && searchParams.get('previewHover') === project.id}
+                />
+              ))}
               {!desktop && !phone && <NewProjectTile data-context-add="New project" onClick={openCreateForm} />}
             </div>
           )}

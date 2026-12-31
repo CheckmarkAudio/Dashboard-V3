@@ -210,7 +210,6 @@ export default function AdminTaskCreateModal({
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Prep studio B for Tuesday session"
             className="w-full px-3 py-2.5 rounded-xl bg-surface border border-border text-sm focus-ring placeholder:text-text-light/70"
-            maxLength={200}
             required
             autoFocus
           />
@@ -223,7 +222,6 @@ export default function AdminTaskCreateModal({
             rows={3}
             placeholder="Any context the recipients should know?"
             className="w-full px-3 py-2 rounded-xl bg-surface border border-border text-sm focus-ring placeholder:text-text-light/70 resize-none"
-            maxLength={2000}
           />
         </Field>
 
