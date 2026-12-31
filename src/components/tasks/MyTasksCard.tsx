@@ -3,7 +3,7 @@ import { projectDetailPath } from '../../app/projectPaths'
 import { Link, useLocation } from 'react-router-dom'
 import { useTaskCategories, TaskCategoryLabel } from './PhoneTaskCategories'
 import { resolveRequests } from './taskCategories'
-import { adminTaskChanges, compareStarts } from '../../lib/taskDates'
+import { adminTaskChanges } from '../../lib/taskDates'
 import { TaskScheduleTabs, useTaskSchedule } from './TaskSchedule'
 import { TaskProjectLink } from './TaskProjectLink'
 import { useSavedTab } from '../../hooks/useSavedTab'
@@ -71,6 +71,7 @@ import {
   isSelfAssigned,
 } from './shared'
 import { TaskActions, TaskShortcuts, useTaskCompletion } from './TaskShortcuts'
+import { placeQuickTask, sortOpenTasks } from './taskOrder'
 import QuickTask from './QuickTask'
 import TaskRequestModal, { emptyRequestDraft, type RequestDraft } from './requests/TaskRequestModal'
 import TaskDetailModal from './TaskDetailModal'
@@ -105,7 +106,7 @@ interface PendingMeta {
 }
 
 export default function MyTasksCard({ embedded = false, startWithAllSources = false }: MyTasksCardProps = {}) {
-  const { profile, isAdmin } = useAuth()
+  const { profile, isAdmin, refreshProfile } = useAuth()
   const location=useLocation()
   const returnKey='task-view:'+profile?.id
   const [back]=useState(()=>{
@@ -156,13 +157,21 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
   // Debounced DB persistence so a burst of drag-end swaps becomes
   // one PATCH (mirrors `useWorkspaceLayout`'s 500ms timer).
   const orderWriteTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const persistOrder = (next: string[]) => {
+  const orderWrite = useRef(Promise.resolve())
+  const persistOrder = (next: string[], immediate = false) => {
     setSavedOrder(next)
     if (!profile?.id) return
     if (orderWriteTimer.current) clearTimeout(orderWriteTimer.current)
-    orderWriteTimer.current = setTimeout(() => {
-      void setUserPreference(profile.id, 'my_tasks_order', next)
-    }, 500)
+    const write = () => {
+      // A preceding drag may still be saving when the task is added.
+      orderWrite.current = orderWrite.current.then(() => setUserPreference(profile.id, 'my_tasks_order', next))
+      return orderWrite.current
+    }
+    if (immediate) {
+      // Remounting My Tasks seeds its order from the auth profile.
+      return write().then(() => { void refreshProfile() })
+    }
+    orderWriteTimer.current = setTimeout(write, 500)
   }
   useEffect(() => () => {
     if (orderWriteTimer.current) clearTimeout(orderWriteTimer.current)
@@ -315,32 +324,7 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
     const open = tasks.filter((task) => !task.is_completed)
     const done = tasks.filter((task) => task.is_completed)
 
-    // 2026-05-17 (Task tweaks PR) — sort honors the user's saved
-    // drag order first; only tasks NOT in the saved order fall back
-    // to the historic auto-sort (priority → due → newness). New
-    // assignments (not yet in the user's saved order) bubble to the
-    // TOP so the user notices them, then settle into their preferred
-    // spot once the user drags them.
-    const orderIndex = new Map<string, number>()
-    savedOrder.forEach((id, idx) => orderIndex.set(id, idx))
-    open.sort((a, b) => {
-      const startOrder = compareStarts(a, b, schedule.today)
-      if (startOrder) return startOrder
-      const aIdx = orderIndex.get(a.id)
-      const bIdx = orderIndex.get(b.id)
-      // Both saved → respect saved order.
-      if (aIdx !== undefined && bIdx !== undefined) return aIdx - bIdx
-      // Only one saved → unsaved (new) wins to the top.
-      if (aIdx === undefined && bIdx !== undefined) return -1
-      if (bIdx === undefined && aIdx !== undefined) return 1
-      // Neither saved → original fallback sort (priority → due → newness).
-      if (a.is_required !== b.is_required) return a.is_required ? -1 : 1
-      const aDue = a.due_date ?? '9999-12-31'
-      const bDue = b.due_date ?? '9999-12-31'
-      if (aDue !== bDue) return aDue.localeCompare(bDue)
-      return (b.batch?.created_at ?? '').localeCompare(a.batch?.created_at ?? '')
-    })
-
+    sortOpenTasks(open, savedOrder, schedule.today)
     done.sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? ''))
     const matches = (task: AssignedTask) => !categories || categories.matches('public:' + task.id)
     return { openTasks: open.filter(matches), doneTasks: done.filter(matches), allOpenTasks: open }
@@ -496,6 +480,8 @@ export default function MyTasksCard({ embedded = false, startWithAllSources = fa
   const toolbar = (
     <div className="task-entry shrink-0 space-y-2 mb-2">
       <QuickTask input={titleInput} rowRefs={rowRefs}
+        onPlace={(id, placement, tasks) =>
+          persistOrder(placeQuickTask(tasks, savedOrder, schedule.today, id, placement), true)}
         draft={drafts[0]?.title ?? ''}
         onTitle={title=>setDrafts(([head,...rest])=>[{...(head??emptyRequestDraft()),title},...rest])}
         onDetails={hasDetails ? ()=>setRequestModalOpen(true) : undefined}
