@@ -10,14 +10,15 @@
     "test": "node --test 'src/**/*.test.ts' 'scripts/*.test.mjs' 'desktop/*.test.cjs'",
     "deploy": "npm run build",
     "check:release": "node scripts/check-release-bundle.mjs",
-    "build:clients": "vite build --config portal/vite.config.mjs",
-    "dev:clients": "vite --config portal/vite.config.mjs",
+    "build:clients": "node portal/prepare-converter.mjs && vite build --config portal/vite.config.mjs",
+    "dev:clients": "node portal/prepare-converter.mjs && vite --config portal/vite.config.mjs",
     "test:clients": "node portal/check.mjs && node portal/integration.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@ffmpeg/core": "0.12.10",
     "@supabase/supabase-js": "^2.49.0",
     "@tanstack/react-query": "^5.99.0",
     "jspdf": "^4.2.1",
@@ -26,7 +27,8 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.2.0",
-    "recharts": "^3.8.1"
+    "recharts": "^3.8.1",
+    "taglib-wasm": "3.0.4"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",

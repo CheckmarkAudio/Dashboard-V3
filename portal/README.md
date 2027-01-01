@@ -52,7 +52,20 @@ Keep the client build free of environment credentials. Sign-in uses same-origin 
 - Back up the private schema and its related Workspace rows together and independently copy originals and listening derivatives to an encrypted studio-controlled backup. Record file IDs, provider revisions, sizes and content hashes in the protected backup manifest. Before promising long-term retention, restore to an isolated instance, verify hashes and update restored file references to the new revisions where necessary. Invalidate restored logins, challenges and tickets and suppress stale email jobs. Verify two clients' visibility and downloads before reopening. Never use production credentials in a restore drill.
 - For rollback disable the Worker and processor and remove the staff flag. Preserve stored files, accounts and confirmed sessions. The additive migration retains the contact revocation and slot protection triggers. Do not drop the private schema to disable access. Review storage, transfer, worker, mail and backup costs against the pilot before expanding.
 
-## Pilot screenshots
+## Client and engineer hub
+
+- A session request holds no time. A proposed time returns to the request queue when the client agrees. Only the requested, active, assigned engineer can approve a booking, change or cancellation. The database repeats the conflict checks under lock before writing to the calendar.
+- Admins and owners issue prepaid time under Credits. They can record USD paid, including discounted and complimentary blocks. Assigned engineers and admins apply time manually after work. Booking and approval never change credit. The append-only ledger stores signed minutes, optional cents, a reason, actor and timestamp. Correct mistakes by recording an offsetting entry. Only the reason, time and date appear in the client's history. At zero the client panel disappears. No payment is processed.
+- Edit song info reads MP3, WAV, M4A, FLAC, AIFF, OGG and AAC. Clients can use a local file or a downloadable track. They can rename it, change tags, use a studio cover or select a JPG or PNG up to 15 MiB. The tool verifies the edited copy before download. Playback support for artwork varies by player, especially WAV. The original stays unchanged.
+- Convert audio supports MP3, WAV, FLAC, M4A (AAC or Apple Lossless), AIFF, raw AAC, OGG Vorbis, Opus and WMA. It exports a new file with one audio stream. WMA and Opus exports omit artwork. These two tools process audio up to 128 MiB locally in a modern browser. They require WebAssembly, and conversion requires workers and DecompressionStream. The memory limit is separate from the transfer limit. Neither tool can access listen-only originals.
+- The client build prepares an isolated FFmpeg worker with a same-origin compressed core. Keep the codec folder, worker, WebAssembly assets and notices in the client deployment. Check a tagged download with an independent player before activating a studio. Verify cover bytes, track properties, approval after a new time suggestion and a prepaid balance reaching zero on each supported device.
+- The studio skin uses Checkmark's logo and oak desk background with a generated room photograph and four original generated cover options.
+
+## Studio update
+
+[Mobile editor](../docs/pages/client-portal/edit-song.png) · [Client home](../docs/pages/client-portal/studio-home.png)
+
+## Initial pilot screenshots
 
 [Client home on desktop](../docs/pages/client-portal/desktop.png) · [Client home on mobile](../docs/pages/client-portal/mobile.png) · [Music delivery](../docs/pages/client-portal/delivery.png) · [Workspace client profile](../docs/pages/client-portal/workspace.png)
 

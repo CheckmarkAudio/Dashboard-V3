@@ -45,6 +45,16 @@ export type Asset = {
   message?: string
 }
 export type Profile = {
+  viewerId?: string | null
+  balanceMinutes?: number
+  credits?: {
+    id: string
+    minutes: number
+    reason: string
+    created: string
+    paidCents?: number | null
+    author?: string
+  }[]
   maxBytes: number
   client: string
   name: string

@@ -62,11 +62,19 @@ create table mail (
   address text not null, subject text not null, attempts int default 0,
   retry_at timestamptz not null default now(), sent timestamptz
 );
+-- Signed, append-only time ledger. Money is a receipt, never a rate calculation.
+create table credits (
+  id uuid primary key, client uuid not null references accounts,
+  actor uuid not null, minutes integer not null check(minutes<>0),
+  paid_cents integer check(paid_cents is null or (paid_cents>=0 and minutes>0)), reason text not null check(btrim(reason)<>''),
+  created timestamptz not null default clock_timestamp()
+);
+create index credits_by_client on credits(client,created desc);
 create table tickets (
   digest text primary key, actor uuid not null, client uuid not null, file uuid not null, expires timestamptz not null
 );
 do $$ declare n text; begin
-  foreach n in array array['accounts','challenges','logins','works','notes','requests','deliveries','files','events','mail','tickets'] loop
+  foreach n in array array['accounts','challenges','logins','works','notes','requests','deliveries','files','events','mail','credits','tickets'] loop
     execute format('alter table client_portal.%I enable row level security',n);
   end loop;
 end $$;
@@ -135,12 +143,17 @@ begin
   if op in ('decide','accept','withdraw','propose') then
     select * into strict r from requests where id=target and client=cid for update;
     if r.status not in ('requested','proposed') then return jsonb_build_object('id',r.id,'status',r.status,'booking',r.booking); end if;
+    if op in ('decide','propose') and
+       (actor is distinct from r.engineer or not exists(
+         select from accounts a where a.client=cid and actor=any(a.engineers)
+       )) then raise exception 'Only the assigned engineer for this request can respond.'; end if;
+    if op='withdraw' and is_staff then raise exception 'Only the client can withdraw a request.'; end if;
     if op='withdraw' or (op='decide' and p->>'decision'='decline' and is_staff) then
       update requests set status=case when op='withdraw' then 'withdrawn' else 'declined' end where id=target
         returning * into r;
     else
       if op='propose' then
-        if not is_staff or r.kind='cancel' then raise exception 'Cannot propose that change'; end if;
+        if not is_staff or engineer is distinct from r.engineer or r.kind='cancel' then raise exception 'Cannot propose that change'; end if;
       elsif (op='decide' and is_staff and r.status='requested' and p->>'decision'='confirm')
           or (op='accept' and not is_staff and r.status='proposed') then
         engineer:=r.engineer; on_day:=r.day; duration:=r.minutes; slot:=r.starts;
@@ -191,14 +204,17 @@ begin
     elsif op='propose' then
       update requests set status='proposed',engineer=selected.engineer,day=on_day,starts=slot,minutes=duration,room=room_
         where id=target returning * into r;
-    else
+    elsif op='accept' then
+      -- A client agreeing to a proposed time returns it to the engineer's inbox.
+      update requests set status='requested' where id=target returning * into r;
+    elsif op='decide' and actor=r.engineer and p->>'decision'='confirm' then
       update requests set status='confirmed',booking=coalesce(booking,gen_random_uuid()) where id=target returning * into r;
       if kind_='book' then
         insert into public.sessions(id,team_id,client_id,client_name,session_date,start_time,end_time,
           session_type,room,assigned_to,status,created_by)
         select r.booking,team,cid,c.name,on_day,slot,slot+make_interval(mins=>duration),
           case r.service when 'Recording' then 'recording' when 'Consultation' then 'meeting'
-            when 'Music lesson' then 'lesson' else 'mixing' end,room_,engineer,'confirmed',coalesce(actor,engineer)
+            when 'Music lesson' then 'lesson' else 'mixing' end,room_,engineer,'confirmed',actor
           from public.clients c where c.id=cid;
       elsif kind_='cancel' then
         update public.sessions set status='cancelled' where id=exclude_id;
@@ -220,6 +236,13 @@ create function overview(cid uuid, staff boolean) returns jsonb language sql sta
 set search_path=pg_catalog,client_portal as $$
   select jsonb_build_object(
     'name',c.name,'client',cid,
+    'balanceMinutes', (select coalesce(sum(minutes),0) from credits where client=cid),
+    'credits',coalesce((select jsonb_agg(
+      jsonb_build_object('id',l.id,'created',l.created,'minutes',l.minutes,'reason',l.reason)
+      || case when staff then jsonb_build_object('paidCents',l.paid_cents,'author',m.display_name) else '{}'::jsonb end
+      order by l.created desc) from credits l left join public.team_members m on m.id=l.actor and m.team_id=c.team_id
+      where l.client=cid),'[]'),
+
     'engineers',coalesce((select jsonb_agg(jsonb_build_object('id',id,'name',display_name) order by display_name)
       from public.team_members where team_id=c.team_id and id=any(a.engineers) and status='active'),'[]'),
     'sessions',coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'day',s.session_date,
@@ -423,7 +446,7 @@ begin
   if not staff and (a.revoked or a.principal is null or a.email is distinct from lower(btrim(c.email))
     or not exists(select from logins where digest=p_session and client=cid and expires>now()))
     then raise exception 'Sign in again'; end if;
-  if p_op='overview' then return overview(cid,staff);
+  if p_op='overview' then return overview(cid,staff) || jsonb_build_object('viewerId',p_actor);
   elsif p_op='assign' and admin_ then
     engineers_:=array(select distinct jsonb_array_elements_text(p->'engineers')::uuid);
     if cardinality(engineers_)<>(select count(*) from public.team_members where id=any(engineers_) and team_id=team and status='active')
@@ -446,6 +469,22 @@ begin
     insert into events(client,actor,label) values(cid,p_actor,case when p_op='invite' then 'Invitation queued' else 'Access revoked' end);
   elsif p_op='retryMail' and staff then
     update mail set attempts=0,retry_at=now() where client=cid and sent is null and attempts>=5;
+  elsif p_op='credit' and staff then
+    -- The account is locked above, so two charges cannot spend the same minutes.
+    if (p->>'minutes')::integer>0 and not coalesce(admin_,false) then raise exception 'Only admins can issue prepaid time.'; end if;
+    if exists(select from credits where id=item) then
+      if not exists(select from credits l where l.id=item and l.client=cid and l.actor=p_actor
+        and l.minutes=(p->>'minutes')::integer and l.reason=btrim(p->>'reason')
+        and l.paid_cents is not distinct from (p->>'paidCents')::integer)
+        then raise exception 'The entry has already been used.'; end if;
+    else
+      if (select coalesce(sum(minutes),0) from credits where client=cid)+(p->>'minutes')::integer<0
+        then raise exception 'Not enough prepaid time.'; end if;
+      insert into credits(id,client,actor,minutes,paid_cents,reason)
+        values(item,cid,p_actor,(p->>'minutes')::integer,(p->>'paidCents')::integer,btrim(p->>'reason'));
+      insert into events(client,actor,label) values(cid,p_actor,'Prepaid minutes • '||(p->>'minutes'));
+    end if;
+    return jsonb_build_object('id',item);
   elsif p_op='note' and staff then
     insert into notes(client,author,body) values(cid,p_actor,btrim(p->>'body'));
   elsif p_op='work' then

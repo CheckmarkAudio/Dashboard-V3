@@ -22,3 +22,5 @@ backups/
 checkmarkaudio-agent-*.json
 /portal/out/
 /portal/.wrangler/
+
+portal/web/public/codec/

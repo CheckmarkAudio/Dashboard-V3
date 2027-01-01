@@ -14,6 +14,7 @@ const verbs = new Set([
   'withdraw',
   'decide',
   'note',
+  'credit',
   'seen',
   'rescan',
   'publish',
@@ -215,7 +216,7 @@ export default {
       const result = new Response(asset.body, asset)
       result.headers.set(
         'Content-Security-Policy',
-        "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'",
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'",
       )
       result.headers.set('Referrer-Policy', 'no-referrer')
       result.headers.set('X-Content-Type-Options', 'nosniff')

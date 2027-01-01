@@ -47,7 +47,8 @@ function BookingForm({ api, data, reload, edit, close }: Props & { edit: Edit; c
   if (!data.engineers.length)
     return (
       <div className="cp-panel">
-        Ask the studio to assign an engineer before booking. <button onClick={close}>Back</button>
+        Ask the studio to assign an engineer before requesting a session.{' '}
+        <button onClick={close}>Back</button>
       </div>
     )
   return (
@@ -78,7 +79,7 @@ function BookingForm({ api, data, reload, edit, close }: Props & { edit: Edit; c
         }
       }}
     >
-      <h2>{proposal ? 'Suggest another time' : original ? 'Request a change' : 'Book a session'}</h2>
+      <h2>{proposal ? 'Suggest another time' : original ? 'Request a change' : 'Request a session'}</h2>
       <div className="cp-fields">
         {!proposal && !original && (
           <label>
@@ -92,7 +93,7 @@ function BookingForm({ api, data, reload, edit, close }: Props & { edit: Edit; c
         )}
         <label>
           Engineer
-          <select value={engineer} onChange={(e) => choose(e.target.value)}>
+          <select disabled={!!proposal} value={engineer} onChange={(e) => choose(e.target.value)}>
             {data.engineers.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
@@ -142,8 +143,8 @@ function BookingForm({ api, data, reload, edit, close }: Props & { edit: Edit; c
         {original
           ? 'Your original session stays booked until the change is approved.'
           : proposal
-            ? 'The client must accept before the time is confirmed.'
-            : 'The studio will confirm your time by email.'}
+            ? 'Once the client agrees, you’ll need to approve the new time.'
+            : 'The time isn’t reserved until your engineer approves it.'}
       </small>
       {error && <p role="alert">{error}</p>}
       <div className="cp-actions">
@@ -179,6 +180,8 @@ export default function Sessions(props: Props & { startBooking?: boolean }) {
     }
   }
   if (edit) return <BookingForm {...props} edit={edit} close={() => set(null)} />
+  const canRespond = (r: RequestRow) =>
+    api.staff && data.viewerId === r.engineer && data.engineers.some((m) => m.id === r.engineer)
   const list = [...data.sessions.filter(upcoming), ...data.sessions.filter((s) => !upcoming(s)).reverse()]
   return (
     <section className="cp-stack">
@@ -186,7 +189,7 @@ export default function Sessions(props: Props & { startBooking?: boolean }) {
         <h2>Sessions</h2>
         <button className="primary" onClick={() => set({})}>
           <CalendarDays />
-          Book a session
+          Request a session
         </button>
       </div>
       {error && <p role="alert">{error}</p>}
@@ -194,10 +197,12 @@ export default function Sessions(props: Props & { startBooking?: boolean }) {
         <article key={r.id} className="cp-stack cp-panel">
           <span className="cp-tag">
             {r.status === 'proposed'
-              ? 'New time offered'
-              : api.staff
+              ? api.staff
+                ? 'Waiting for the client'
+                : 'New time offered'
+              : canRespond(r)
                 ? 'Needs your reply'
-                : 'Waiting for confirmation'}
+                : 'Awaiting engineer approval'}
           </span>
           <h3>
             {r.kind === 'cancel' ? 'Cancel · ' : r.kind === 'change' ? 'Reschedule · ' : ''}
@@ -206,27 +211,36 @@ export default function Sessions(props: Props & { startBooking?: boolean }) {
           <p>
             {prettyDay(r.day)} · {when(r.day, r.starts)} · {r.minutes} min
           </p>
+          {!api.staff && r.status === 'proposed' && (
+            <small>Your engineer will still need to approve this time.</small>
+          )}
           {r.message && <p className="cp-copy">{r.message}</p>}
           <div className="cp-actions">
-            {api.staff && r.status === 'requested' && (
+            {canRespond(r) && r.status === 'requested' && (
               <button className="primary" disabled={busy} onClick={() => action('decide', r.id, 'confirm')}>
-                {r.kind === 'cancel' ? 'Confirm cancellation' : 'Confirm'}
+                {r.kind === 'cancel'
+                  ? 'Approve cancellation'
+                  : r.kind === 'change'
+                    ? 'Approve change'
+                    : 'Approve session'}
               </button>
             )}
-            {api.staff && r.kind !== 'cancel' && (
+            {canRespond(r) && r.kind !== 'cancel' && (
               <button onClick={() => set({ proposal: r })}>Suggest another time</button>
             )}
             {!api.staff && r.status === 'proposed' && (
               <button className="primary" disabled={busy} onClick={() => action('accept', r.id)}>
-                Accept time
+                Request this time
               </button>
             )}
-            <button
-              disabled={busy}
-              onClick={() => action(api.staff ? 'decide' : 'withdraw', r.id, 'decline')}
-            >
-              {api.staff ? 'Decline' : 'Withdraw request'}
-            </button>
+            {(!api.staff || canRespond(r)) && (
+              <button
+                disabled={busy}
+                onClick={() => action(api.staff ? 'decide' : 'withdraw', r.id, 'decline')}
+              >
+                {api.staff ? 'Decline' : 'Withdraw request'}
+              </button>
+            )}
           </div>
         </article>
       ))}

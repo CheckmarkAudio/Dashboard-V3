@@ -9,7 +9,8 @@ import {
   LogOut,
   Music2,
 } from 'lucide-react'
-import AudioWordmark from '../components/AudioWordmark'
+import Brand from './Brand'
+import Credits from './Credits'
 import { ApiError, gateway, prettyDay, problem, upcoming, when, type Profile } from './api'
 import { Library, Upload, Works } from './Library'
 import Sessions from './Sessions'
@@ -44,7 +45,7 @@ function Login({ refresh }: { refresh: () => Promise<void> }) {
           }
         }}
       >
-        <AudioWordmark />
+        <Brand />
         <h1>{sent ? 'Check your email' : 'Your studio, in one place.'}</h1>
         {sent ? (
           <>
@@ -66,7 +67,7 @@ function Login({ refresh }: { refresh: () => Promise<void> }) {
           </>
         ) : (
           <>
-            <p>Book a session, send files and listen to your latest mixes.</p>
+            <p>Request a session, send files and listen to your latest mixes.</p>
             <label>
               Email address
               <input
@@ -167,14 +168,14 @@ export default function ClientApp() {
       </div>
     )
   const current = data.works.find((w) => w.id === id)
-  const next = data.sessions.find(upcoming)
+  const next = data.sessions.find((s) => upcoming(s) && s.status.toLowerCase() === 'confirmed')
   const pending = data.requests[0]
   const active = page === 'Book' ? 'Sessions' : page === 'Send' ? 'Music' : page
   const props = { api, data, reload: refresh }
   return (
     <div className="cp cp-client">
       <header className="cp-head">
-        <AudioWordmark />
+        <Brand />
         <nav aria-label="Your studio">
           {tabs.map(([t, Icon]) => (
             <button key={t} aria-current={active === t ? 'page' : undefined} onClick={() => navigate(t)}>
@@ -197,7 +198,7 @@ export default function ClientApp() {
           Sign out
         </button>
       </header>
-      <main className="cp-body cp-stack">
+      <main className={'cp-body cp-stack ' + (page === 'Home' ? 'cp-home' : 'cp-sheet')}>
         {error && (
           <p role="alert">
             {error} <button onClick={refresh}>Retry</button>
@@ -205,53 +206,53 @@ export default function ClientApp() {
         )}
         {page === 'Home' ? (
           <>
-            <h1>Welcome back, {data.name.split(' ')[0]}</h1>
             <section className="cp-hero">
               <div className="cp-stack">
-                <span>{next ? 'Your next session' : pending ? 'Session request' : 'Checkmark Audio'}</span>
-                <h2>
-                  {next
-                    ? prettyDay(next.day)
-                    : pending
-                      ? pending.status === 'proposed'
-                        ? 'New time offered'
-                        : 'Waiting for confirmation'
-                      : 'Ready to record?'}
-                </h2>
-                <p>
-                  {next
-                    ? [when(next.day, next.starts), next.room, next.engineer].filter(Boolean).join(' · ')
-                    : pending
-                      ? prettyDay(pending.day) + ' · ' + when(pending.day, pending.starts)
-                      : 'Book studio time or send us your latest tracks.'}
-                </p>
+                <span>
+                  <Headphones />{' '}
+                  {data.engineers.length
+                    ? 'Your engineer' +
+                      (data.engineers.length > 1 ? 's' : '') +
+                      ' · ' +
+                      data.engineers.map((m) => m.name).join(', ')
+                    : 'Checkmark Audio'}
+                </span>
+                <h1>Welcome back, {data.name.split(' ')[0]}</h1>
+                {next ? (
+                  <p>
+                    Next session · {prettyDay(next.day)}
+                    <br />
+                    {when(next.day, next.starts)} · {next.room}
+                  </p>
+                ) : (
+                  !pending && <p>Request studio time or share your latest tracks.</p>
+                )}
                 {(next || pending) && (
                   <button onClick={() => navigate('Sessions')}>
                     View sessions <ChevronRight />
                   </button>
                 )}
               </div>
-              <div className="cp-vinyl" aria-hidden="true">
-                <Headphones />
-              </div>
             </section>
+            {pending && (
+              <button className="cp-pending" onClick={() => navigate('Sessions')}>
+                {pending.status === 'proposed' ? 'Review suggested time' : 'Awaiting engineer approval'} ·{' '}
+                {prettyDay(pending.day)}
+                <ChevronRight />
+              </button>
+            )}
             <div className="cp-fast">
               <button className="primary" onClick={() => navigate('Book')}>
                 <CalendarDays />
-                Book a session
+                Request a session
               </button>
               <button onClick={() => navigate('Send')}>
                 <ArrowUpFromLine />
                 Send files
               </button>
             </div>
-            {pending && next && (
-              <button onClick={() => navigate('Sessions')}>
-                {pending.status === 'proposed' ? 'Review proposed time' : 'View pending requests'}{' '}
-                <ChevronRight />
-              </button>
-            )}
-            <Works data={data} open={(w) => navigate('Music', w.id)} />
+            <Credits {...props} />
+            <Works api={api} data={data} open={(w) => navigate('Music', w.id)} />
           </>
         ) : page === 'Send' ? (
           <Upload {...props} initial={id} done={(work) => navigate('Music', work || id)} />
@@ -270,7 +271,7 @@ export default function ClientApp() {
                 <ArrowUpFromLine />
                 Send files
               </button>
-              <Works data={data} all open={(w) => select(w.id)} />
+              <Works api={api} data={data} all open={(w) => select(w.id)} />
             </>
           )
         ) : (

@@ -3,13 +3,14 @@ import {
   ArrowUpFromLine,
   Check,
   ChevronRight,
-  Disc3,
   Download,
   FileAudio,
   Headphones,
   Pause,
   Play,
 } from 'lucide-react'
+import { covers } from './studioArt'
+import SongEditor from './SongEditor'
 import { ApiError, problem, type Api, type Asset, type Profile, type StaffProfile, type Work } from './api'
 
 type Props = { api: Api; data: Profile; reload: () => Promise<void> }
@@ -271,29 +272,36 @@ export function Works({
   open,
   all = false,
   staff = false,
+  api,
 }: {
   data: Profile
   open: (w: Work) => void
   all?: boolean
   staff?: boolean
+  api?: Api
 }) {
   const sorted = [...data.works].sort((a, b) => last(b) - last(a))
   function last(w: Work) {
     return Date.parse(data.files.find((f) => f.work === w.id)?.created || '1970-01-01')
   }
   return (
-    <section className="cp-stack">
-      <h2>{staff ? 'Music and files' : all ? 'My music' : 'Your music'}</h2>
+    <section className="cp-stack cp-projects">
+      <div className="cp-line">
+        <h2>{staff ? 'Music and files' : all ? 'My music' : 'Your music'}</h2>
+        {api && <SongEditor api={api} data={data} />}
+      </div>
       {!sorted.length && <p className="cp-panel">Your uploads and studio deliveries will appear here.</p>}
       <div className="cp-works">
-        {sorted.map((w) => {
+        {sorted.map((w, index) => {
           const items = data.files.filter((f) => f.work === w.id)
           const latest = items.find((f) => f.delivery && !f.withdrawn)
           return (
             <button key={w.id} className="cp-work" onClick={() => open(w)}>
-              <span aria-hidden="true" className={'cp-album tone' + (parseInt(w.id.slice(-2), 16) % 4)}>
-                <Disc3 />
-              </span>
+              <img
+                className="cp-album"
+                alt=""
+                src={(covers.find((c) => c.title === w.title) || covers[index % covers.length])!.url}
+              />
               <span>
                 <strong>{w.title}</strong>
                 <small>
@@ -523,6 +531,7 @@ export function Library(props: Props & { work: Work; upload: () => void }) {
                     </button>
                   )}
                 </div>
+                <SongEditor api={api} data={data} file={f} />
                 {f.preview && f.state === 'ready' && <Player api={api} file={f} />}
               </div>
             ))}

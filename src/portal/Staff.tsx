@@ -8,6 +8,8 @@ import { portalOrigin } from './config'
 import { gateway, problem, type Directory, type StaffProfile, type Api, type Work, type Payload } from './api'
 import { Library, Upload, Works } from './Library'
 import Sessions from './Sessions'
+import Credits, { duration } from './Credits'
+import { CalendarDays, FolderOpen, Clock3 } from 'lucide-react'
 import './portal.css'
 
 async function staffToken() {
@@ -18,7 +20,7 @@ async function staffToken() {
 }
 const count = (n: number, label: string) => n + ' ' + label + (n === 1 ? '' : 's')
 const directory = gateway(portalOrigin, staffToken)
-const tabs = ['Overview', 'Sessions', 'Music', 'Notes', 'Activity'] as const
+const tabs = ['Overview', 'Sessions', 'Music', 'Credits', 'Notes', 'Activity'] as const
 
 function ProjectLink({ work, api, refresh }: { work: Work; api: Api; refresh: () => Promise<void> }) {
   const [projects, set] = useState<Project[]>()
@@ -147,23 +149,24 @@ function Client({ id, dir, update }: { id: string; dir: Directory; update: () =>
   const current = data.works.find((w) => w.id === work)
   const props = { data, api, reload }
   return (
-    <div className="cp-stack">
-      <div className="cp-line">
-        <div>
+    <div className="cp-stack cp-profile">
+      <div className="cp-hero cp-line">
+        <div className="cp-stack">
+          <span>Client · {data.engineers.map((m) => m.name).join(', ') || 'No engineer assigned'}</span>
           <h1>{data.name}</h1>
           <p>{[data.email, data.phone].filter(Boolean).join(' · ')}</p>
+          <button
+            className="primary"
+            onClick={() => {
+              go('Music')
+              prepare(true)
+            }}
+          >
+            Send files
+          </button>
         </div>
-        <button
-          className="primary"
-          onClick={() => {
-            go('Music')
-            prepare(true)
-          }}
-        >
-          Send files
-        </button>
       </div>
-      <div className="cp-actions">
+      <div className="cp-actions cp-tabs">
         {tabs.map((t) => (
           <button
             key={t}
@@ -184,153 +187,164 @@ function Client({ id, dir, update }: { id: string; dir: Directory; update: () =>
           Email delivery failed. <button onClick={() => act('retryMail')}>Retry email</button>
         </p>
       )}
-      {page === 'Overview' ? (
-        <>
-          <div className="cp-works">
-            <button className="cp-work" onClick={() => go('Sessions')}>
-              {count(data.requests.length, 'session request')} <ChevronRight />
-            </button>
-            <button className="cp-work" onClick={() => go('Music')}>
-              {count(data.files.filter((f) => f.incoming && !f.seen).length, 'new file')} <ChevronRight />
-            </button>
-          </div>
-          <section className="cp-panel cp-stack">
-            <h3>Portal access · {data.access}</h3>
-            {dir.admin ? (
-              <>
-                <form
-                  key={data.engineers.map((m) => m.id).join()}
-                  className="cp-stack"
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    void act('assign', { engineers: new FormData(e.currentTarget).getAll('engineer') })
-                  }}
-                >
-                  <p>Assigned engineers</p>
-                  <div className="cp-fields">
-                    {dir.engineers.map((m) => (
-                      <label className="cp-check" key={m.id}>
-                        <input
-                          type="checkbox"
-                          name="engineer"
-                          value={m.id}
-                          defaultChecked={data.engineers.some((x) => x.id === m.id)}
-                        />
-                        {m.name}
-                      </label>
-                    ))}
-                  </div>
-                  <button disabled={busy}>Save assignments</button>
-                </form>
-                <div className="cp-actions">
-                  <button
-                    className="primary"
-                    disabled={busy || !data.email || !data.engineers.length}
-                    onClick={() => {
-                      if (
-                        confirm(
-                          'Send a seven-day invitation to ' +
-                            data.email +
-                            '? This signs out any existing client session.',
-                        )
-                      )
-                        void act('invite', { email: data.email })
+      <div className={'cp-stack ' + (page === 'Overview' ? 'cp-overview' : 'cp-sheet')}>
+        {page === 'Overview' ? (
+          <>
+            <div className="cp-works cp-queue">
+              <button className="cp-work" onClick={() => go('Sessions')}>
+                <CalendarDays />
+                {count(data.requests.length, 'session request')} <ChevronRight />
+              </button>
+              <button className="cp-work" onClick={() => go('Music')}>
+                <FolderOpen />
+                {count(data.files.filter((f) => f.incoming && !f.seen).length, 'new file')} <ChevronRight />
+              </button>
+              <button className="cp-work" onClick={() => go('Credits')}>
+                <Clock3 />
+                {data.balanceMinutes ? duration(data.balanceMinutes) + ' prepaid' : 'Add prepaid time'}
+                <ChevronRight />
+              </button>
+            </div>
+            <details className="cp-panel cp-access">
+              <summary>Portal access · {data.access}</summary>
+              {dir.admin ? (
+                <>
+                  <form
+                    key={data.engineers.map((m) => m.id).join()}
+                    className="cp-stack"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      void act('assign', { engineers: new FormData(e.currentTarget).getAll('engineer') })
                     }}
                   >
-                    <Mail />
-                    {data.access === 'Off' ? 'Invite client' : 'Send new invitation'}
-                  </button>
-                  {data.access !== 'Off' && (
+                    <p>Assigned engineers</p>
+                    <div className="cp-fields">
+                      {dir.engineers.map((m) => (
+                        <label className="cp-check" key={m.id}>
+                          <input
+                            type="checkbox"
+                            name="engineer"
+                            value={m.id}
+                            defaultChecked={data.engineers.some((x) => x.id === m.id)}
+                          />
+                          {m.name}
+                        </label>
+                      ))}
+                    </div>
+                    <button disabled={busy}>Save assignments</button>
+                  </form>
+                  <div className="cp-actions">
                     <button
-                      disabled={busy}
+                      className="primary"
+                      disabled={busy || !data.email || !data.engineers.length}
                       onClick={() => {
-                        if (confirm('Remove portal access for ' + data.name + '?')) void act('revoke')
+                        if (
+                          confirm(
+                            'Send a seven-day invitation to ' +
+                              data.email +
+                              '? This signs out any existing client session.',
+                          )
+                        )
+                          void act('invite', { email: data.email })
                       }}
                     >
-                      Revoke access
+                      <Mail />
+                      {data.access === 'Off' ? 'Invite client' : 'Send new invitation'}
                     </button>
-                  )}
-                </div>
-                <small>
-                  {!data.engineers.length || !data.email
-                    ? 'Save an engineer and a contact email before inviting. '
-                    : ''}
-                  <Link to="/sessions#clients">Edit directory</Link>
-                </small>
-              </>
-            ) : (
-              <p>Assigned to {data.engineers.map((x) => x.name).join(', ')}</p>
-            )}
-          </section>
-          <Works
-            staff
-            data={data}
-            open={(w) => {
-              choose(w.id)
-              go('Music')
-            }}
-          />
-        </>
-      ) : page === 'Sessions' ? (
-        <Sessions {...props} />
-      ) : page === 'Music' ? (
-        upload ? (
-          <Upload
-            {...props}
-            initial={work}
-            done={(w) => {
-              prepare(false)
-              choose(w || work)
-            }}
-          />
-        ) : current ? (
+                    {data.access !== 'Off' && (
+                      <button
+                        disabled={busy}
+                        onClick={() => {
+                          if (confirm('Remove portal access for ' + data.name + '?')) void act('revoke')
+                        }}
+                      >
+                        Revoke access
+                      </button>
+                    )}
+                  </div>
+                  <small>
+                    {!data.engineers.length || !data.email
+                      ? 'Save an engineer and a contact email before inviting. '
+                      : ''}
+                    <Link to="/sessions#clients">Edit directory</Link>
+                  </small>
+                </>
+              ) : (
+                <p>Assigned to {data.engineers.map((x) => x.name).join(', ')}</p>
+              )}
+            </details>
+            <Works
+              staff
+              data={data}
+              open={(w) => {
+                choose(w.id)
+                go('Music')
+              }}
+            />
+          </>
+        ) : page === 'Sessions' ? (
+          <Sessions {...props} />
+        ) : page === 'Music' ? (
+          upload ? (
+            <Upload
+              {...props}
+              initial={work}
+              done={(w) => {
+                prepare(false)
+                choose(w || work)
+              }}
+            />
+          ) : current ? (
+            <>
+              <button onClick={() => choose(undefined)}>
+                <ArrowLeft />
+                All music
+              </button>
+              <Library key={current.id} {...props} work={current} upload={() => prepare(true)} />
+              <ProjectLink work={current} api={api} refresh={reload} />
+            </>
+          ) : (
+            <Works staff all data={data} open={(w) => choose(w.id)} />
+          )
+        ) : page === 'Credits' ? (
+          <Credits {...props} admin={dir.admin} />
+        ) : page === 'Notes' ? (
           <>
-            <button onClick={() => choose(undefined)}>
-              <ArrowLeft />
-              All music
-            </button>
-            <Library key={current.id} {...props} work={current} upload={() => prepare(true)} />
-            <ProjectLink work={current} api={api} refresh={reload} />
+            <form
+              className="cp-stack cp-panel"
+              onSubmit={async (e) => {
+                e.preventDefault()
+                const form = e.currentTarget
+                if (await act('note', { body: new FormData(form).get('note') })) form.reset()
+              }}
+            >
+              <label>
+                Private note · assigned staff and admins only
+                <textarea name="note" rows={4} required />
+              </label>
+              <button className="primary" disabled={busy}>
+                Save note
+              </button>
+            </form>
+            {data.notes.map((n) => (
+              <div className="cp-panel cp-copy" key={n.id}>
+                {n.body}
+                <small>
+                  {dir.engineers.find((m) => m.id === n.author)?.name || 'Staff'} ·{' '}
+                  {new Date(n.created).toLocaleString()}
+                </small>
+              </div>
+            ))}
           </>
         ) : (
-          <Works staff all data={data} open={(w) => choose(w.id)} />
-        )
-      ) : page === 'Notes' ? (
-        <>
-          <form
-            className="cp-stack cp-panel"
-            onSubmit={async (e) => {
-              e.preventDefault()
-              const form = e.currentTarget
-              if (await act('note', { body: new FormData(form).get('note') })) form.reset()
-            }}
-          >
-            <label>
-              Private note · assigned staff and admins only
-              <textarea name="note" rows={4} required />
-            </label>
-            <button className="primary" disabled={busy}>
-              Save note
-            </button>
-          </form>
-          {data.notes.map((n) => (
-            <div className="cp-panel cp-copy" key={n.id}>
-              {n.body}
-              <small>
-                {dir.engineers.find((m) => m.id === n.author)?.name || 'Staff'} ·{' '}
-                {new Date(n.created).toLocaleString()}
-              </small>
+          data.events.map((e) => (
+            <div key={e.id} className="cp-track">
+              {e.label}
+              <small>{new Date(e.created).toLocaleString()}</small>
             </div>
-          ))}
-        </>
-      ) : (
-        data.events.map((e) => (
-          <div key={e.id} className="cp-track">
-            {e.label}
-            <small>{new Date(e.created).toLocaleString()}</small>
-          </div>
-        ))
-      )}
+          ))
+        )}
+      </div>
     </div>
   )
 }
@@ -365,7 +379,7 @@ export default function Staff() {
     .sort((a, b) => b.requests + b.incoming + b.alerts - a.requests - a.incoming - a.alerts)
   return (
     <div className="cp cp-staff">
-      <div className="cp-body cp-stack">
+      <div className={'cp-body cp-stack ' + (!client ? 'cp-sheet' : '')}>
         <div className="cp-line">
           {client ? (
             <button onClick={() => navigate({})}>
