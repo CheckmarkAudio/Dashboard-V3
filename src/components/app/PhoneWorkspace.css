@@ -287,3 +287,5 @@
   .phone-workspace .phone-task-controls .phone-title-row {gap:0}
   .phone-workspace .phone-task-visibility {padding:0 5px}
 }
+.phone-workspace .app-bottom-nav[data-portal=true] {grid-template-columns:1fr .86fr 1.35fr 1fr .9fr .88fr}
+@media(max-width:389px){.phone-workspace .app-bottom-nav[data-portal=true] :is(a,button){font-size:10px}}

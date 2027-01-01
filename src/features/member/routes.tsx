@@ -1,3 +1,4 @@
+import { hasPortal } from '../../portal/config'
 import { lazy, type ReactElement } from 'react'
 import { useDesktopWorkspace } from '../../hooks/useDesktopWorkspace'
 import { useAppearance } from '../../contexts/AppearanceContext'
@@ -52,6 +53,7 @@ const Dashboard      = lazy(() => import('../../pages/Dashboard'))
 const Profile        = lazy(() => import('../../pages/Profile'))
 const DailyChecklist = lazy(() => import('../../pages/DailyChecklist'))
 const Projects       = lazy(() => import('../../pages/Projects'))
+const StaffClients   = lazy(() => import('../../portal/Staff'))
 const Sessions       = lazy(() => import('../../pages/Sessions'))
 const Calendar       = lazy(() => import('../../pages/Calendar'))
 const Content        = lazy(() => import('../../pages/Content'))
@@ -77,6 +79,7 @@ export interface FeatureRouteDef {
 }
 
 export const MEMBER_ROUTES: FeatureRouteDef[] = [
+  ...(hasPortal ? [{path:'/clients', element:<StaffClients/>}] : []),
   { path: "/appearance", element: <Appearance /> },
   { index: true, element: <Entry/> },
   { path: APP_ROUTES.member.overview, element: <StyledPage name="Dashboard"><Dashboard /></StyledPage> },

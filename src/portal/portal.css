@@ -1,0 +1,468 @@
+.cp {
+  --ink: #212523;
+  --muted: #5d625f;
+  --gold: #ffcd49;
+  --rule: #dbddd6;
+  --paper: #f8f7f2;
+  --panel: #fffefa;
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    16px/1.52 system-ui,
+    -apple-system,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.cp-client {
+  min-height: 100dvh;
+}
+.cp *,
+.cp *::before,
+.cp *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.cp :is(h1, h2, h3, p) {
+  margin: 0;
+  color: inherit;
+}
+.cp h1,
+.cp h2 {
+  font:
+    500 clamp(32px, 4vw, 46px) / 1.13 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+}
+.cp h2 {
+  font-size: clamp(25px, 3vw, 32px);
+}
+.cp h3 {
+  font: 650 19px/1.3 system-ui;
+  letter-spacing: -0.02em;
+}
+.cp :is(small, .cp-muted) {
+  display: block;
+  color: var(--muted);
+  font: 400 14px/1.5 system-ui;
+}
+.cp .cp-copy {
+  white-space: pre-wrap;
+}
+.cp .audio-wordmark {
+  width: min(202px, 48vw);
+  height: auto;
+}
+.cp svg:not(.audio-wordmark) {
+  height: 20px;
+  width: 20px;
+  flex: none;
+}
+.cp button,
+.cp a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 11px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 13px;
+  cursor: pointer;
+  background: var(--panel);
+  color: var(--ink);
+  text-decoration: none;
+  font: 600 15px/1.32 system-ui;
+  transition:
+    box-shadow 0.16s,
+    background 0.16s;
+}
+.cp button.primary,
+.cp button[aria-pressed='true'] {
+  background: var(--gold);
+  border-color: transparent;
+}
+.cp button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.cp :is(a, button):hover:not(:disabled) {
+  box-shadow: 0 4px 12px #17201b12;
+  border-color: #a8a898;
+}
+.cp :focus-visible {
+  outline: 3px solid #2779b1;
+  outline-offset: 3px;
+}
+.cp label {
+  display: grid;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cp input:not([type='checkbox'], [type='range'], [type='file']),
+.cp select,
+.cp textarea {
+  margin: 0;
+  background: white;
+  border: 1px solid #b8bcb6;
+  border-radius: 11px;
+  min-height: 48px;
+  padding: 10px 12px;
+  width: 100%;
+  max-width: 100%;
+  color: var(--ink);
+  font: 400 16px/1.4 system-ui;
+}
+.cp textarea {
+  resize: vertical;
+}
+.cp :is(input, progress) {
+  accent-color: #315f4d;
+}
+.cp progress {
+  width: 100%;
+}
+.cp label.cp-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.cp input[type='checkbox'] {
+  height: 20px;
+  width: 20px;
+  flex: none;
+}
+.cp [role='alert'] {
+  background: #ffe5df;
+  color: #8d301e;
+  padding: 12px;
+  border-radius: 10px;
+}
+.cp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cp-line,
+.cp-actions,
+.cp-head,
+.cp-fast,
+.cp-audio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cp-line,
+.cp-actions {
+  flex-wrap: wrap;
+}
+.cp-line,
+.cp-head {
+  justify-content: space-between;
+}
+.cp-works,
+.cp-fields {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+}
+.cp .cp-head {
+  border-bottom: 1px solid var(--rule);
+  padding: 17px max(5vw, calc((100vw - 1120px) / 2));
+  background: var(--panel);
+}
+.cp-head nav {
+  display: flex;
+  gap: 6px;
+}
+.cp-head button {
+  background: none;
+  border: 1px solid transparent;
+}
+.cp-head button[aria-current] {
+  background: #eeeee7;
+}
+.cp .cp-body {
+  width: min(94%, 920px);
+  padding: 50px 0 100px;
+  gap: 26px;
+  margin: auto;
+}
+.cp.cp-staff {
+  border-radius: 15px;
+}
+.cp-staff .cp-body {
+  padding: 22px 6px 64px;
+}
+.cp-staff :is(h1, h2) {
+  font-family: system-ui;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.cp-panel,
+.cp button.cp-work {
+  padding: clamp(16px, 2.6vw, 26px);
+  border-radius: 19px;
+  border: 1px solid var(--rule);
+  background: var(--panel);
+}
+.cp-tag {
+  align-self: flex-start;
+  padding: 5px 11px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #205244;
+  background: #deeee5;
+  border-radius: 8px;
+}
+.cp-track {
+  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+}
+.cp-track strong {
+  display: block;
+  margin-bottom: 3px;
+}
+.cp .cp-audio {
+  border-radius: 15px;
+  background: #f2f2ec;
+  padding: 11px 15px;
+}
+.cp-audio input {
+  flex: 1;
+  min-height: 36px;
+  cursor: pointer;
+  width: 100%;
+}
+.cp .cp-play {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: white;
+  flex: none;
+}
+.cp .cp-play svg {
+  fill: currentColor;
+  width: 16px;
+}
+.cp button.cp-drop {
+  padding: 36px 10px;
+  flex-direction: column;
+  background: var(--paper);
+  width: 100%;
+  border: 1.5px dashed #999e91;
+}
+.cp button.cp-work {
+  display: flex;
+  justify-content: flex-start;
+  gap: 14px;
+  text-align: left;
+  width: 100%;
+  padding: 16px;
+}
+.cp-work > svg {
+  margin-left: auto;
+}
+.cp-work strong {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.cp-work small {
+  margin-top: 4px;
+}
+.cp .cp-album {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 11px;
+  background: linear-gradient(130deg, #fed76c, #ff9a78);
+}
+.cp .cp-album svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.25;
+}
+.cp .tone1 {
+  background: linear-gradient(125deg, #e6d6ff, #abbbff);
+}
+.cp .tone2 {
+  background: linear-gradient(125deg, #eee0c6, #8fc8ac);
+}
+.cp .tone3 {
+  background: linear-gradient(125deg, #f1c9ba, #f49eaa);
+}
+.cp .cp-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  background: linear-gradient(115deg, #162e29, #325348 63%, #87a796);
+  color: #fffcf0;
+  border-radius: 24px;
+  padding: clamp(24px, 5vw, 46px);
+}
+.cp-hero .cp-stack {
+  max-width: 64%;
+  gap: 11px;
+}
+.cp-hero span {
+  color: #ffe297;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cp-hero h2 {
+  font-size: clamp(30px, 4vw, 44px);
+}
+.cp-hero button {
+  background: none;
+  color: #fff;
+  border: none;
+  padding: 0;
+}
+.cp .cp-fast button {
+  flex: 1;
+  min-height: 58px;
+  font-size: 17px;
+}
+.cp .cp-hero + .cp-fast {
+  margin: -10px 0 8px;
+  gap: 14px;
+}
+.cp .cp-vinyl {
+  width: 47%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  position: absolute;
+  right: -6%;
+  z-index: -1;
+  box-shadow:
+    0 0 0 3px #181916,
+    0 12px 50px #0b1516a1;
+  background:
+    repeating-radial-gradient(circle, transparent 0 2px, #c3d0d010 2px 3px, #0003 3px 4px),
+    conic-gradient(from 40deg, #111, #343b39, #111 28%, #111 44%, #3a3e3b, #171917, #262826, #111);
+}
+.cp .cp-vinyl svg {
+  border-radius: 50%;
+  background: var(--gold);
+  width: 34%;
+  height: 34%;
+  padding: 9%;
+  color: var(--ink);
+  stroke-width: 1.4;
+}
+.cp .cp-sign {
+  margin: auto;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 9%;
+  min-height: 100dvh;
+  width: min(90%, 1000px);
+  isolation: isolate;
+  padding: 40px 0;
+}
+.cp-sign .cp-vinyl {
+  position: static;
+  width: 100%;
+}
+.cp-sign .audio-wordmark {
+  margin-bottom: 18px;
+}
+.cp .cp-sign button {
+  width: 100%;
+}
+.cp-sign form {
+  gap: 23px;
+}
+@media (max-width: 760px) {
+  .cp .cp-head {
+    padding: 10px 16px;
+  }
+  .cp-head > button {
+    padding: 7px;
+    font-size: 14px;
+  }
+  .cp-head nav {
+    background: var(--panel);
+    border-top: 1px solid var(--rule);
+    padding: 6px 7px max(6px, env(safe-area-inset-bottom));
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+  }
+  .cp-head nav button {
+    flex: 1;
+    flex-direction: column;
+    padding: 7px;
+    gap: 3px;
+    font-size: 13px;
+  }
+  .cp .cp-body {
+    width: calc(100% - 32px);
+    padding-top: 27px;
+    gap: 20px;
+  }
+  .cp .cp-sign {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    align-content: center;
+    max-width: 420px;
+  }
+  .cp-sign .cp-vinyl {
+    width: 140px;
+    justify-self: center;
+  }
+  .cp-sign .audio-wordmark {
+    margin-bottom: 4px;
+  }
+  .cp .cp-hero {
+    padding: 22px 16px;
+    min-height: 190px;
+  }
+  .cp-hero .cp-stack {
+    max-width: 76%;
+  }
+  .cp-hero .cp-vinyl {
+    right: -23%;
+  }
+  .cp .cp-fast button {
+    font-size: 15px;
+    padding: 9px;
+    gap: 6px;
+    min-height: 54px;
+  }
+  .cp .cp-hero + .cp-fast {
+    gap: 8px;
+  }
+  .cp .cp-audio {
+    padding: 7px;
+    gap: 6px;
+  }
+  .cp-audio small {
+    font-size: 12px;
+  }
+  .cp-staff .cp-body {
+    width: 100%;
+    padding: 14px 9px;
+  }
+  .cp-actions {
+    gap: 6px;
+  }
+  .cp .cp-actions button {
+    padding: 9px 10px;
+  }
+}
