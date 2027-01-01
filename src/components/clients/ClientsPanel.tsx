@@ -1,4 +1,3 @@
-import {hasPortal} from '../../portal/config'
 import {Link as PortalLink} from 'react-router-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -115,7 +114,7 @@ export default function ClientsPanel({ registerAddClient }: ClientsPanelProps) {
 
   return (
     <div className="space-y-5">
-      {hasPortal && <PortalLink className="focus-ring inline-flex items-center min-h-11 underline font-semibold" to="/clients">Open client inbox ↗</PortalLink>}
+      <PortalLink className="focus-ring inline-flex items-center min-h-11 underline font-semibold" to="/clients">Open client hub ↗</PortalLink>
       {/* Toolbar: search + show-archived toggle */}
       <div className="bg-surface rounded-xl border border-border p-4 flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 min-w-[220px]">

@@ -1,5 +1,5 @@
-// Hosted samples cannot contact the portal. An absent origin keeps the entire
-// staff feature off, including navigation and API calls.
+// A valid origin selects the authenticated staff inbox. Otherwise the member
+// route only uses the in-memory walkthrough. Never fall back on a failed login.
 export const portalOrigin = __SAMPLE_BUILD__
   ? ''
   : (import.meta.env.VITE_CLIENT_PORTAL_ORIGIN as string | undefined) || ''

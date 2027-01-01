@@ -718,6 +718,8 @@ Instrumentation points live in: `main.tsx` (`app:bootstrap`),
 
 ## Recent + next
 
+**`CODEX:`** Workspace Clients opens the studio hub from the member menu, the phone bar or Booking. With no portal origin, only in-memory sample profiles are available. Clients can request sessions in the walkthrough. Only the assigned engineer can approve. Audio metadata and conversion work locally. The separate portal migration and private services are not active. See `portal/README.md` before enabling real records.
+
 ### 2026-07-08 Session wrap - Project OS + worker-obvious `/daily` proof point
 
 **`CODEX:`** User clarified the core vision: Tasks is the first tactical UI/UX proof point, not the full project mission. The broader mission is a beautiful, refined, easy, stable, worker-magnetic Checkmark operating system with a safe, reliable, documented backend and traceable AI/human history.

@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "node scripts/check-preview-env.mjs && tsc -b && vite build",
+    "dev": "node portal/prepare-converter.mjs --workspace && vite",
+    "build": "node scripts/check-preview-env.mjs && node portal/prepare-converter.mjs --workspace && tsc -b && vite build",
     "preview": "vite preview",
     "test": "node --test 'src/**/*.test.ts' 'scripts/*.test.mjs' 'desktop/*.test.cjs'",
     "deploy": "npm run build",

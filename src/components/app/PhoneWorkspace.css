@@ -17,7 +17,7 @@
 .phone-workspace .workspace-content { padding:12px max(16px,env(safe-area-inset-right)) 22px max(16px,env(safe-area-inset-left)); min-width:0 }
 .phone-workspace .workspace-content .workspace-page-surface { padding:0; border:none; border-radius:0; background:none; box-shadow:none }
 .phone-workspace .app-bottom-nav {
-  display:grid; grid-template-columns:1fr .9fr 1.24fr .9fr .86fr;
+  display:grid; grid-template-columns:1fr .86fr 1.35fr 1fr .9fr .88fr;
   padding:5px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
   gap:2px; border-top:1px solid var(--phone-rule); background:var(--color-surface);
 }
@@ -287,5 +287,4 @@
   .phone-workspace .phone-task-controls .phone-title-row {gap:0}
   .phone-workspace .phone-task-visibility {padding:0 5px}
 }
-.phone-workspace .app-bottom-nav[data-portal=true] {grid-template-columns:1fr .86fr 1.35fr 1fr .9fr .88fr}
-@media(max-width:389px){.phone-workspace .app-bottom-nav[data-portal=true] :is(a,button){font-size:10px}}
+@media(max-width:389px){.phone-workspace .app-bottom-nav :is(a,button){font-size:10px}}

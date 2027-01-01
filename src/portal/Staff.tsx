@@ -19,7 +19,8 @@ async function staffToken() {
   return data.session.access_token
 }
 const count = (n: number, label: string) => n + ' ' + label + (n === 1 ? '' : 's')
-const directory = gateway(portalOrigin, staffToken)
+const staffDirectory = gateway(portalOrigin, staffToken)
+type StaffProps = { demoApi?: (id?: string) => Api }
 const tabs = ['Overview', 'Sessions', 'Music', 'Credits', 'Notes', 'Activity'] as const
 
 function ProjectLink({ work, api, refresh }: { work: Work; api: Api; refresh: () => Promise<void> }) {
@@ -97,8 +98,13 @@ function ProjectLink({ work, api, refresh }: { work: Work; api: Api; refresh: ()
   )
 }
 
-function Client({ id, dir, update }: { id: string; dir: Directory; update: () => void }) {
-  const api = useMemo(() => gateway(portalOrigin, staffToken, id), [id])
+function Client({
+  id,
+  dir,
+  update,
+  demoApi,
+}: StaffProps & { id: string; dir: Directory; update: () => void }) {
+  const api = useMemo(() => (demoApi ? demoApi(id) : gateway(portalOrigin, staffToken, id)), [demoApi, id])
   const [data, set] = useState<StaffProfile>()
   const [error, warn] = useState('')
   const [page, go] = useState<(typeof tabs)[number]>('Overview')
@@ -240,16 +246,22 @@ function Client({ id, dir, update }: { id: string; dir: Directory; update: () =>
                       onClick={() => {
                         if (
                           confirm(
-                            'Send a seven-day invitation to ' +
-                              data.email +
-                              '? This signs out any existing client session.',
+                            demoApi
+                              ? 'Simulate an invitation? No email will be sent.'
+                              : 'Send a seven-day invitation to ' +
+                                  data.email +
+                                  '? This signs out any existing client session.',
                           )
                         )
                           void act('invite', { email: data.email })
                       }}
                     >
                       <Mail />
-                      {data.access === 'Off' ? 'Invite client' : 'Send new invitation'}
+                      {demoApi
+                        ? 'Simulate invitation'
+                        : data.access === 'Off'
+                          ? 'Invite client'
+                          : 'Send new invitation'}
                     </button>
                     {data.access !== 'Off' && (
                       <button
@@ -266,7 +278,7 @@ function Client({ id, dir, update }: { id: string; dir: Directory; update: () =>
                     {!data.engineers.length || !data.email
                       ? 'Save an engineer and a contact email before inviting. '
                       : ''}
-                    <Link to="/sessions#clients">Edit directory</Link>
+                    {!demoApi && <Link to="/sessions#clients">Edit directory</Link>}
                   </small>
                 </>
               ) : (
@@ -301,7 +313,7 @@ function Client({ id, dir, update }: { id: string; dir: Directory; update: () =>
                 All music
               </button>
               <Library key={current.id} {...props} work={current} upload={() => prepare(true)} />
-              <ProjectLink work={current} api={api} refresh={reload} />
+              {!demoApi && <ProjectLink work={current} api={api} refresh={reload} />}
             </>
           ) : (
             <Works staff all data={data} open={(w) => choose(w.id)} />
@@ -349,7 +361,8 @@ function Client({ id, dir, update }: { id: string; dir: Directory; update: () =>
   )
 }
 
-export default function Staff() {
+export default function Staff({ demoApi }: StaffProps) {
+  const directory = useMemo(() => (demoApi ? demoApi() : staffDirectory), [demoApi])
   const [params, navigate] = useSearchParams()
   const [dir, set] = useState<Directory>()
   const [error, warn] = useState('')
@@ -382,7 +395,7 @@ export default function Staff() {
       <div className={'cp-body cp-stack ' + (!client ? 'cp-sheet' : '')}>
         <div className="cp-line">
           {client ? (
-            <button onClick={() => navigate({})}>
+            <button onClick={() => navigate(demoApi ? { view: 'engineer' } : {})}>
               <ArrowLeft />
               Clients
             </button>
@@ -390,7 +403,9 @@ export default function Staff() {
             <h1>Clients</h1>
           )}
           <div className="cp-actions">
-            <Link to="/sessions#clients">Booking directory</Link>
+            <Link to="/sessions#clients">
+              {demoApi && !isSampleMode() ? 'Open live directory' : 'Booking directory'}
+            </Link>
             <button onClick={refresh} aria-label="Refresh clients">
               <RefreshCw />
             </button>
@@ -400,7 +415,7 @@ export default function Staff() {
         {!dir ? (
           !error && 'Loading…'
         ) : client ? (
-          <Client key={client} id={client} dir={dir} update={refresh} />
+          <Client demoApi={demoApi} key={client} id={client} dir={dir} update={refresh} />
         ) : (
           <>
             <input

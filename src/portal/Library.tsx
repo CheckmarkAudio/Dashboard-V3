@@ -32,12 +32,13 @@ async function upload(
   const key =
     'cp-transfer:' + JSON.stringify([client, work, file.name, file.size, file.lastModified, api.staff])
   let id = crypto.randomUUID() as string
-  try {
-    id = localStorage.getItem(key) || id
-    localStorage.setItem(key, id)
-  } catch {
-    /* in-memory only */
-  }
+  if (!api.demo)
+    try {
+      id = localStorage.getItem(key) || id
+      localStorage.setItem(key, id)
+    } catch {
+      /* in-memory only */
+    }
   const info = { id, label: file.name, bytes: file.size, work }
   let offset = 0,
     started = false,
@@ -59,11 +60,12 @@ async function upload(
       show(offset)
       retries = 0
       if (r.finished) {
-        try {
-          localStorage.removeItem(key)
-        } catch {
-          /* no storage */
-        }
+        if (!api.demo)
+          try {
+            localStorage.removeItem(key)
+          } catch {
+            /* no storage */
+          }
         return
       }
     } catch (e) {
@@ -176,9 +178,11 @@ export function Upload({
         </div>
       ))}
       <small>
-        {api.staff
-          ? 'Files stay private until you review and send them.'
-          : 'Keep this page open. If interrupted, reselect the same project and file to resume.'}
+        {api.demo
+          ? 'Practice with sample files only. Files stay in this tab and disappear when you leave Clients.'
+          : api.staff
+            ? 'Files stay private until you review and send them.'
+            : 'Keep this page open. If interrupted, reselect the same project and file to resume.'}
       </small>
       {oversized && (
         <p role="alert">
@@ -502,7 +506,13 @@ export function Library(props: Props & { work: Work; upload: () => void }) {
                         aria-label={'Download ' + f.label}
                         onClick={async () => {
                           try {
-                            location.assign(await api.url(f.id, 'original'))
+                            const href = await api.url(f.id, 'original')
+                            if (api.demo) {
+                              const link = document.createElement('a')
+                              link.href = href
+                              link.download = f.label
+                              link.click()
+                            } else location.assign(href)
                           } catch (e) {
                             warn(problem(e))
                           }

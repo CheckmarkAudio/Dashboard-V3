@@ -11,12 +11,12 @@ import {
 } from 'lucide-react'
 import Brand from './Brand'
 import Credits from './Credits'
-import { ApiError, gateway, prettyDay, problem, upcoming, when, type Profile } from './api'
+import { ApiError, gateway, prettyDay, problem, upcoming, when, type Profile, type Api } from './api'
 import { Library, Upload, Works } from './Library'
 import Sessions from './Sessions'
 import './portal.css'
 
-const api = gateway()
+const clientApi = gateway()
 function Login({ refresh }: { refresh: () => Promise<void> }) {
   const [email, address] = useState('')
   const [sent, set] = useState(false)
@@ -35,7 +35,7 @@ function Login({ refresh }: { refresh: () => Promise<void> }) {
           lock(true)
           warn('')
           try {
-            await api.post(sent ? 'verify' : 'code', { email, code })
+            await clientApi.post(sent ? 'verify' : 'code', { email, code })
             if (sent) await refresh()
             else set(true)
           } catch (e) {
@@ -108,7 +108,7 @@ const tabs = [
   ['Sessions', CalendarDays],
 ] as const
 type Tab = (typeof tabs)[number][0] | 'Book' | 'Send'
-export default function ClientApp() {
+export default function ClientApp({ api = clientApi }: { api?: Api }) {
   const [data, set] = useState<Profile | null>()
   const [page, go] = useState<Tab>('Home')
   const [id, select] = useState<string>()
@@ -157,7 +157,13 @@ export default function ClientApp() {
     return (
       <div className="cp cp-client">
         {data === null ? (
-          <Login refresh={refresh} />
+          api.demo ? (
+            <p role="alert" className="cp-body cp-sheet">
+              Sample access is off. Switch to Engineer to simulate a new invitation.
+            </p>
+          ) : (
+            <Login refresh={refresh} />
+          )
         ) : error ? (
           <p role="alert">
             {error} <button onClick={refresh}>Retry</button>
@@ -184,19 +190,28 @@ export default function ClientApp() {
             </button>
           ))}
         </nav>
-        <button
-          onClick={async () => {
-            try {
-              await api.post('logout')
-              location.replace('/')
-            } catch (e) {
-              warn(problem(e))
-            }
-          }}
-        >
-          <LogOut />
-          Sign out
-        </button>
+        {api.demo ? (
+          <b className="hub-avatar" aria-label={data.name}>
+            {data.name
+              .split(' ')
+              .map((n) => n[0])
+              .join('')}
+          </b>
+        ) : (
+          <button
+            onClick={async () => {
+              try {
+                await api.post('logout')
+                location.replace('/')
+              } catch (e) {
+                warn(problem(e))
+              }
+            }}
+          >
+            <LogOut />
+            Sign out
+          </button>
+        )}
       </header>
       <main className={'cp-body cp-stack ' + (page === 'Home' ? 'cp-home' : 'cp-sheet')}>
         {error && (

@@ -56,7 +56,9 @@ export default function Converter({ blob, label, close }: { blob: Blob; label: s
     clear()
     show('Loading converter…')
     try {
-      const worker = new Worker('./convert-audio.js')
+      const worker = new Worker(
+        import.meta.env.BASE_URL + (import.meta.env.STUDIO_SITE ? '' : 'client-tools/') + 'convert-audio.js',
+      )
       running.current = worker
       const encoding =
         codec === 'pcm'

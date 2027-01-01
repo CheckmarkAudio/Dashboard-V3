@@ -24,3 +24,4 @@ checkmarkaudio-agent-*.json
 /portal/.wrangler/
 
 portal/web/public/codec/
+/public/client-tools/

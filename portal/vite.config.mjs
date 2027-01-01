@@ -7,6 +7,7 @@ export default defineConfig({
   root: fileURLToPath(new URL('web', import.meta.url)),
   plugins: [react()],
   envPrefix: [],
+  define: { 'import.meta.env.STUDIO_SITE': 'true' },
   build: { outDir: '../out', emptyOutDir: true },
   server: { port: 5271, proxy: { '/v1': 'http://127.0.0.1:5272' } },
 })

@@ -364,6 +364,7 @@ const mainLinks: NavLinkDef[] = [
   { to: APP_ROUTES.member.projects, icon: FolderKanban, label: 'Projects' },
   { to: APP_ROUTES.member.calendar, icon: Calendar, label: 'Calendar' },
   { to: APP_ROUTES.member.booking, icon: Briefcase, label: 'Booking' },
+  { to: APP_ROUTES.member.clients, icon: Users, label: 'Clients' },
   { to: APP_ROUTES.member.content, icon: MessageSquare, label: 'Forum' },
   // 2026-05-14 — Media tab. Visible to all logged-in members.
   // Uploads go to the per-member subfolder under the shared

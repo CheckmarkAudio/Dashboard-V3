@@ -7,7 +7,6 @@ import { useRef, useState, type ComponentType } from 'react'
 import QuickTask from '../tasks/QuickTask'
 import TaskRequestModal, {type RequestDraft} from '../tasks/requests/TaskRequestModal'
 import { NavLink, useNavigate } from 'react-router-dom'
-import {hasPortal} from '../../portal/config'
 import { Users, Images, Calendar, CheckSquare, FolderKanban, LayoutGrid, MessageSquare, MessagesSquare, type LucideProps } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import WorkspaceJump from '../WorkspaceJump'
@@ -22,7 +21,7 @@ const tabs = [
   { to: '/projects', label: 'Projects', Icon: FolderKanban },
   { to: '/daily', label: 'My tasks', Icon: CheckSquare },
   { to: '/calendar', label: 'Calendar', Icon: Calendar },
-  ...(hasPortal ? [{ to: '/clients', label: 'Clients', Icon: Users }] : []),
+  { to: '/clients', label: 'Clients', Icon: Users },
   { to: '/content', label: 'Forum', Icon: MessageSquare },
   { to: '/add-media', label: 'Media', Icon: Images },
   { to: '/messages', label: 'Messages', Icon: MessagesSquare },

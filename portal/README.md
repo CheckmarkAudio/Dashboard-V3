@@ -1,6 +1,6 @@
 # Checkmark client portal
 
-The staff inbox is at `/clients` in Workspace. The client site has a separate build, origin, authentication issuer and session cookie. The existing booking directory at `/sessions#clients` remains the source for studio contacts. Portal records reference an explicit client UUID. Legacy bookings with only a name stay unlinked until an administrator checks them. No existing data is copied into the portal during migration.
+The signed-in Clients page at `/clients` opens the studio walkthrough until a valid staff origin is set. The Client and Engineer views in this mode share sample records in memory only. Leaving the page or reloading clears them. Neither role sends email, links real projects, or calls the studio service. The audio tools work locally. Open live directory leads back to the existing Workspace booking directory. With a configured origin the route renders only the authenticated staff inbox. A failed login never selects demo mode. The client site has a separate build, origin, authentication issuer and session cookie. The existing booking directory at `/sessions#clients` remains the source for studio contacts. Portal records reference an explicit client UUID. Legacy bookings with only a name stay unlinked until an administrator checks them. No existing data is copied into the portal during migration.
 
 ## Local verification
 
@@ -30,7 +30,7 @@ For a local client walkthrough, run `node portal/integration.mjs --serve` and `n
 
 | Setting | Placement | Meaning |
 |---|---|---|
-| VITE_CLIENT_PORTAL_ORIGIN | Staff build only | Public HTTPS origin, absent to hide the feature |
+| VITE_CLIENT_PORTAL_ORIGIN | Staff build only | Public HTTPS origin, absent to use the studio demo |
 | PORTAL_ORIGIN, WORKSPACE_ORIGIN | Worker | Exact HTTPS origins for client and staff respectively |
 | AUTH_URL, AUTH_KEY | Worker | Separate client authentication URL and publishable key |
 | WORKSPACE_ANON | Worker | Studio publishable key to validate staff access tokens |

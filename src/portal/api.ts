@@ -110,7 +110,7 @@ export function gateway(base = '', token?: () => Promise<string>, client?: strin
   }
   return { post, url, staff: !!token }
 }
-export type Api = ReturnType<typeof gateway>
+export type Api = ReturnType<typeof gateway> & { demo?: true }
 export function problem(e: unknown) {
   return e instanceof Error ? e.message : 'Please try again.'
 }
