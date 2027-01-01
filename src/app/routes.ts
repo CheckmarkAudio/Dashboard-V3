@@ -9,6 +9,7 @@ export const APP_ROUTES = {
     projects: '/projects',
     project: '/projects/:projectId',
     booking: '/sessions',
+    clients: '/clients',
     calendar: '/calendar',
     content: '/content',
     messages: '/messages',

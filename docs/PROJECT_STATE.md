@@ -9,6 +9,8 @@
 
 ## Snapshot
 
+**Clients** — The member route `/clients` includes the Client and Engineer walkthrough and local audio tools. Sample records reset on exit. Real studio access is disabled until the private service and database rollout described in [the portal guide](../portal/README.md) is complete. Booking remains the live contact directory.
+
 **2026-10-24 — Projects tools beta:** PR [#346](https://github.com/CheckmarkAudio/Dashboard-V3/pull/346) contains the modular workspace. Migration `20261014120000_project_toolboards.sql` is applied and recorded in production with explicit director approval. Live RLS/grant and rollback-only save/read/conflict checks passed; no test content remained. Frontend is not deployed: Vercel preview failed, and inspection currently requires renewed Vercel access (browser authenticator verification). See `docs/ux/PROJECT_SPACES_PLAN.md` for the rollout state. CODEX:
 
 | | |

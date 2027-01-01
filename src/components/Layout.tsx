@@ -89,6 +89,7 @@ const mainLinks: NavLinkDef[] = [
   { to: '/calendar?view=mine', icon: CalendarClock, label: 'My schedule' },
   { to: APP_ROUTES.member.calendar, icon: Calendar, label: 'Calendar' },
   { to: APP_ROUTES.member.booking, icon: Briefcase, label: 'Booking' },
+  { to: APP_ROUTES.member.clients, icon: Users, label: 'Clients' },
   { to: APP_ROUTES.member.content, icon: MessageSquare, label: 'Forum' },
   { to: '/calendar?view=time-off', icon: CalendarOff, label: 'Request time off' },
   { to: APP_ROUTES.member.overview, icon: LayoutDashboard, label: 'Overview' },

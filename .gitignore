@@ -20,3 +20,8 @@ backups/
 
 # Google service account key exports — use Supabase secrets instead
 checkmarkaudio-agent-*.json
+/portal/out/
+/portal/.wrangler/
+
+portal/web/public/codec/
+/public/client-tools/

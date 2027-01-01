@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { CheckSquare, FolderKanban, LayoutGrid, MessagesSquare, Images, WifiOff } from 'lucide-react'
+import { Users, CheckSquare, FolderKanban, LayoutGrid, MessagesSquare, Images, WifiOff } from 'lucide-react'
 import { useDmUnreadCount } from '../messages/useDmThreads'
 import { useQueryClient } from '@tanstack/react-query'
 
@@ -13,6 +13,7 @@ export default function AppNavigation({ openMenu, menuOpen }: { openMenu: () => 
       <span className="phone-message-icon"><MessagesSquare size={21}/>{unread > 0 && <b aria-label={`${unread} unread messages`}>{unread > 99 ? '99+' : unread}</b>}</span>
       <span>Messages</span>
     </NavLink>
+    <NavLink to="/clients" className="focus-ring"><Users size={21}/><span>Clients</span></NavLink>
     <NavLink to="/add-media" className="focus-ring"><Images size={21}/><span>Media</span></NavLink>
     <button type="button" className="focus-ring" aria-haspopup="dialog" aria-expanded={menuOpen}
       aria-controls="workspace-menu" onClick={openMenu}><LayoutGrid size={21}/><span>Menu</span></button>
