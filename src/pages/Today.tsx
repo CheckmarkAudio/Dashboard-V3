@@ -53,6 +53,7 @@ function Schedule({owner, today}: {owner:string;today:string}) {
         {sessions.isError?'Check bookings':sessions.isPending?'Loading…':next?<><b>{next.client} · {next.studio}</b>
         <small>{next.date===today?'Today':dayLabel(next.date)} · {formatSession(next.startTime)} – {formatSession(next.endTime)} MT</small></>:'View bookings'}</span><ChevronRight size={17}/>
     </Link>
+    <Link to="/calendar?view=rooms"><b>Book Studio A or B</b><ChevronRight size={17}/></Link>
     <Link to="/calendar?view=mine"><span><small>My shift</small>
       {schedule.error?'Check schedule':schedule.loading?'Loading…':shift?<><b>{new Date(shift.starts_at).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</b>
         <small>Ends {new Date(shift.ends_at).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}</small></>:'View my schedule'}</span><ChevronRight size={17}/></Link>

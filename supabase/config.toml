@@ -4,3 +4,7 @@
 # callback with the one-time `state` row instead, then require logged-in auth
 # again for POST actions like `start`, `status`, and `disconnect`.
 verify_jwt = false
+
+[functions.studio-rooms]
+# Validates a signed-in active team member or a scoped, expiring one-request token.
+verify_jwt = false

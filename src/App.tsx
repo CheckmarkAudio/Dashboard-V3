@@ -10,6 +10,7 @@ import { APP_ROUTES, DEPRECATED_MEMBER_ROUTES } from './app/routes'
 import { MEMBER_ROUTES } from './features/member/routes'
 import { ADMIN_ROUTES } from './features/admin/routes'
 
+const StudentBooking=lazy(()=>import('./pages/StudioRooms'))
 const ProjectListDraft = import.meta.env.DEV ? lazy(() => import('./preview/ProjectListDraft')) : null
 const DesktopDraft = import.meta.env.DEV ? lazy(() => import('./preview/DesktopWorkspaceDraft')) : null
 
@@ -28,6 +29,7 @@ export default function App() {
         <Routes>
           {ProjectListDraft && <Route path="/project-list-draft" element={<Suspense fallback={<div>Loading draft…</div>}><ProjectListDraft /></Suspense>} />}
           {DesktopDraft && <Route path="/desktop-draft" element={<Suspense fallback={<div>Loading draft…</div>}><DesktopDraft /></Suspense>} />}
+          <Route path="/studio-request" element={<Suspense fallback={<p>Loading rooms…</p>}><StudentBooking guest/></Suspense>}/>
           <Route path={APP_ROUTES.auth.login} element={<Login />} />
           <Route
             element={

@@ -1,3 +1,5 @@
+import {GoogleBusy,useGoogleBusy} from '../components/calendar/GoogleBusy'
+import { Link } from 'react-router-dom'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -508,6 +510,9 @@ export default function Calendar() {
   const GRID_START_HOUR = 7
   const GRID_END_HOUR = 20
   const HOUR_PX = 48
+  const visibleDays=WEEK
+  const google=useGoogleBusy(visibleDays[0]!.key,visibleDays.length,selectedStudio,activeTab==='bookings')
+
 
   return (
     <div className="max-w-6xl mx-auto animate-fade-in">
@@ -645,6 +650,8 @@ export default function Calendar() {
           schedule, then the filter pills last. */}
       <div className="flex items-center gap-3 flex-wrap mb-3 min-w-0">
         <div className="flex items-center gap-2">
+      <Link to={'/calendar?view=rooms&date='+selectedDate} className="inline-flex items-center font-bold focus-ring rounded-xl bg-gold text-black px-4 py-3 mb-2">Book Studio A or B →</Link>
+      {activeTab==='bookings'&&google.error&&<small role="alert"> Google busy times unavailable. Check before booking.</small>}
           <h1 className="text-[28px] font-extrabold tracking-tight text-text">Calendar</h1>
           {loading && <Loader2 size={14} className="animate-spin text-text-light" aria-label="Loading calendar" />}
           {error && (
@@ -823,7 +830,7 @@ export default function Calendar() {
             from over-sizing when the card has more content than the
             available space. */}
         <div className="flex flex-col gap-3 h-full">
-          <CalendarDayCard
+          <CalendarDayCard googleBusy={google.onDay(selectedDate)}
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
             className="flex-1 min-h-0"
@@ -1050,7 +1057,7 @@ export default function Calendar() {
                     tab so the two views don't overlay each other). */}
                 {activeTab === 'bookings' && WEEK.map((wd, dayIndex) => {
                   const dayBookings = bookingsByDate[wd.key] ?? []
-                  const laned = assignBookingLanes(dayBookings)
+                  const laned = assignBookingLanes([...dayBookings,...google.grid(wd.key)])
                   return laned.map(({ booking: b, lane, groupSize }) => {
                     const startMin = timeToMinutes(b.startTime)
                     const endMin = timeToMinutes(b.endTime)
@@ -1064,6 +1071,9 @@ export default function Calendar() {
                     // collapses to the full column.
                     const laneWidth = `(${colWidth} / ${groupSize})`
                     const laneLeft = `(${colLeft} + ${laneWidth} * ${lane})`
+                    if ('external' in b) return <GoogleBusy key={'g'+lane+'-'+startMin} block={b.external}
+                      style={{top:topPx+1,height:Math.max(heightPx-2,14),left:`calc(${laneLeft} + 2px)`,width:`calc(${laneWidth} - 4px)`}}/>
+
 
                     // 2026-05-26 (PR B) — pastel block fill per session
                     // type. The legacy `.calendar-booking-block` CSS
